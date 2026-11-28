@@ -1,13 +1,14 @@
 # Odświeżanie planów: ostatnie przebiegi
 
 > [!TIP]
-> **Ostatni przebieg: bez zmian.** 28 lis 2026 · 17:23 · **plebania** · **oracle1** · **oracle2** · **oracle3** · **northflank1** · **northflank2** · 10 min · [przebieg #268](https://github.com/kilerdevs/PlanWAT/actions/runs/46164860296)
+> **Ostatni przebieg: bez zmian.** 28 lis 2026 · 19:23 · **plebania** · **oracle1** · **oracle2** · **oracle3** · **northflank1** · **northflank2** · 12 min · [przebieg #269](https://github.com/kilerdevs/PlanWAT/actions/runs/46175556198)
 > Sprawdzono wszystkie wydziały, żaden plan się nie zmienił.
 
 Ostatnie 10 przebiegów workflow „Refresh timetables”, od najnowszego, w czasie warszawskim. Przekreślony serwer był wtedy wyłączony. Ten plik pisze sam przebieg (`tools/refresh/runs.py`, opis w [docs/REFRESH.md](https://github.com/kilerdevs/PlanWAT/blob/master/docs/REFRESH.md)). Ta sama lista jest na stronie: [https://kilerdevs.github.io/PlanWAT/stan/](https://kilerdevs.github.io/PlanWAT/stan/).
 
 | Kiedy | Wynik | Serwery | Sprawdzono | Czas | Przebieg |
 |---|---|---|--:|--:|---|
+| 28 lis · 19:23 | Bez zmian | **plebania** (WEL, WLO, WML, WTC, WIM (pomoc dla oracle3)) · **oracle1** (IOE, WIG, WCY (pomoc dla oracle3), WEL (pomoc dla plebania)) · **oracle2** (WIM (pomoc dla oracle3), WCY (pomoc dla oracle3), WEL (pomoc dla plebania), IOE (pomoc dla oracle1)) · **oracle3** (WCY, WIM, WEL (pomoc dla plebania), WIG (pomoc dla oracle1)) · **northflank1** (WIM (pomoc dla oracle3), WCY (pomoc dla oracle3 przez proxy)) · **northflank2** (WIM (pomoc dla oracle3), IOE (pomoc dla oracle1), WCY (pomoc dla oracle3 przez proxy)) | 414 | 12 min | [#269](https://github.com/kilerdevs/PlanWAT/actions/runs/46175556198) |
 | 28 lis · 17:23 | Bez zmian | **plebania** (WEL, WLO, WML, WTC, WCY (pomoc dla oracle3), WIM (pomoc dla oracle3)) · **oracle1** (IOE, WIG, WCY (pomoc dla oracle3), WEL (pomoc dla plebania)) · **oracle2** (WIM (pomoc dla oracle3), WCY (pomoc dla oracle3), WEL (pomoc dla plebania), IOE (pomoc dla oracle1), WIG (pomoc dla oracle1)) · **oracle3** (WCY, WIM, WEL (pomoc dla plebania)) · **northflank1** (WCY (pomoc dla oracle3 przez proxy)) · **northflank2** (IOE (pomoc dla oracle1), WIM (pomoc dla oracle3), WCY (pomoc dla oracle3 przez proxy), WIG (pomoc dla oracle1)) | 424 | 10 min | [#268](https://github.com/kilerdevs/PlanWAT/actions/runs/46164860296) |
 | 28 lis · 15:23 | Bez zmian | **plebania** (WEL, WLO, WML, WTC, WCY (pomoc dla oracle2), WIG (pomoc dla oracle1)) · **oracle1** (IOE, WIG, WCY (pomoc dla oracle2), WEL (pomoc dla plebania)) · **oracle2** (WCY, WIM (pomoc dla oracle3), WEL (pomoc dla plebania)) · **oracle3** (WIM, WCY (pomoc dla oracle2), IOE (pomoc dla oracle1), WEL (pomoc dla plebania), WIG (pomoc dla oracle1)) · **northflank1** (WIM (pomoc dla oracle3), IOE (pomoc dla oracle1), WCY (pomoc dla oracle2 przez proxy)) · **northflank2** (WIM (pomoc dla oracle3), WCY (pomoc dla oracle2 przez proxy), WIG (pomoc dla oracle1)) | 414 | 13 min | [#267](https://github.com/kilerdevs/PlanWAT/actions/runs/46154376409) |
 | 28 lis · 13:23 | Bez zmian | **oracle1** (IOE, WIG, WTC, WEL (pomoc dla oracle2), WCY (pomoc dla oracle2), WML (pomoc dla northflank2 przez proxy)) · **oracle2** (WCY, WEL, WIM, IOE (pomoc dla oracle1), WML (pomoc dla northflank2 przez proxy), WIG (pomoc dla oracle1), WTC (pomoc dla oracle1 przez proxy)) · **oracle3** (WEL (pomoc dla oracle2), WIM (pomoc dla oracle2), WCY (pomoc dla oracle2), WML (pomoc dla northflank2 przez proxy), WIG (pomoc dla oracle1), WTC (pomoc dla oracle1 przez proxy)) · **northflank1** (WIM (pomoc dla oracle2), WCY (pomoc dla oracle2 przez proxy), IOE (pomoc dla oracle1), WIG (pomoc dla oracle1), WML (pomoc dla northflank2 przez proxy), WLO (pomoc dla northflank2 przez proxy)) · **northflank2** (WLO przez proxy, WML przez proxy, WIM (pomoc dla oracle2), WCY (pomoc dla oracle2 przez proxy)) · ~~plebania~~ | 427 | 7 min | [#265](https://github.com/kilerdevs/PlanWAT/actions/runs/46144380025) |
@@ -17,9 +18,35 @@ Ostatnie 10 przebiegów workflow „Refresh timetables”, od najnowszego, w cza
 | 28 lis · 05:23 | Bez zmian | **oracle1** (IOE, WIG, WEL (pomoc dla oracle2), WCY (pomoc dla oracle2), WML (pomoc dla northflank2 przez proxy)) · **oracle2** (WCY, WEL, WIM, IOE (pomoc dla oracle1), WTC (pomoc dla northflank1 przez proxy), WML (pomoc dla northflank2 przez proxy), WIG (pomoc dla oracle1)) · **oracle3** (WIM (pomoc dla oracle2), WEL (pomoc dla oracle2), WCY (pomoc dla oracle2), IOE (pomoc dla oracle1), WML (pomoc dla northflank2 przez proxy), WTC (pomoc dla northflank1 przez proxy), WIG (pomoc dla oracle1)) · **northflank1** (WLO przez proxy, WTC przez proxy, WIM (pomoc dla oracle2), WCY (pomoc dla oracle2 przez proxy), WIG (pomoc dla oracle1), WML (pomoc dla northflank2 przez proxy)) · **northflank2** (WML przez proxy, WIM (pomoc dla oracle2), WCY (pomoc dla oracle2 przez proxy), WIG (pomoc dla oracle1), WLO (pomoc dla northflank1 przez proxy)) · ~~plebania~~ | 429 | 7 min | [#261](https://github.com/kilerdevs/PlanWAT/actions/runs/46107276900) |
 | 28 lis · 03:23 | Zmiana w 1 planie | **oracle1** (IOE, WIG, WIM (pomoc dla oracle2), WEL (pomoc dla oracle2), WCY (pomoc dla oracle2)) · **oracle2** (WCY, WEL, WIM, WML przez proxy, WTC przez proxy) · **oracle3** (WEL (pomoc dla oracle2), WCY (pomoc dla oracle2), WIM (pomoc dla oracle2), WIG (pomoc dla oracle1), WML (pomoc dla oracle2 przez proxy), WTC (pomoc dla oracle2 przez proxy)) · **northflank1** (WIM (pomoc dla oracle2), IOE (pomoc dla oracle1), WCY (pomoc dla oracle2 przez proxy), WLO (pomoc dla northflank2 przez proxy), WML (pomoc dla oracle2 przez proxy)) · **northflank2** (WLO przez proxy, WIM (pomoc dla oracle2), IOE (pomoc dla oracle1), WCY (pomoc dla oracle2 przez proxy), WIG (pomoc dla oracle1), WML (pomoc dla oracle2 przez proxy)) · ~~plebania~~ | 419 | 7 min | [#259](https://github.com/kilerdevs/PlanWAT/actions/runs/46097793158) |
 | 28 lis · 01:23 | Zmiany w 3 planach | **oracle1** (IOE, WIG, WEL (pomoc dla oracle2), WCY (pomoc dla oracle2), WML (pomoc dla northflank2 przez proxy)) · **oracle2** (WCY, WEL, WIM, WTC przez proxy, IOE (pomoc dla oracle1), WML (pomoc dla northflank2 przez proxy)) · **oracle3** (WIM (pomoc dla oracle2), WEL (pomoc dla oracle2), WCY (pomoc dla oracle2), IOE (pomoc dla oracle1), WIG (pomoc dla oracle1), WTC (pomoc dla oracle2 przez proxy), WML (pomoc dla northflank2 przez proxy)) · **northflank1** (WLO przez proxy, WIM (pomoc dla oracle2), IOE (pomoc dla oracle1), WCY (pomoc dla oracle2 przez proxy), WTC (pomoc dla oracle2 przez proxy), WML (pomoc dla northflank2 przez proxy)) · **northflank2** (WML przez proxy, WIM (pomoc dla oracle2), WCY (pomoc dla oracle2 przez proxy), WTC (pomoc dla oracle2 przez proxy), WLO (pomoc dla northflank1 przez proxy)) · ~~plebania~~ | 426 | 7 min | [#258](https://github.com/kilerdevs/PlanWAT/actions/runs/46087582441) |
-| 27 lis · 23:23 | Bez zmian | **plebania** (WEL, WLO, WML, WTC, WCY (pomoc dla oracle2)) · **oracle1** (IOE, WIG, WEL (pomoc dla plebania)) · **oracle2** (WCY, WIM, WEL (pomoc dla plebania), IOE (pomoc dla oracle1)) · **oracle3** (WIM (pomoc dla oracle2), WCY (pomoc dla oracle2), WEL (pomoc dla plebania), IOE (pomoc dla oracle1), WIG (pomoc dla oracle1)) · **northflank1** (WCY (pomoc dla oracle2 przez proxy), WIM (pomoc dla oracle2), WIG (pomoc dla oracle1)) · **northflank2** (WIM (pomoc dla oracle2), WCY (pomoc dla oracle2 przez proxy), WIG (pomoc dla oracle1)) | 411 | 10 min | [#257](https://github.com/kilerdevs/PlanWAT/actions/runs/46076303477) |
 
 ## Szczegóły
+
+<details>
+<summary><b>28 lis · 19:23</b> · Bez zmian · plebania · oracle1 · oracle2 · oracle3 · northflank1 · northflank2</summary>
+
+Sprawdzono wszystkie wydziały, żaden plan się nie zmienił. Przebieg uruchomiony ręcznie [#269](https://github.com/kilerdevs/PlanWAT/actions/runs/46175556198), od planu do raportu 12 min.
+
+| Serwer | Wydziały | Zmienione | Stan |
+|---|---|--:|---|
+| **plebania** | WEL, WLO, WML, WTC, WIM (pomoc dla oracle3) | 0 | 10 min |
+| **oracle1** | IOE, WIG, WCY (pomoc dla oracle3), WEL (pomoc dla plebania) | 0 | 10 min, zablokowany na WTC, WLO, WML |
+| **oracle2** | WIM (pomoc dla oracle3), WCY (pomoc dla oracle3), WEL (pomoc dla plebania), IOE (pomoc dla oracle1) | 0 | 10 min, zablokowany na WLO, WTC, WML |
+| **oracle3** | WCY, WIM, WEL (pomoc dla plebania), WIG (pomoc dla oracle1) | 0 | 10 min, zablokowany na WML, WLO, WTC |
+| **northflank1** | WIM (pomoc dla oracle3), WCY (pomoc dla oracle3 przez proxy) | 0 | 11 min |
+| **northflank2** | WIM (pomoc dla oracle3), IOE (pomoc dla oracle1), WCY (pomoc dla oracle3 przez proxy) | 0 | 10 min |
+
+| Wydział | Serwer | Sprawdzono | Zmieniono | Uwagi |
+|---|---|--:|--:|---|
+| WLO | plebania | 72 | 0 | blokada dla oracle1, oracle2, oracle3 |
+| WEL | plebania | 95 | 0 | z pomocą oracle3, oracle2, oracle1 |
+| WIM | oracle3 | 50 | 0 | z pomocą northflank1, plebania, northflank2, oracle2 |
+| IOE | oracle1 | 6 | 0 | z pomocą oracle2, northflank2 |
+| WCY | oracle3 | 60 | 0 | z pomocą oracle2, northflank2, northflank1, oracle1, przez proxy (pula) na northflank1, northflank2, bez planu na ten semestr: 51 |
+| WML | plebania | 103 | 0 | blokada dla oracle1, oracle2, oracle3 |
+| WTC | plebania | 10 | 0 | blokada dla oracle1, oracle2, oracle3 |
+| WIG | oracle1 | 18 | 0 | z pomocą oracle3 |
+
+</details>
 
 <details>
 <summary><b>28 lis · 17:23</b> · Bez zmian · plebania · oracle1 · oracle2 · oracle3 · northflank1 · northflank2</summary>
@@ -261,32 +288,5 @@ Pobrano nowe wersje 3 planów. Przebieg uruchomiony ręcznie [#258](https://gith
 | WML | northflank2 | 80 | 0 | z pomocą oracle2, oracle3, northflank1, oracle1, przez proxy (pula) na northflank2, oracle1, oracle2, oracle3 |
 | WTC | oracle2 | 13 | 0 | z pomocą oracle3, northflank2, northflank1, przez proxy (pula) na northflank1, northflank2, oracle2, oracle3 |
 | WIG | oracle1 | 18 | 0 | z pomocą oracle3 |
-
-</details>
-
-<details>
-<summary><b>27 lis · 23:23</b> · Bez zmian · plebania · oracle1 · oracle2 · oracle3 · northflank1 · northflank2</summary>
-
-Sprawdzono wszystkie wydziały, żaden plan się nie zmienił. Przebieg uruchomiony ręcznie [#257](https://github.com/kilerdevs/PlanWAT/actions/runs/46076303477), od planu do raportu 10 min.
-
-| Serwer | Wydziały | Zmienione | Stan |
-|---|---|--:|---|
-| **plebania** | WEL, WLO, WML, WTC, WCY (pomoc dla oracle2) | 0 | 9 min |
-| **oracle1** | IOE, WIG, WEL (pomoc dla plebania) | 0 | 9 min, zablokowany na WLO, WTC, WML |
-| **oracle2** | WCY, WIM, WEL (pomoc dla plebania), IOE (pomoc dla oracle1) | 0 | 9 min, zablokowany na WML, WTC, WLO |
-| **oracle3** | WIM (pomoc dla oracle2), WCY (pomoc dla oracle2), WEL (pomoc dla plebania), IOE (pomoc dla oracle1), WIG (pomoc dla oracle1) | 0 | 9 min, zablokowany na WLO, WML, WTC |
-| **northflank1** | WCY (pomoc dla oracle2 przez proxy), WIM (pomoc dla oracle2), WIG (pomoc dla oracle1) | 0 | 9 min |
-| **northflank2** | WIM (pomoc dla oracle2), WCY (pomoc dla oracle2 przez proxy), WIG (pomoc dla oracle1) | 0 | 9 min |
-
-| Wydział | Serwer | Sprawdzono | Zmieniono | Uwagi |
-|---|---|--:|--:|---|
-| WLO | plebania | 71 | 0 | blokada dla oracle1, oracle2, oracle3 |
-| WEL | plebania | 95 | 0 | z pomocą oracle2, oracle3, oracle1 |
-| WIM | oracle2 | 50 | 0 | z pomocą northflank1, northflank2, oracle3 |
-| IOE | oracle1 | 6 | 0 | z pomocą oracle2, oracle3 |
-| WCY | oracle2 | 55 | 0 | z pomocą plebania, northflank2, northflank1, oracle3, przez proxy (pula) na northflank1, northflank2, bez planu na ten semestr: 51 |
-| WML | plebania | 103 | 0 | blokada dla oracle1, oracle2, oracle3 |
-| WTC | plebania | 10 | 0 | blokada dla oracle1, oracle2, oracle3 |
-| WIG | oracle1 | 21 | 0 | z pomocą northflank2, northflank1, oracle3 |
 
 </details>
