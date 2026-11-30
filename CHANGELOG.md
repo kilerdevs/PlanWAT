@@ -15,6 +15,19 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+### Zmieniono
+
+- **Grupy „jeszcze nieopublikowane” są pytane co najwyżej co 4 h zamiast 12 h** (`NOT_READY_CAP_HOURS`). Kilkadziesiąt
+  takich grup WCY i WME wypadało z okna 6 h, więc „Sprawdzone w ostatnich 6 h” na /stan/ stało na ok. 97%; teraz
+  mieści się w nim każda grupa. Kawałki WCY rozchodzą się po wszystkich serwerach, więc przebieg wydłuża się o sekundy.
+
+### Usunięto
+
+- **Nadrabianie po powrocie serwera** (`refresh-wake.yml`, `fleet.py owed`, `plan --catchup`, wejście `catchup` w
+  `refresh.yml`). Wydziały wyłączonego serwera biorą w tym samym przebiegu pozostali, więc każde nadrabianie od 25.11
+  kończyło się „nic nie jest winien”. Zadanie plan nie potrzebuje już `actions:write`, a lista przebiegów w Actions
+  nie pokazuje wiecznie czekającego „Wait for plebania”.
+
 ## [2.0.0] - 2026-11-24
 
 ### Dodano

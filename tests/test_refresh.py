@@ -1734,12 +1734,14 @@ class NotReadyBackoff(unittest.TestCase):
     def test_the_wait_doubles_up_to_the_cap(self):
         entry = {'not_ready': {'at': '2026-10-15T10:00:00', 'term': '2026-27-zima', 'streak': 1}}
         self.assertEqual(core.not_ready_wait(entry, '2026-27-zima', 1.0, TODAY), 2)
-        entry['not_ready']['streak'] = 3
-        self.assertEqual(core.not_ready_wait(entry, '2026-27-zima', 1.0, TODAY), 8)
+        entry['not_ready']['streak'] = 2
+        self.assertEqual(core.not_ready_wait(entry, '2026-27-zima', 1.0, TODAY), 4)
         entry['not_ready']['streak'] = 9
         self.assertEqual(core.not_ready_wait(entry, '2026-27-zima', 1.0, TODAY), core.NOT_READY_CAP_HOURS)
         self.assertEqual(core.not_ready_wait(entry, '2026-27-lato', 1.0, TODAY), 0)  # another term: ask
         self.assertEqual(core.not_ready_wait({'not_ready': 'torn'}, '2026-27-zima', 1.0, TODAY), 0)
+        # asked at least every other 2 h pass, a not-ready group always counts in /stan/'s "checked in the last 6 h"
+        self.assertLessEqual(core.NOT_READY_CAP_HOURS + 2, runs.COVERAGE_HOURS)
 
     def test_after_the_wait_it_is_asked_again_and_waits_longer(self):
         self.crawl()
@@ -2899,128 +2901,6 @@ class FleetPlan(unittest.TestCase):
             self.assertEqual(fleet.main(['plan', '--state', str(tmp / 'state.json'), '--faculty', 'nope']), 2)
 
 
-class FleetCatchup(unittest.TestCase):
-    """fleet.py owed and plan --catchup: a runner back online catches up on what the passes it missed left for it."""
-    WANTED = ['wlo', 'wel', 'ioe', 'wcy', 'wml', 'wtc', 'wig', 'wim']
-
-    @staticmethod
-    def fac(name, blocked=False, fresh=True):
-        return {'id': name, 'runner': 'oracle1', 'fresh': fresh, 'blocked': blocked}
-
-    def without_plebania(self, **over):
-        # the shape of pass #136: plebania off, oracle1 walled on WLO, WML and WTC, the rest done
-        run = {'offline': ['plebania'], 'unassigned': [],
-               'runners': [{'name': 'oracle1', 'status': 'blocked', 'faculties': self.WANTED[:-1],
-                            'blocked_on': ['wlo', 'wml', 'wtc']},
-                           {'name': 'northflank', 'status': 'done', 'faculties': ['wim']}],
-               'faculties': [self.fac(f, blocked=f in ('wlo', 'wml', 'wtc')) for f in self.WANTED]}
-        run.update(over)
-        return run
-
-    def with_plebania(self):
-        return {'offline': [], 'unassigned': [],
-                'runners': [{'name': n, 'status': 'done'} for n in ('plebania', 'oracle1', 'northflank')],
-                'faculties': [self.fac(f) for f in self.WANTED]}
-
-    def owed(self, runner, runs, wanted=None):
-        return fleet.owed(fleet.load_fleet(), runner, runs, wanted or self.WANTED)
-
-    def test_plebania_owes_what_the_walls_kept_from_the_others(self):
-        self.assertEqual(self.owed('plebania', [self.without_plebania(), self.without_plebania(),
-                                                self.with_plebania()]), ['wlo', 'wml', 'wtc'])
-
-    def test_nothing_is_owed_once_it_took_part_again(self):
-        self.assertEqual(self.owed('plebania', [self.with_plebania(), self.without_plebania()]), [])
-        self.assertEqual(self.owed('plebania', []), [])
-
-    def test_a_faculty_left_out_of_newer_passes_counts_by_the_pass_that_covered_it(self):
-        newer = self.without_plebania(faculties=[self.fac('wim')])
-        self.assertEqual(self.owed('plebania', [newer, self.without_plebania()]), ['wlo', 'wml', 'wtc'])
-        self.assertEqual(self.owed('plebania', [newer, self.with_plebania()]), [])
-
-    def test_unassigned_unfinished_or_never_started_counts_as_undone(self):
-        run = self.without_plebania(unassigned=['wml'], faculties=[self.fac('wel', fresh=False), self.fac('wlo')])
-        self.assertEqual(self.owed('plebania', [run], ['wlo', 'wel', 'wml']), ['wel', 'wml'])
-        # a faculty no pass on record covered is owed by whoever missed the newest one
-        self.assertEqual(self.owed('plebania', [run], ['wcy']), ['wcy'])
-        # plebania was planned, but its share never started (it went off right after the plan)
-        run = self.with_plebania()
-        run['runners'][0]['status'] = 'missing'
-        run['faculties'][0]['blocked'] = True
-        self.assertEqual(self.owed('plebania', [run]), ['wlo'])
-
-    def test_a_runner_owes_only_what_it_may_take(self):
-        run = self.without_plebania(offline=['northflank1'],
-                                    runners=[{'name': 'oracle1', 'status': 'blocked'}, {'name': 'plebania', 'status': 'done'}],
-                                    faculties=[self.fac(f, blocked=f in ('wim', 'wml')) for f in self.WANTED])
-        self.assertEqual(self.owed('northflank1', [run]), ['wim'])
-
-    def test_an_unknown_runner_is_an_error(self):
-        with self.assertRaises(ValueError):
-            self.owed('nobody', [])
-
-    def plan(self, runs, online, catchup='plebania'):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp = Path(tmp)
-            (tmp / 'runs.json').write_text(json.dumps({'version': 1, 'runs': runs}))
-            (tmp / 'runners.json').write_text(json.dumps(
-                [{'name': n, 'status': 'online', 'labels': ['planwat', f'planwat-{n}']} for n in online or []]))
-            out = tmp / 'out'
-            argv = ['plan', '--state', str(tmp / 'none.json'), '--runs', str(tmp / 'runs.json'),
-                    '--catchup', catchup]
-            if online is not None:
-                argv += ['--runners', str(tmp / 'runners.json')]
-            with unittest.mock.patch.dict(os.environ, {'GITHUB_OUTPUT': str(out), 'GITHUB_STEP_SUMMARY': ''}):
-                code = fleet.main(argv)
-            values = dict(line.split('=', 1) for line in out.read_text().splitlines()) if out.exists() else {}
-            return code, values
-
-    def test_catchup_plans_only_what_is_owed_and_keeps_walled_helpers_out(self):
-        history = [self.without_plebania()] * 3  # oracle1 walled on wlo, wml, wtc three times running
-        code, values = self.plan(history, ['plebania', 'oracle1', 'northflank1'])
-        self.assertEqual(code, 0)
-        # oracle1 stays out (its wall); northflank1 helps through pool exits, should its hunt find any
-        self.assertEqual([(m['runner'], m['faculties'], m['pool']) for m in json.loads(values['matrix'])],
-                         [('plebania', 'wlo,wml,wtc', ''), ('northflank1', 'wlo,wml,wtc', 'wlo,wml,wtc')])
-        self.assertEqual(json.loads(values['asleep']), [{'runner': 'oracle2', 'label': 'planwat-oracle2'},
-                                                        {'runner': 'oracle3', 'label': 'planwat-oracle3'},
-                                                        {'runner': 'northflank2', 'label': 'planwat-northflank2'}])
-
-    def test_an_unwalled_helper_joins_the_catchup(self):
-        code, values = self.plan([self.without_plebania()], ['plebania', 'oracle1'])
-        self.assertEqual([(m['runner'], m['faculties'], m['expected']) for m in json.loads(values['matrix'])],
-                         [('plebania', 'wlo,wml,wtc', 'plebania,oracle1'), ('oracle1', 'wlo,wml,wtc', 'plebania,oracle1')])
-        self.assertEqual(json.loads(values['asleep']), [{'runner': 'oracle2', 'label': 'planwat-oracle2'},
-                                                        {'runner': 'oracle3', 'label': 'planwat-oracle3'},
-                                                        {'runner': 'northflank1', 'label': 'planwat-northflank1'},
-                                                        {'runner': 'northflank2', 'label': 'planwat-northflank2'}])
-
-    def test_a_catchup_for_a_runner_off_again_or_owing_nothing_crawls_nothing(self):
-        code, values = self.plan([self.without_plebania()], ['oracle1'])
-        self.assertEqual((code, values['shards'], values['matrix']), (0, '0', '[]'))
-        self.assertIn({'runner': 'plebania', 'label': 'planwat-plebania'}, json.loads(values['asleep']))
-        code, values = self.plan([self.with_plebania()], ['plebania', 'oracle1'])
-        self.assertEqual((code, values['shards']), (0, '0'))
-        self.assertEqual(self.plan([], ['oracle1'], catchup='nobody')[0], 2)
-
-    def test_nothing_is_asleep_when_github_was_not_asked(self):
-        code, values = self.plan([self.with_plebania()], None, catchup='')
-        self.assertEqual(json.loads(values['asleep']), [])
-
-    def test_owed_cli(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp = Path(tmp)
-            (tmp / 'runs.json').write_text(json.dumps({'version': 1, 'runs': [self.without_plebania()]}))
-            out = tmp / 'out'
-            with unittest.mock.patch.dict(os.environ, {'GITHUB_OUTPUT': str(out)}):
-                self.assertEqual(fleet.main(['owed', '--runner', 'plebania', '--runs', str(tmp / 'runs.json')]), 0)
-                self.assertEqual(out.read_text(), 'owed=wlo,wml,wtc\n')
-                out.unlink()
-                self.assertEqual(fleet.main(['owed', '--runner', 'oracle1', '--runs', str(tmp / 'runs.json')]), 0)
-                self.assertEqual(out.read_text(), 'owed=\n')
-                self.assertEqual(fleet.main(['owed', '--runner', 'nobody', '--runs', str(tmp / 'runs.json')]), 2)
-
-
 class FleetMerge(unittest.TestCase):
     """tools/refresh/fleet.py merge: two runners push one branch without losing each other's state."""
 
@@ -3253,17 +3133,6 @@ class RunHistory(unittest.TestCase):
         wcy = next(f for f in run['faculties'] if f['id'] == 'wcy')
         self.assertEqual(wcy['via_pool'], ['oracle'])
         self.assertIn('przez proxy (pula) na oracle', runs.build.faculty_notes(wcy))
-
-    def test_a_catchup_pass_says_whom_it_was_for(self):
-        run = runs.build_run(run_id=8, number=513, attempt=1, event='workflow_dispatch', url='https://x/8',
-                             planned=self.PLANNED, ended=self.PLANNED + dt.timedelta(minutes=20), matrix=self.MATRIX,
-                             outcomes=[self.shard('plebania'), self.shard('oracle')], plan_info={'down': []},
-                             state=self.state(), catchup='plebania')
-        self.assertEqual(run['catchup'], 'plebania')
-        self.assertNotIn('catchup', self.record())
-        self.assertIn('Przebieg nadrabiający za serwer plebania', runs.markdown([run]))
-        self.assertEqual(runs.build.run_event(run), 'nadrabiający za serwer plebania')
-        self.assertEqual(runs.build.run_event(self.record()), 'automatyczny')
 
     def test_a_pass_names_each_server_its_faculties_and_its_time(self):
         run = self.record(plan_info={'down': ['spare']})

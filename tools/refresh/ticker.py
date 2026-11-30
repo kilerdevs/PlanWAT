@@ -29,7 +29,7 @@ JOBS = (
     ('collect.yml', 30, 7),        # '7,37 * * * *'
     ('pages.yml', 1440, 3 * 60 + 17),  # '17 3 * * *'
 )
-# Only a full pass takes a refresh slot: a catch-up or a one-faculty run is titled otherwise (refresh.yml run-name).
+# Only a full pass takes a refresh slot: a one-faculty run is titled otherwise (refresh.yml run-name).
 FULL_PASS = {'refresh.yml': 'Refresh timetables'}
 API = 'https://api.github.com'
 

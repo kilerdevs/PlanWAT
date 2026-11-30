@@ -183,8 +183,9 @@ def effective_fresh_hours(base, today):
 
 
 # A group whose page still shows another semester is asked again after fresh hours doubled per such check, at most
-# this many hours apart; in a publication window every pass asks it, the plan may appear any time.
-NOT_READY_CAP_HOURS = 12
+# this many hours apart (as --adaptive-hours, so it stays inside /stan/'s 6 h window, runs.COVERAGE_HOURS); in a
+# publication window every pass asks it, the plan may appear any time.
+NOT_READY_CAP_HOURS = 4
 
 
 def not_ready_wait(entry, tid, base_hours, today):
