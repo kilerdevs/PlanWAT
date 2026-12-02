@@ -2,6 +2,327 @@
  "version": 1,
  "runs": [
   {
+   "id": 46809452460,
+   "number": 318,
+   "attempt": 1,
+   "event": "workflow_dispatch",
+   "url": "https://github.com/kilerdevs/PlanWAT/actions/runs/46809452460",
+   "planned": "2026-12-02T04:23:20",
+   "ended": "2026-12-02T04:32:35",
+   "result": "blocked",
+   "changed": 3,
+   "checked": 346,
+   "not_ready": 51,
+   "runners": [
+    {
+     "name": "oracle1",
+     "faculties": [
+      "ioe",
+      "wig",
+      "wtc"
+     ],
+     "status": "blocked",
+     "minutes": 8,
+     "changed": 1,
+     "wave": 1,
+     "helped": {
+      "wel": "oracle2",
+      "wcy": "oracle2",
+      "wim": "oracle2",
+      "wlo": "northflank1"
+     },
+     "via_pool": [
+      "wlo",
+      "wtc"
+     ],
+     "cant": {
+      "wml": "gone"
+     },
+     "via_tor": [
+      "wlo",
+      "wtc"
+     ]
+    },
+    {
+     "name": "oracle2",
+     "faculties": [
+      "wcy",
+      "wel",
+      "wim"
+     ],
+     "status": "blocked",
+     "minutes": 8,
+     "changed": 1,
+     "wave": 1,
+     "helped": {
+      "ioe": "oracle1",
+      "wig": "oracle1",
+      "wlo": "northflank1"
+     },
+     "via_pool": [
+      "wlo"
+     ],
+     "cant": {
+      "wml": "gone",
+      "wtc": "wall"
+     },
+     "blocked_on": [
+      "wtc"
+     ],
+     "via_tor": [
+      "wlo"
+     ]
+    },
+    {
+     "name": "oracle3",
+     "faculties": [],
+     "status": "blocked",
+     "minutes": 8,
+     "changed": 1,
+     "wave": 1,
+     "helped": {
+      "wim": "oracle2",
+      "wel": "oracle2",
+      "wcy": "oracle2",
+      "ioe": "oracle1",
+      "wig": "oracle1",
+      "wlo": "northflank1"
+     },
+     "via_pool": [
+      "wlo"
+     ],
+     "cant": {
+      "wtc": "wall",
+      "wml": "gone"
+     },
+     "blocked_on": [
+      "wtc"
+     ],
+     "via_tor": [
+      "wlo"
+     ]
+    },
+    {
+     "name": "northflank1",
+     "faculties": [
+      "wlo"
+     ],
+     "status": "blocked",
+     "minutes": 8,
+     "changed": 0,
+     "wave": 1,
+     "helped": {
+      "wim": "oracle2",
+      "wig": "oracle1",
+      "wcy": "oracle2"
+     },
+     "via_pool": [
+      "wcy",
+      "wlo"
+     ],
+     "via_tor": [
+      "wcy"
+     ]
+    },
+    {
+     "name": "northflank2",
+     "faculties": [],
+     "status": "blocked",
+     "minutes": 8,
+     "changed": 0,
+     "wave": 1,
+     "helped": {
+      "wim": "oracle2",
+      "ioe": "oracle1",
+      "wig": "oracle1",
+      "wcy": "oracle2",
+      "wlo": "northflank1"
+     },
+     "via_pool": [
+      "wcy",
+      "wlo"
+     ],
+     "via_tor": [
+      "wlo",
+      "wcy"
+     ]
+    }
+   ],
+   "offline": [
+    "plebania"
+   ],
+   "unassigned": [],
+   "faculties": [
+    {
+     "id": "wlo",
+     "runner": "northflank1",
+     "helpers": [
+      "oracle2",
+      "northflank2",
+      "oracle3",
+      "oracle1"
+     ],
+     "fresh": true,
+     "checked": 57,
+     "changed": 0,
+     "not_ready": 0,
+     "skipped": 0,
+     "blocked": false,
+     "degraded": false,
+     "cause": null,
+     "via_pool": [
+      "northflank1",
+      "northflank2",
+      "oracle1",
+      "oracle2",
+      "oracle3"
+     ],
+     "via_tor": [
+      "northflank2",
+      "oracle1",
+      "oracle2",
+      "oracle3"
+     ]
+    },
+    {
+     "id": "wel",
+     "runner": "oracle2",
+     "helpers": [
+      "oracle1",
+      "oracle3"
+     ],
+     "fresh": true,
+     "checked": 110,
+     "changed": 0,
+     "not_ready": 0,
+     "skipped": 0,
+     "blocked": false,
+     "degraded": false,
+     "cause": null
+    },
+    {
+     "id": "wim",
+     "runner": "oracle2",
+     "helpers": [
+      "northflank1",
+      "oracle1",
+      "northflank2",
+      "oracle3"
+     ],
+     "fresh": true,
+     "checked": 39,
+     "changed": 0,
+     "not_ready": 0,
+     "skipped": 0,
+     "blocked": false,
+     "degraded": false,
+     "cause": null
+    },
+    {
+     "id": "ioe",
+     "runner": "oracle1",
+     "helpers": [
+      "oracle3",
+      "oracle2",
+      "northflank2"
+     ],
+     "fresh": true,
+     "checked": 9,
+     "changed": 0,
+     "not_ready": 0,
+     "skipped": 0,
+     "blocked": false,
+     "degraded": false,
+     "cause": null
+    },
+    {
+     "id": "wcy",
+     "runner": "oracle2",
+     "helpers": [
+      "northflank1",
+      "oracle3",
+      "northflank2",
+      "oracle1"
+     ],
+     "fresh": true,
+     "checked": 93,
+     "changed": 3,
+     "not_ready": 51,
+     "skipped": 0,
+     "blocked": false,
+     "degraded": false,
+     "cause": null,
+     "via_pool": [
+      "northflank1",
+      "northflank2"
+     ],
+     "via_tor": [
+      "northflank1",
+      "northflank2"
+     ]
+    },
+    {
+     "id": "wml",
+     "runner": "",
+     "fresh": true,
+     "checked": 0,
+     "changed": 0,
+     "not_ready": 0,
+     "skipped": 0,
+     "blocked": true,
+     "degraded": false,
+     "cause": "wall",
+     "cant": {
+      "northflank1": "wall",
+      "northflank2": "wall",
+      "oracle1": "gone",
+      "oracle2": "gone",
+      "oracle3": "gone"
+     }
+    },
+    {
+     "id": "wtc",
+     "runner": "oracle1",
+     "fresh": true,
+     "checked": 13,
+     "changed": 0,
+     "not_ready": 0,
+     "skipped": 0,
+     "blocked": false,
+     "degraded": false,
+     "cause": null,
+     "cant": {
+      "oracle2": "wall",
+      "oracle3": "wall"
+     },
+     "via_pool": [
+      "oracle1"
+     ],
+     "via_tor": [
+      "oracle1"
+     ]
+    },
+    {
+     "id": "wig",
+     "runner": "oracle1",
+     "helpers": [
+      "oracle2",
+      "northflank1",
+      "northflank2",
+      "oracle3"
+     ],
+     "fresh": true,
+     "checked": 25,
+     "changed": 0,
+     "not_ready": 0,
+     "skipped": 0,
+     "blocked": false,
+     "degraded": false,
+     "cause": null
+    }
+   ]
+  },
+  {
    "id": 46794605400,
    "number": 317,
    "attempt": 1,
@@ -2461,295 +2782,6 @@
      "cause": null
     }
    ]
-  },
-  {
-   "id": 46626006579,
-   "number": 308,
-   "attempt": 1,
-   "event": "workflow_dispatch",
-   "url": "https://github.com/kilerdevs/PlanWAT/actions/runs/46626006579",
-   "planned": "2026-12-01T10:23:12",
-   "ended": "2026-12-01T10:31:14",
-   "result": "blocked",
-   "changed": 5,
-   "checked": 310,
-   "not_ready": 51,
-   "runners": [
-    {
-     "name": "oracle1",
-     "faculties": [
-      "ioe",
-      "wig"
-     ],
-     "status": "blocked",
-     "minutes": 7,
-     "changed": 0,
-     "wave": 1,
-     "helped": {
-      "wel": "oracle3",
-      "wlo": "northflank2"
-     },
-     "via_pool": [
-      "wlo"
-     ],
-     "cant": {
-      "wml": "gone",
-      "wtc": "wall"
-     },
-     "blocked_on": [
-      "wtc"
-     ]
-    },
-    {
-     "name": "oracle2",
-     "faculties": [],
-     "status": "blocked",
-     "minutes": 7,
-     "changed": 2,
-     "wave": 1,
-     "helped": {
-      "wcy": "oracle3",
-      "wel": "oracle3",
-      "ioe": "oracle1",
-      "wim": "oracle3",
-      "wig": "oracle1"
-     },
-     "cant": {
-      "wtc": "wall",
-      "wml": "gone"
-     },
-     "blocked_on": [
-      "wtc"
-     ]
-    },
-    {
-     "name": "oracle3",
-     "faculties": [
-      "wcy",
-      "wel",
-      "wim",
-      "wtc"
-     ],
-     "status": "blocked",
-     "minutes": 7,
-     "changed": 1,
-     "wave": 1,
-     "helped": {
-      "wig": "oracle1",
-      "wlo": "northflank2"
-     },
-     "via_pool": [
-      "wlo",
-      "wtc"
-     ],
-     "cant": {
-      "wml": "gone"
-     },
-     "via_tor": [
-      "wtc"
-     ]
-    },
-    {
-     "name": "northflank1",
-     "faculties": [],
-     "status": "blocked",
-     "minutes": 7,
-     "changed": 2,
-     "wave": 1,
-     "helped": {
-      "wim": "oracle3",
-      "ioe": "oracle1",
-      "wcy": "oracle3",
-      "wig": "oracle1",
-      "wlo": "northflank2"
-     },
-     "via_pool": [
-      "wcy",
-      "wlo"
-     ],
-     "via_tor": [
-      "wcy"
-     ]
-    },
-    {
-     "name": "northflank2",
-     "faculties": [
-      "wlo"
-     ],
-     "status": "blocked",
-     "minutes": 7,
-     "changed": 0,
-     "wave": 1,
-     "helped": {
-      "wim": "oracle3",
-      "wcy": "oracle3"
-     },
-     "via_pool": [
-      "wcy",
-      "wlo"
-     ]
-    }
-   ],
-   "offline": [
-    "plebania"
-   ],
-   "unassigned": [],
-   "faculties": [
-    {
-     "id": "wlo",
-     "runner": "northflank2",
-     "helpers": [
-      "oracle1",
-      "oracle3",
-      "northflank1"
-     ],
-     "fresh": true,
-     "checked": 73,
-     "changed": 0,
-     "not_ready": 0,
-     "skipped": 0,
-     "blocked": false,
-     "degraded": false,
-     "cause": null,
-     "via_pool": [
-      "northflank1",
-      "northflank2",
-      "oracle1",
-      "oracle3"
-     ]
-    },
-    {
-     "id": "wel",
-     "runner": "oracle3",
-     "helpers": [
-      "oracle2",
-      "oracle1"
-     ],
-     "fresh": true,
-     "checked": 99,
-     "changed": 1,
-     "not_ready": 0,
-     "skipped": 0,
-     "blocked": false,
-     "degraded": false,
-     "cause": null
-    },
-    {
-     "id": "wim",
-     "runner": "oracle3",
-     "helpers": [
-      "northflank2",
-      "oracle2",
-      "northflank1"
-     ],
-     "fresh": true,
-     "checked": 51,
-     "changed": 4,
-     "not_ready": 0,
-     "skipped": 0,
-     "blocked": false,
-     "degraded": false,
-     "cause": null
-    },
-    {
-     "id": "ioe",
-     "runner": "oracle1",
-     "helpers": [
-      "northflank1",
-      "oracle2"
-     ],
-     "fresh": true,
-     "checked": 6,
-     "changed": 0,
-     "not_ready": 0,
-     "skipped": 0,
-     "blocked": false,
-     "degraded": false,
-     "cause": null
-    },
-    {
-     "id": "wcy",
-     "runner": "oracle3",
-     "helpers": [
-      "northflank2",
-      "oracle2",
-      "northflank1"
-     ],
-     "fresh": true,
-     "checked": 55,
-     "changed": 0,
-     "not_ready": 51,
-     "skipped": 0,
-     "blocked": false,
-     "degraded": false,
-     "cause": null,
-     "via_pool": [
-      "northflank1",
-      "northflank2"
-     ],
-     "via_tor": [
-      "northflank1"
-     ]
-    },
-    {
-     "id": "wml",
-     "runner": "",
-     "fresh": true,
-     "checked": 0,
-     "changed": 0,
-     "not_ready": 0,
-     "skipped": 0,
-     "blocked": true,
-     "degraded": false,
-     "cause": "wall",
-     "cant": {
-      "northflank1": "wall",
-      "northflank2": "wall",
-      "oracle1": "gone",
-      "oracle2": "gone",
-      "oracle3": "gone"
-     }
-    },
-    {
-     "id": "wtc",
-     "runner": "oracle3",
-     "fresh": true,
-     "checked": 10,
-     "changed": 0,
-     "not_ready": 0,
-     "skipped": 0,
-     "blocked": false,
-     "degraded": false,
-     "cause": null,
-     "cant": {
-      "oracle1": "wall",
-      "oracle2": "wall"
-     },
-     "via_pool": [
-      "oracle3"
-     ],
-     "via_tor": [
-      "oracle3"
-     ]
-    },
-    {
-     "id": "wig",
-     "runner": "oracle1",
-     "helpers": [
-      "oracle3",
-      "oracle2",
-      "northflank1"
-     ],
-     "fresh": true,
-     "checked": 16,
-     "changed": 0,
-     "not_ready": 0,
-     "skipped": 0,
-     "blocked": false,
-     "degraded": false,
-     "cause": null
-    }
-   ]
   }
  ],
  "coverage": [
@@ -3346,6 +3378,11 @@
   [
    "2026-12-02T02:32:47",
    616,
+   817
+  ],
+  [
+   "2026-12-02T04:32:35",
+   611,
    817
   ]
  ]
