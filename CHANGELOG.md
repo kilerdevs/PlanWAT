@@ -15,6 +15,27 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+### Zmieniono
+
+- **Grupy „jeszcze nieopublikowane” są pytane co najwyżej co 4 h zamiast 12 h** (`NOT_READY_CAP_HOURS`). Kilkadziesiąt
+  takich grup WCY i WME wypadało z okna 6 h, więc „Sprawdzone w ostatnich 6 h” na /stan/ stało na ok. 97%; teraz
+  mieści się w nim każda grupa. Kawałki WCY rozchodzą się po wszystkich serwerach, więc przebieg wydłuża się o sekundy.
+
+### Naprawiono
+
+- **WML znów się pobiera.** Semestr 2026_sem_zima wydział opublikował jako `index.html` (bez `index.xml` obok), a
+  sterownik szukał w menu tylko linków do `index.xml`, więc od tej zmiany każdy przebieg kończył się „gone: no index.xml
+  for 2026_sem_zima linked yet”. Sterownik czyta teraz oba eksporty Plansoftu (jak WIM i WLO), a sonda puli wyjść
+  sprawdza `index.html` z markerem `Plansoft` zamiast nieistniejącego `index.xml`, przez co polowanie na wyjścia do
+  WML zwracało 0 trafień.
+
+### Usunięto
+
+- **Nadrabianie po powrocie serwera** (`refresh-wake.yml`, `fleet.py owed`, `plan --catchup`, wejście `catchup` w
+  `refresh.yml`). Wydziały wyłączonego serwera biorą w tym samym przebiegu pozostali, więc każde nadrabianie od 25.11
+  kończyło się „nic nie jest winien”. Zadanie plan nie potrzebuje już `actions:write`, a lista przebiegów w Actions
+  nie pokazuje wiecznie czekającego „Wait for plebania”.
+
 ## [2.0.0] - 2026-11-24
 
 ### Dodano

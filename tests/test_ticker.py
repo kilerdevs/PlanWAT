@@ -61,8 +61,8 @@ class Tick(unittest.TestCase):
         self.assertEqual(ticker.tick(api, 'refresh.yml', self.slot), 'slot taken by #190')
         self.assertEqual([c[0] for c in api.calls], ['GET'])
 
-    def test_a_catch_up_does_not_take_the_slot(self):
-        api = FakeGitHub([{'display_title': 'Refresh catch-up (plebania)', 'run_number': 191}])
+    def test_a_one_faculty_run_does_not_take_the_slot(self):
+        api = FakeGitHub([{'display_title': 'Refresh timetables (wel)', 'run_number': 191}])
         self.assertEqual(ticker.tick(api, 'refresh.yml', self.slot), 'started')
 
     def test_other_workflows_take_no_inputs_and_any_run_takes_their_slot(self):

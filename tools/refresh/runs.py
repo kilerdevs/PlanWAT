@@ -140,10 +140,9 @@ def faculty_entry(name, runner, state, since, handed=None, helpers=(), seen=None
 
 
 def build_run(*, run_id, number, attempt, event, url, planned, ended, matrix, outcomes, plan_info, state,
-              summary=None, catchup=''):
+              summary=None):
     """The record of one pass (see the module docstring): the runners the plan started (`matrix`), what each reported
-    (`outcomes`) and what the work stack says of every faculty (`summary`, stack.py summarize; None when unread).
-    `catchup` names the runner a catch-up pass was for (refresh-wake.yml), back online after missing passes."""
+    (`outcomes`) and what the work stack says of every faculty (`summary`, stack.py summarize; None when unread)."""
     got = fleet.latest(outcomes)
     combined = fleet.combine(matrix, outcomes, 0, summary)
     seen = summary.get('faculties') if isinstance(summary, dict) and isinstance(summary.get('faculties'), dict) else {}
@@ -193,9 +192,8 @@ def build_run(*, run_id, number, attempt, event, url, planned, ended, matrix, ou
     else:
         result = 'changed' if changed else 'ok'
     fresh = [f for f in faculties if f['fresh']]
-    extra = {'catchup': catchup} if catchup else {}
     return {
-        'id': run_id, 'number': number, 'attempt': attempt, 'event': event, **extra, 'url': url,
+        'id': run_id, 'number': number, 'attempt': attempt, 'event': event, 'url': url,
         'planned': _iso(planned), 'ended': _iso(ended), 'result': result, 'changed': changed,
         'checked': sum(f['checked'] for f in fresh), 'not_ready': sum(f['not_ready'] for f in fresh),
         'runners': runners,
@@ -370,7 +368,7 @@ def cmd_record(args):
     run = build_run(run_id=args.run_id, number=args.run_number, attempt=args.attempt, event=args.event,
                     url=args.url, planned=planned, ended=dt.datetime.now(dt.timezone.utc), matrix=matrix,
                     outcomes=outcomes, plan_info=plan_info, state=fleet.load_json(args.state, {}),
-                    summary=fleet.load_json(args.stack, None) if args.stack else None, catchup=args.catchup)
+                    summary=fleet.load_json(args.stack, None) if args.stack else None)
     runs = add_run(load_runs(args.runs), run)
     state = fleet.load_json(args.state, {})
     coverage = add_coverage(build.load_coverage(args.runs), coverage_point(state if isinstance(state, dict) else {},
@@ -415,7 +413,6 @@ def parse(argv=None):
     p.add_argument('--run-number', type=int, default=0)
     p.add_argument('--attempt', type=int, default=1)
     p.add_argument('--event', default='')
-    p.add_argument('--catchup', default='', help='the runner a catch-up pass was for (refresh-wake.yml)')
     p.add_argument('--url', default='')
     p.add_argument('--site-url', default='', help="the site's history page, linked from README.md")
     p.add_argument('--repo-url', default=REPO_URL)

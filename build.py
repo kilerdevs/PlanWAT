@@ -1205,11 +1205,7 @@ RUN_EVENTS = {'schedule': 'automatyczny', 'workflow_dispatch': 'uruchomiony ręc
 
 
 def run_event(run):
-    """How a pass was started: 'automatyczny', 'uruchomiony ręcznie', or, for the catch-up a server started once it
-    was back online (refresh-wake.yml), 'nadrabiający za serwer X'."""
-    who = run.get('catchup')
-    if isinstance(who, str) and who:
-        return f'nadrabiający za serwer {who}'
+    """How a pass was started: 'automatyczny' or 'uruchomiony ręcznie'."""
     return RUN_EVENTS.get(run.get('event'), '')
 RUN_CAUSES = {'wall': 'blokada Incapsula', 'listing': 'nie udało się pobrać listy grup'}
 MONTHS_SHORT = ('sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru')

@@ -102,8 +102,9 @@ z tokenem *Actions: read and write*, którego runner ani jego zadania nie widzą
   częściej. Zmiana planu zeruje przerwę: grupa natychmiast wraca do sprawdzania przy każdym przebiegu. Strony z upadłą
   konwersją nie dostają stempla „sprawdzono”, więc są sprawdzane przy każdym przebiegu. Grupy „jeszcze nieopublikowane”
   (strona pokazuje inny semestr) w sierpniu, styczniu i lutym też, bo to one niosą publikowany nowy semestr; poza tymi
-  miesiącami ich przerwa podwaja się od `--fresh-hours` do 12 h (`NOT_READY_CAP_HOURS`), bo inaczej 38 takich grup WCY
-  kosztowało kilka minut najdłuższej ścieżki w każdym przebiegu. Wciąż liczą się jako niegotowe, a strona, która znów
+  miesiącami ich przerwa podwaja się od `--fresh-hours` do 4 h (`NOT_READY_CAP_HOURS`, jak `--adaptive-hours`), bo
+  inaczej kilkadziesiąt takich grup WCY kosztowało kilka minut najdłuższej ścieżki w każdym przebiegu; dłuższa przerwa
+  wypychałaby je z „Sprawdzone w ostatnich 6 h” na /stan/. Wciąż liczą się jako niegotowe, a strona, która znów
   pokazuje bieżący semestr, kasuje znacznik.
 - **Każda grupa ma własną siatkę terminów, więc przebiegi dzielą pracę po równo** (`core.recheck_due`). Wewnątrz przerwy
   grupa wraca do sprawdzenia, gdy minie punkt jej siatki: punkty co tyle, ile wynosi przerwa, przesunięte o stały skrót
@@ -387,32 +388,11 @@ nikt nie poluje na jej wydziały. Ściana spotkana przez pulę nie liczy się do
 „chroniczna” ściana). Oracle potrzebuje przebudowanego egressu (`docker compose up -d --build egress` na VPS-ie):
 starszy odpowiada 404 i oracle po prostu nie poluje. Historia przebiegów pokazuje „przez proxy (pula) na northflank”.
 
-#### Nadrabianie po powrocie serwera
+#### Serwer wyłączony
 
-Serwer wyłączony w chwili planu nie dostaje udziału, a przebiegi bez niego zostawiają to, czego nikt inny nie mógł wziąć
-(bez plebanii zwykle WLO, WML i WTC, przed których ścianami stoi oracle). Dlatego zadanie plan, gdy GitHub zgłasza runner
-jako wyłączony, kolejkuje na niego **czekające zadanie** ([`refresh-wake.yml`](../.github/workflows/refresh-wake.yml),
-przebieg `Wait for <runner>`): GitHub trzyma zadanie dla etykiety runnera w kolejce do 24 h i uruchamia je w chwili, gdy
-maszyna połączy się z GitHubem. Nic nie odpytuje i nic nie trzeba instalować na maszynie; zadanie w kolejce nie zużywa
-minut. Gdy runner wróci:
-
-1. zadanie na samym runnerze tylko wypisuje, że jest włączony (bez checkoutu i bez tokenu, `permissions: {}`);
-2. zadanie na runnerze GitHub liczy, co runner jest winien (`fleet.py owed`): wydziały, które może wziąć, a których
-   najnowszy przebieg, który je obejmował, odbył się bez niego i ich nie dokończył (nikt nie mógł ich wziąć, zostały
-   niedokończone albo zatrzymała je ściana). Wydział, który inni zrobili w tym czasie, nie jest winien. Z historii (10
-   przebiegów) wynika więc jedna suma, a nie osobny przebieg za każdy opuszczony;
-3. jeśli coś zostało, uruchamia `refresh.yml` z `catchup=<runner>`: zwykły przebieg (plan, stos, raport) tylko z tych
-   wydziałów. Pozostali włączeni pomagają, ale nie tam, gdzie ich własna ściana zatrzymywała ich ostatnio
-   (`walled_runners`). Historia przebiegów nazywa go „nadrabiający za serwer plebania”.
-
-Na jeden runner czeka najwyżej jedno takie zadanie: plan pomija kolejkowanie, gdy nieukończony `Wait for <runner>` ma
-mniej niż 20 h, a grupa współbieżności `refresh-wake-<runner>` (`cancel-in-progress`) anuluje starsze. Starsze niż 20 h
-zastępuje nowe, zanim GitHub odrzuci je po 24 h, więc przy dłuższym wyłączeniu widać około jednego anulowanego
-przebiegu `Wait for` na dobę. Przebieg nadrabiający, w którym runner zdążył się znowu wyłączyć albo nie ma już nic do
-zrobienia, nic nie crawluje i nie trafia do historii, a plan kolejkuje kolejne czekanie. Bez sekretu
-`PLANWAT_RUNNERS_TOKEN` plan nie wie, kto jest wyłączony, i niczego nie kolejkuje. Gdy runner wraca w chwili, gdy rusza
-zwykły przebieg z nim w składzie, oba udziały idą po kolei (grupa współbieżności `refresh-<runner>`), a grupy sprawdzone
-w ostatniej godzinie są pomijane.
+Serwer wyłączony w chwili planu nie dostaje udziału: jego wydziały biorą w tym samym przebiegu serwery włączone (przez
+stos, a przy ścianach przez pulę proxy albo Tor), a po powrocie dołącza do najbliższego przebiegu, najpóźniej po 2 h.
+Osobnego nadrabiania nie ma (`refresh-wake.yml` usunięty po 2.0.0): wracający serwer zastawał wszystko zrobione.
 
 Konfiguracja (jednorazowo):
 
@@ -477,9 +457,7 @@ runnera musi pozostać czysty, a opublikowana strona bezpieczna:
 - Token zadania na runnerze ma tylko `contents:write` (push gałęzi `data`); zgłoszenia o blokadzie otwiera zadanie report
   na runnerze GitHub (`issues:write`). Celowo nie ma
   `actions:write`: odświeżone kalendarze podbiera codzienna przebudowa `pages.yml`, więc skradziony token nie może uruchamiać ani
-  zatwierdzać innych workflowów. `actions:write` mają tylko zadania na runnerach GitHub, które kolejkują i uruchamiają
-  nadrabianie (plan w `refresh.yml`, catchup w `refresh-wake.yml`); zadanie czekające na własnym runnerze nie dostaje
-  żadnego tokenu (`permissions: {}`).
+  zatwierdzać innych workflowów.
 - Sekret `PLANWAT_RUNNERS_TOKEN` (zadanie plan, na runnerze GitHub) pozwala tylko czytać ustawienia administracyjne tego
   repozytorium, w tym listę runnerów: wyciek pokazuje konfigurację, ale niczego nie zmieni. Nie trafia na własne runnery.
 - `master` jest chroniony (podpisane commity, wymagane CI), a `pages.yml` buduje produkcję wyłącznie z `master`, nakładając
