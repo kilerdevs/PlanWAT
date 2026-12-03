@@ -176,9 +176,10 @@ def faculty_targets(season=None, today=None):
         'www.wim.wat.edu.pl': ('https://www.wim.wat.edu.pl/rozklady-zajec/', b'wp-content/uploads/rozklady/'),
         'ioe.wat.edu.pl': ('https://ioe.wat.edu.pl/plany/lato/index.xml', xml),
         'planzajec.wcy.wat.edu.pl': ('https://planzajec.wcy.wat.edu.pl/pl/rozklad', b'grupa_id=wcy'),
-        # the homepage menu links one revisioned directory per semester; the first revision is never renamed
-        'wml.wat.edu.pl': (f'https://wml.wat.edu.pl/wp-content/uploads/rozklady_zajec/{year}_sem_{season}/index.xml',
-                           xml),
+        # the homepage menu links one revisioned directory per semester; the first revision is never renamed. Since
+        # 2026_sem_zima it holds index.html only (the older ones index.xml only), so the probe reads the HTML export.
+        'wml.wat.edu.pl': (f'https://wml.wat.edu.pl/wp-content/uploads/rozklady_zajec/{year}_sem_{season}/index.html',
+                           b'Plansoft'),
         'wtc.wat.edu.pl': ('https://wtc.wat.edu.pl/Plany/index.xml', xml),
         'www.wig.wat.edu.pl': ('https://www.wig.wat.edu.pl/cpp/phocadownloadpap/budownictwo/', b'Index of /cpp/'),
     }

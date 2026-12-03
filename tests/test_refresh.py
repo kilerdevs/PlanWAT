@@ -867,6 +867,19 @@ class WmlDiscovery(unittest.TestCase):
         with self.assertRaises(core.Gone):
             summer.discover(FakeSession({self.LANDING: Resp(200, home.encode())}))
 
+    def test_a_semester_published_as_index_html_only(self):
+        # 3.12.2026: the menu links 2026_sem_zima/index.html and no index.xml sits beside it (404)
+        up = 'https://example.test/wp-content/uploads/rozklady_zajec/'
+        home = (f'<html><body><a href="{up}2025_sem_zima/index.xml">r.a. 2025/2026 - ZIMA</a>'
+                f'<a href="{up}2026_sem_zima/index.html">Rozkłady zajęć</a></body></html>')
+        index = ('<table class="contents"><tr class="contentsHeader"><td>Grupy</td><td>Wykładowcy</td></tr>'
+                 '<tr><td class="contentsColumn"><ul class="menu"><a href="WMT26AX1S1.htm">WMT26AX1S1</a></ul></td>'
+                 '<td class="contentsColumn"><a href="mgr_Kowalski_Jan.htm">mgr Kowalski Jan</a></td></tr></table>')
+        driver = wml.Driver('wml', WML_CFG, TODAY)
+        items = driver.discover(FakeSession({self.LANDING: Resp(200, home.encode()),
+                                             f'{up}2026_sem_zima/index.html': Resp(200, index.encode())}))
+        self.assertEqual([i.url for i in items], [f'{up}2026_sem_zima/WMT26AX1S1.htm'])
+
     def test_a_blocked_landing_page_raises(self):
         driver = wml.Driver('wml', WML_CFG, TODAY)
         session = FakeSession({self.LANDING: Resp(403, b'')})
