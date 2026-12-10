@@ -40,10 +40,13 @@ def listing_candidates(url):
 def fetch_listing(session, url, what='index'):
     """(text, url) of a Plansoft group listing, trying the other export format when the first one is gone.
 
-    A 404/410 on index.xml is not a wall: WIM moved its winter plans to index.html (November 2026). A block on the
-    first candidate is a verdict and propagates instead of probing another URL. Gone when both exports are gone.
+    A 404/410 on index.xml is not a wall: WIM moved its winter plans to index.html (November 2026). Nor is a listing
+    with no group in it: in December 2026 WIM put back an index.xml stub from September (one lecturer, no groups)
+    beside the real index.html, so an empty one gives way to its sibling and is returned only when that has none
+    either. A block on the first candidate is a verdict and propagates instead of probing another URL. Gone when both
+    exports are gone.
     """
-    gone = []
+    gone, empty = [], None
     for candidate in listing_candidates(url):
         r = session.get(candidate, timeout=30)
         text = decode(r.content)
@@ -51,7 +54,11 @@ def fetch_listing(session, url, what='index'):
             gone.append(f'{candidate.rsplit("/", 1)[-1]}: HTTP {r.status_code}')
             continue
         core.check_listing(r.status_code, text, what)
-        return text, candidate
+        if group_hrefs(text):
+            return text, candidate
+        empty = empty or (text, candidate)
+    if empty:
+        return empty
     raise core.Gone(f'{what}: {", ".join(gone) or "no listing"}, the page is gone')
 
 

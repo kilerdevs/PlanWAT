@@ -2443,6 +2443,18 @@ class PlansoftHtmlIndexTest(unittest.TestCase):
         self.assertEqual([i.code for i in items], ['WME23BE1S1'])
         self.assertEqual(session.seen, [self.base + 'index.xml'])
 
+    def test_an_index_xml_stub_with_no_groups_gives_way_to_the_html(self):
+        # 10.12.2026: a September index.xml listing one lecturer and no group came back beside the real index.html
+        stub = '<?xml version="1.0"?><xml><data><lec href="dr_X.htm" text="dr X"/></data></xml>'
+        session = FakeSession({self.base + 'index.xml': Resp(200, stub.encode()),
+                               self.base + 'index.html': Resp(200, WIM_HTML_INDEX.encode())})
+        items = plansoft.Driver('wim', WIM_CFG, TODAY).discover(session)
+        self.assertEqual([i.code for i in items], ['WME23BE1S1'])
+        # both exports empty: the first one stands, nothing is Gone
+        session = FakeSession({self.base + 'index.xml': Resp(200, stub.encode()),
+                               self.base + 'index.html': Resp(404, b'not found')})
+        self.assertEqual(plansoft.Driver('wim', WIM_CFG, TODAY).discover(session), [])
+
     def test_a_block_on_index_xml_does_not_probe_the_html(self):
         session = FakeSession({self.base + 'index.xml': Resp(403, b'Incapsula incident ID')})
         with self.assertRaises(core.Blocked):
