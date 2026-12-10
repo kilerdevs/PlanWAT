@@ -23,6 +23,11 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ### Naprawiono
 
+- **WIM znów się pobiera.** Obok prawdziwego `index.html` wydział przywrócił wrześniowy szkielet `index.xml` (jeden
+  prowadzący, żadnej grupy). Crawler brał pierwszą odpowiedź 200, czyli pusty XML, i każdy przebieg kończył się „no
+  groups listed”. Wykaz Plansoftu bez żadnej grupy ustępuje teraz drugiemu eksportowi (`plansoft.fetch_listing`);
+  to samo naprawia odczyt grup WIM, których WCY nie przejmuje.
+
 - **WML znów się pobiera.** Semestr 2026_sem_zima wydział opublikował jako `index.html` (bez `index.xml` obok), a
   sterownik szukał w menu tylko linków do `index.xml`, więc od tej zmiany każdy przebieg kończył się „gone: no index.xml
   for 2026_sem_zima linked yet”. Sterownik czyta teraz oba eksporty Plansoftu (jak WIM i WLO), a sonda puli wyjść
