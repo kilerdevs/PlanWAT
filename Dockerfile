@@ -13,7 +13,7 @@ RUN python3 build.py --out /site --nginx deploy/nginx.conf
 
 # Stage 2: unprivileged, read-only nginx that serves only the built files. Alpine's own nginx package, which takes nginx
 # security releases sooner than the nginx.org images (2026-11-19: 1.30.7 here, nginxinc's images still on 1.30.6).
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 RUN apk upgrade --no-cache \
  && apk add --no-cache nginx \
