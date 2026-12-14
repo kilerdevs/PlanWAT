@@ -54,7 +54,8 @@ SMALL_SCOUT = {'EGRESS_SCOUT': 'on', 'EGRESS_SCOUT_TCP': '48', 'EGRESS_SCOUT_R1'
 # sha256sums-signed-build.txt, whose signature (and the tarball's own) verified against the Tor Browser Developers
 # signing key EF6E 286D DA85 EA2A 4BA7 DE68 4E2C 6E87 9329 8290 (13.11.2026). A new version: the same checks.
 TOR_VERSION = '16.0.1'  # tor 0.4.9.16
-TOR_URL = (f'https://dist.torproject.org/torbrowser/{TOR_VERSION}/'
+# the archive, not dist.torproject.org: dist keeps only the newest releases and drops a pinned one within weeks
+TOR_URL = (f'https://archive.torproject.org/tor-package-archive/torbrowser/{TOR_VERSION}/'
            f'tor-expert-bundle-linux-x86_64-{TOR_VERSION}.tar.gz')
 TOR_SHA256 = '7039cb16060ab22e669852e55774d894b55f25ea8bd0ab7194d3478429a58725'
 TOR_FILES = ('tor/tor', 'tor/libcrypto.so.3', 'tor/libevent-2.1.so.7', 'tor/libssl.so.3', 'data/geoip', 'data/geoip6')
