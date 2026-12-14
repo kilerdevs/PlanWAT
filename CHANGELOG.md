@@ -57,6 +57,11 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   sprawdza `index.html` z markerem `Plansoft` zamiast nieistniejącego `index.xml`, przez co polowanie na wyjścia do
   WML zwracało 0 trafień.
 
+- **Tor znów się instaluje na nowych runnerach** (`tools/refresh/egress.py`). dist.torproject.org trzyma tylko
+  najnowsze wydania i usunął przypiętą wersję 16.0.1, więc runner bez zapisanej paczki (northflank2) dostawał HTTP 404
+  i szukał wyjść do WLO, WML i WTC bez Tora. Paczka pobiera się teraz z archive.torproject.org, które trzyma każde
+  wydanie; przypięty sha256 się nie zmienił.
+
 ### Usunięto
 
 - **Nadrabianie po powrocie serwera** (`refresh-wake.yml`, `fleet.py owed`, `plan --catchup`, wejście `catchup` w
