@@ -531,11 +531,20 @@ test('subject progress counts classes and finds where to catch up in other group
   const row = page.locator('.subj-row', { hasText: 'Matematyka II' });
   await expect(row.locator('.subj-n')).toHaveText(/^\d+ z \d+$/);
   await expect(row.locator('.subj-meta').first()).toContainText('Następne:');
-  await expect(row.locator('.subj-meta').nth(1)).toContainText('W planie: Wykład');
-  await row.getByRole('button', { name: /Gdzie odrobić/ }).click();
+  // a bar per type: the lecture and the exercises keep their own count
+  await expect(row.locator('.ptype-name')).toHaveCount(2);
+  expect((await row.locator('.ptype-name').allTextContents()).sort()).toEqual(['Wykład', 'Ćwiczenia'].sort());
+  await expect(row.locator('.ptype-n').first()).toHaveText(/^\d+ z \d+$/);
+  // the exercises tile lists its meetings; the subject's "Gdzie odrobić?" sits with them
+  const exercises = row.locator('.ptype', { hasText: 'Ćwiczenia' });
+  await exercises.click();
+  await expect(exercises).toHaveAttribute('aria-expanded', 'true');
+  await row.getByRole('button', { name: 'Gdzie odrobić: Matematyka II' }).click();
   await expect(tool(page)).toBeVisible();
   await expect(page.locator('#toolTitle')).toHaveText('Gdzie odrobić: Matematyka II');
   await expect(tool(page).locator('p[role="status"]')).toContainText(/Znaleziono \d+ termin|Brak takich zajęć/);
+  // lectures are not made up: the type switch offers only the exercises
+  await expect(tool(page).locator('#cuType')).not.toContainText('Wykład');
   // only peer groups of the same major and year, each carrying its ordinal in the term
   const rows = tool(page).locator('ul.rows li');
   await expect.poll(() => rows.count()).toBeGreaterThan(0);
@@ -547,6 +556,17 @@ test('subject progress counts classes and finds where to catch up in other group
   await expect(tool(page).locator('.tag.warn')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(tool(page)).toBeHidden();
+  // a past exercise meeting picked from the list opens "Gdzie odrobić?" for that very meeting
+  const done = row.locator('button.meet.is-done').first();
+  const n = await done.locator('b').textContent();
+  await done.click();
+  await expect(tool(page)).toContainText(`Spotkanie: Ćwiczenia nr ${n} z`);
+  await page.keyboard.press('Escape');
+  // the lecture's meetings are listed, but not to be made up
+  await row.locator('.ptype', { hasText: 'Wykład' }).click();
+  await expect(exercises).toHaveAttribute('aria-expanded', 'false');
+  await expect(row.locator('.meet').first()).toBeVisible();
+  await expect(row.locator('button.meet')).toHaveCount(0);
   await noCsp(page);
 });
 
@@ -795,11 +815,12 @@ test('the tools row has three tabs, moves with the arrow keys and remembers the 
   await expect(page.locator('#favBtn')).toBeHidden();
 });
 
-test('on desktop the week starts on the first screen and the tools slide in from the side', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name.startsWith('mobile'), 'phones keep the tools under the title');
+test('the tools open from the view bar (from the side on desktop, from the bottom on phones)', async ({ page }, testInfo) => {
   await openGroup(page);
-  const box = await page.locator('#weekBody').boundingBox();
-  expect(box.y).toBeLessThan(page.viewportSize().height / 2);
+  if (!testInfo.project.name.startsWith('mobile')) {
+    const box = await page.locator('#weekBody').boundingBox();
+    expect(box.y).toBeLessThan(page.viewportSize().height / 2);
+  }
   const open = page.locator('#toolsBtn');
   await expect(page.locator('#favBtn')).toBeHidden();
   await open.click();
@@ -1033,7 +1054,9 @@ test('each class shows which meeting of its subject and type it is', async ({ pa
 
 test('tapping a class finds where to make up that very meeting', async ({ page }) => {
   await openGroup(page);
-  const lesson = page.locator('#weekBody .lesson.is-now');
+  // a lecture is not made up: the class on now (Matematyka II, a lecture) opens nothing
+  await expect(page.locator('#weekBody .lesson.is-now')).not.toHaveAttribute('data-catchup', '');
+  const lesson = page.locator('#weekBody .lesson[data-catchup][data-subject="Matematyka II"]').first();
   const type = (await lesson.locator('.type').textContent()).match(/^(.+) · (\d+)\/(\d+)$/);
   expect(type).not.toBeNull();
   await lesson.locator('.time').click();
@@ -1087,7 +1110,9 @@ test('a term the faculty has not published has no lessons at all, and says so', 
   await page.clock.setFixedTime(THURSDAY_1030);
   await page.goto(GROUP);
   await expect(page.locator('#staleNotice')).toBeVisible();
-  await expect(page.locator('.session-banner').first()).toContainText('nie jest jeszcze opublikowany');
+  // the notice in the stack says it once; the week only says it is empty
+  await expect(page.locator('#notices #staleNotice')).toContainText('nie opublikował jeszcze planu');
+  await expect(page.locator('#weekBody .session-banner').first()).toContainText('Brak zajęć w tym tygodniu');
   await expect(page.locator('.session-banner').first()).not.toContainText('sesja egzaminacyjna');
   await expect(page.locator('.lesson')).toHaveCount(0);
   expect(problems).toEqual([]);
@@ -1256,8 +1281,8 @@ test('the first-visit tour opens once, pages with Dalej and is not repeated', as
   await expect(tour).toBeVisible();
   await expect(page.locator('#tourSheet h3').first()).toHaveText('Przesuń, aby zmienić tydzień');
   await page.click('#tourNext');
-  await expect(page.locator('#tourDots button[aria-current="true"]')).toHaveAttribute('aria-label', 'Krok 2 z 8');
-  for (let i = 0; i < 6; i++) await page.click('#tourNext');
+  await expect(page.locator('#tourDots button[aria-current="true"]')).toHaveAttribute('aria-label', 'Krok 2 z 10');
+  for (let i = 0; i < 8; i++) await page.click('#tourNext');
   await expect(page.locator('#tourNext')).toHaveText('Zaczynamy');
   await expect(page.locator('#tourSkip')).toBeHidden();
   await page.click('#tourNext');
@@ -1306,7 +1331,7 @@ test('the front page has no install link; installing is offered on the group pag
 test('"Gdzie odrobić?" lists only the type of the class that was clicked', async ({ page }) => {
   await openGroup(page);
   const subject = 'Podstawy grafiki inżynierskiej'; // has both a lecture and exercises in this plan
-  for (const [type, other] of [['Ćwiczenia', 'Wykład'], ['Wykład', 'Ćwiczenia']]) {
+  for (const [type, other] of [['Ćwiczenia', 'Wykład']]) {
     await page.goto(GROUP);
     const row = page.locator(`#weekBody .lesson[data-subject="${subject}"]`).filter({ hasText: type }).first();
     await row.locator('.subj').click({ force: true });

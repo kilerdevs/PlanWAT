@@ -160,16 +160,30 @@
     lessons(plan).forEach(function (l) {
       /* a reservation is not a subject: its "-" summary would otherwise sit in the progress list */
       if (l.subject_full === '-' || l.subject_full === '–') return;
-      var s = by[l.subject_full] = by[l.subject_full] || { subject: l.subject_full, total: 0, done: 0, byType: {}, next: null, last: null };
+      var s = by[l.subject_full] = by[l.subject_full] || { subject: l.subject_full, total: 0, done: 0, byType: {}, types: {}, next: null, last: null };
+      var type = l.type_full || 'Inne';
       s.total++;
-      s.byType[l.type_full || 'Inne'] = (s.byType[l.type_full || 'Inne'] || 0) + 1;
+      s.byType[type] = (s.byType[type] || 0) + 1;
+      /* per type too: a lecture and its exercises progress at their own pace, and each meeting is listed */
+      var t = s.types[type] = s.types[type] || { type: type, total: 0, done: 0, lessons: [] };
       var over = l.date < todayIso || (l.date === todayIso && toMin(l.end) <= nowMin);
-      if (over) s.done++;
+      t.total++;
+      t.lessons.push({ lesson: l, n: t.total, done: over });
+      if (over) { s.done++; t.done++; }
       else if (!s.next) s.next = l;
       s.last = l;
     });
-    return Object.keys(by).sort(function (a, b) { return a.localeCompare(b, 'pl'); }).map(function (k) { return by[k]; });
+    return Object.keys(by).sort(function (a, b) { return a.localeCompare(b, 'pl'); }).map(function (k) {
+      var s = by[k];
+      s.types = Object.keys(s.types).map(function (t) { return s.types[t]; });
+      s.types.forEach(function (t) { t.lessons.forEach(function (m) { m.of = t.total; }); });
+      return s;
+    });
   }
+
+  /* the class types a missed meeting can be made up in another group: exercises, labs, seminars and projects
+     (attendance counts there), never a lecture, an exam or an organisational meeting */
+  function canCatchUp(type) { return /^(ćwicz|lab|semin|projekt)/.test(norm(type)); }
 
   /* which meeting of its subject and type each class is: lessonKey -> {n, of}, e.g. the 3rd of 15 lectures.
      Counted over the whole term in date order, the same way catchUp numbers the classes of other groups. */
@@ -534,7 +548,7 @@
     toMin: toMin, hhmm: hhmm, fmtDuration: fmtDuration, plural: plural, norm: norm,
     lessons: lessons, gaps: gaps, isExam: isExam, isCredit: isCredit, isReservation: isReservation, isBreak: isBreak,
     isSessionBlock: isSessionBlock, breaks: breaks, breaksOn: breaksOn, sessionRanges: sessionRanges, session: session,
-    dayDigest: dayDigest, subjectProgress: subjectProgress, ordinals: ordinals, stats: stats,
+    dayDigest: dayDigest, subjectProgress: subjectProgress, canCatchUp: canCatchUp, ordinals: ordinals, stats: stats,
     lessonKey: lessonKey, fingerprint: fingerprint, diff: diff,
     freeWindows: freeWindows, intervals: intervals, overlaps: overlaps, byDate: byDate,
     yearOf: yearOf, peersOf: peersOf, catchUp: catchUp,

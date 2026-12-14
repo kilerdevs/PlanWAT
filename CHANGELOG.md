@@ -17,6 +17,29 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ### Zmieniono
 
+- **Nowa strona grupy** (`src/group.html`): na komputerze przełącznik widoku, tydzień ze strzałkami i „Narzędzia” to
+  jeden przyklejony pasek. Lista nie
+  zwęża już strony, więc nagłówek i pasek nie skaczą przy zmianie widoku; nazwa dnia stoi w lewej kolumnie obok zajęć.
+  „Postęp przedmiotów” i „Legenda” to dwa zwinięte wiersze jednej karty pod planem. Postęp semestru to większy pasek z
+  datami semestru pod nim, a wydział i daty zmiany i sprawdzenia stoją w jednej linii. Na telefonie narzędzia nie
+  stoją już między tytułem a planem: otwiera je okrągły przycisk obok przełącznika widoku, jako arkusz od dołu (na
+  tablecie panel z boku, jak na komputerze). Pierścień „Dziś” w pustym dniu obejmuje tylko nagłówek dnia.
+- **Postęp przedmiotów według rodzaju zajęć** (`src/group.html`, `PlanInsights.subjectProgress`): przedmiot z wykładem
+  i ćwiczeniami ma osobny kafelek z paskiem dla każdego rodzaju. Dotknięcie kafelka pokazuje spotkania tego rodzaju
+  jako numerowane daty (odbyte pełne, przyszłe obrysowane, w opisie godzina i sala). Wybranie spotkania ćwiczeń, laboratorium, seminarium lub projektu (także sprzed dwóch tygodni) otwiera „Gdzie
+  odrobić?” dla tego spotkania. Wykładów, egzaminów i spotkań organizacyjnych się nie odrabia, więc „Gdzie odrobić?”
+  (w postępie i po dotknięciu zajęć w planie) dotyczy już tylko tamtych rodzajów (`PlanInsights.canCatchUp`).
+- **Animacje i nowe slajdy w „Jak korzystać”** (`src/group.html`): pokaz na każdym slajdzie rusza od początku, gdy slajd wjeżdża
+  w widok, a sąsiednie slajdy są przygaszone i lekko pomniejszone. Data tygodnia zmienia się razem z przesuwanym
+  planem, pokaz „Dotknij daty” kończy się wyborem następnego tygodnia, a odpowiedzi „Gdzie odrobić?” i liczby
+  statystyk wchodzą po kolei. Slajd o odrabianiu mówi już o ćwiczeniach i laboratoriach. Dwa nowe slajdy: „Postęp
+  przedmiotów” (kafelek rodzaju zajęć, jego spotkania i odrabianie starszego spotkania) oraz „Udostępnij, wydrukuj,
+  zapisz PDF”. Na najwęższych telefonach kropki i przyciski pod przewodnikiem mieszczą się w jednym wierszu.
+- **Powiadomienia w jednym miejscu** (`src/group.html`): offline, zmiana planu od ostatniej wizyty, ukryte
+  przedmioty, plan jeszcze nieopublikowany, błąd wczytania oraz przerwy i sesja w danym tygodniu stoją w jednym stosie
+  kart nad planem, od najważniejszego. Pusty tydzień nieopublikowanego planu nie powtarza już tej samej wiadomości, a
+  krótkie potwierdzenia („Dodano do ulubionych”) wysuwają się w tym samym miejscu, tuż pod paskiem.
+
 - **Grupy „jeszcze nieopublikowane” są pytane co najwyżej co 4 h zamiast 12 h** (`NOT_READY_CAP_HOURS`). Kilkadziesiąt
   takich grup WCY i WME wypadało z okna 6 h, więc „Sprawdzone w ostatnich 6 h” na /stan/ stało na ok. 97%; teraz
   mieści się w nim każda grupa. Kawałki WCY rozchodzą się po wszystkich serwerach, więc przebieg wydłuża się o sekundy.
@@ -33,6 +56,11 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   for 2026_sem_zima linked yet”. Sterownik czyta teraz oba eksporty Plansoftu (jak WIM i WLO), a sonda puli wyjść
   sprawdza `index.html` z markerem `Plansoft` zamiast nieistniejącego `index.xml`, przez co polowanie na wyjścia do
   WML zwracało 0 trafień.
+
+- **Tor znów się instaluje na nowych runnerach** (`tools/refresh/egress.py`). dist.torproject.org trzyma tylko
+  najnowsze wydania i usunął przypiętą wersję 16.0.1, więc runner bez zapisanej paczki (northflank2) dostawał HTTP 404
+  i szukał wyjść do WLO, WML i WTC bez Tora. Paczka pobiera się teraz z archive.torproject.org, które trzyma każde
+  wydanie; przypięty sha256 się nie zmienił.
 
 ### Usunięto
 
