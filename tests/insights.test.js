@@ -87,6 +87,11 @@ test('subject progress counts finished classes and finds the next one', () => {
   assert.equal(fizyka.done, 2);
   assert.equal(fizyka.next.start, '11:40');
   assert.deepEqual(fizyka.byType, { Wykład: 1, Ćwiczenia: 2 });
+  // one bar per type, each meeting numbered within its type
+  assert.deepEqual(fizyka.types.map((t) => [t.type, t.done, t.total]), [['Wykład', 1, 1], ['Ćwiczenia', 1, 2]]);
+  assert.deepEqual(fizyka.types[1].lessons.map((m) => [m.n, m.of, m.done]), [[1, 2, true], [2, 2, false]]);
+  assert.ok(I.canCatchUp('Ćwiczenia') && I.canCatchUp('Laboratorium') && I.canCatchUp('lab/wyj') && I.canCatchUp('Projekt'));
+  assert.ok(!I.canCatchUp('Wykład') && !I.canCatchUp('Egzamin') && !I.canCatchUp('') && !I.canCatchUp('Spotkanie organizacyjne'));
   assert.ok(I.isExam('Zaliczenie') && !I.isExam('Wykład'));
 });
 

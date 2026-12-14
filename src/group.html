@@ -223,6 +223,8 @@
     gap: var(--sp-5);
     padding-top: calc(env(safe-area-inset-top) + 40px);
     padding-bottom: var(--sp-5);
+    /* raised over the sticky bar and the week while the tools panel is out; dropped only once it has slid away */
+    transition: z-index 0s linear var(--dur-base);
   }
   .backlink {
     display: inline-flex; align-items: center; gap: 2px;
@@ -244,15 +246,21 @@
     font-size: var(--fs-17);
     letter-spacing: -0.01em;
   }
-  .semprog { margin-top: var(--sp-5); max-width: 360px; }
+  /* the semester's progress: a full bar with its dates under it */
+  .semprog { margin-top: var(--sp-5); max-width: 560px; }
   .semprog-top {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    font-size: var(--fs-13);
+    font-size: var(--fs-15);
     color: var(--t2);
     margin-bottom: var(--sp-2);
   }
+  .semprog-top .num { font-size: var(--fs-17); }
+  .semprog .track { height: 8px; }
+  .semdates { margin: 6px 0 0; font-size: var(--fs-13); color: var(--t3); }
+  .semdates dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .semdates dd { margin: 0; font-variant-numeric: tabular-nums; }
   .num { font-variant-numeric: tabular-nums; }
   .semprog-top .num { color: var(--t1); font-weight: 600; }
   .track {
@@ -268,11 +276,12 @@
     transform: translateX(calc((var(--p, 0) - 100) * 1%));
     transition: transform 1.6s var(--ease-out);
   }
+  /* faculty, last change and last check: one line, dot-separated */
   .facts {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--sp-1) var(--sp-5);
-    margin: var(--sp-5) 0 0;
+    gap: var(--sp-1) 6px;
+    margin: var(--sp-4) 0 0;
     font-size: var(--fs-13);
   }
   .facts div { display: flex; gap: 6px; }
@@ -297,6 +306,8 @@
   .dl .i { width: 18px; height: 18px; color: var(--t2); }
   .dl:active { transform: scale(0.97); }
   .facts dt { color: var(--t3); }
+  @media (min-width: 768px) { .facts div:not([hidden]) ~ div:not([hidden])::before { content: '·'; color: var(--t3); } }
+  @media (max-width: 767px) { .facts { column-gap: var(--sp-4); } }
   .facts dd { margin: 0; color: var(--t2); font-variant-numeric: tabular-nums; }
 
   /* ---------- Live card: what is on now / next ---------- */
@@ -719,15 +730,15 @@
   .session-banner span { max-width: 42ch; }
 
   /* breaks and exam periods come from the faculty calendar as "-" blocks: they are not classes */
-  .week-notes { display: grid; gap: var(--sp-2); margin: var(--sp-2) 0 var(--sp-4); }
+  .week-notes { display: grid; gap: var(--sp-2); }
   .week-note {
     display: flex;
     align-items: center;
     gap: var(--sp-3);
-    padding: 11px var(--sp-4);
+    padding: var(--sp-3) var(--sp-4);
     border-radius: var(--r-card);
-    background: var(--s1);
-    box-shadow: inset 0 0 0 1px var(--line);
+    background: var(--s2);
+    box-shadow: var(--edge), 0 0 0 1px var(--line-2);
     color: var(--t2);
     font-size: var(--fs-13);
   }
@@ -742,7 +753,7 @@
 
   /* ================= legend ================= */
   .legend { interpolate-size: allow-keywords; border-top: 1px solid var(--line); }
-  .legend summary {
+  .legend > summary {
     display: flex;
     align-items: center;
     gap: var(--sp-2);
@@ -754,9 +765,9 @@
     letter-spacing: -0.015em;
     border-radius: var(--r-ctl);
   }
-  .legend summary::-webkit-details-marker { display: none; }
-  .legend summary .i { width: 18px; height: 18px; color: var(--t3); transition: transform var(--dur-base) var(--spring); }
-  .legend[open] summary .i { transform: rotate(90deg); }
+  .legend > summary::-webkit-details-marker { display: none; }
+  .legend > summary .i { width: 18px; height: 18px; color: var(--t3); transition: transform var(--dur-base) var(--spring); }
+  .legend[open] > summary .i { transform: rotate(90deg); }
   .legend::details-content {
     block-size: 0;
     overflow: clip;
@@ -764,6 +775,20 @@
   }
   .legend[open]::details-content { block-size: auto; }
   .legend-tip { font-size: var(--fs-13); color: var(--t3); }
+  /* under the plan: subject progress and the legend as two rows of one grouped card, folded until opened; the
+     chevron sits on the right and turns down when a row is open */
+  .extras { margin-top: var(--sp-6); }
+  .extras-card { border-radius: var(--r-group); background: var(--s2); box-shadow: var(--edge); overflow: hidden; }
+  .extras .legend { border-top: 0; }
+  .extras .legend + .legend { border-top: 1px solid var(--line); }
+  .extras .legend > summary { min-height: 52px; padding: 0 var(--sp-4); border-radius: 0; font-size: var(--fs-15); transition: background-color var(--dur-fast); }
+  .extras .legend > summary .i { order: 1; margin-left: auto; }
+  .extras .legend > :not(summary) { margin-inline: var(--sp-4); }
+  .extras .legend-tip { margin-top: 0; }
+  /* inside the group the subjects are plain rows under hairlines, not cards in a card */
+  .extras .subjects { gap: 0; padding-top: var(--sp-2); }
+  .extras .subj-row { padding: var(--sp-3) 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--line); }
+  @media (hover: hover) and (pointer: fine) { .extras .legend > summary:hover { background: var(--s3); } }
   .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3) 0 var(--sp-5); }
   .chip {
     display: inline-flex;
@@ -946,29 +971,103 @@
   .opt[aria-selected="true"] .opt-check path { animation: draw 500ms 180ms var(--ease-out) both; }
 
 
-  /* ================= tools under the title ================= */
-  .hero-main { min-width: 0; } /* a grid item: lets the tool row scroll instead of widening the header */
-  .tools { display: grid; gap: var(--sp-3); margin-top: var(--sp-5); }
-  .tools .tabs { max-width: 420px; }
-  .toolpanel { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  /* ================= tools: one panel opened from the view bar ================= */
+  /* a side panel from 768px up, a bottom sheet on phones; the same element, logic and tabs at every width */
+  .hero-main { min-width: 0; }
+  .hero.tools-open { z-index: 35; transition: none; }
+  .toolsbtn { display: inline-flex; margin-top: 0; border: 0; cursor: pointer; }
+  .tools {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    width: min(380px, 100%);
+    margin: 0;
+    padding: calc(env(safe-area-inset-top) + var(--sp-4)) var(--sp-5) var(--sp-6);
+    align-content: start;
+    gap: var(--sp-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg);
+    box-shadow: -1px 0 0 var(--line), -24px 0 80px rgba(0, 0, 0, 0.3);
+    animation: none;
+    transform: translateX(100%);
+    visibility: hidden;
+  }
+  /* Only a panel the visitor has opened or closed slides. Firefox can resolve a page's first style before
+     the media queries apply (arriving by a link from the front page), and a transition on .tools itself then
+     played the closing slide on load: the open panel flashed and slid away. */
+  .tools.toggled { transition: transform var(--dur-base) var(--ease-in), visibility 0s linear var(--dur-base); }
+  .tools.open { transform: none; visibility: visible; transition: transform 420ms var(--ease-sheet); }
+  .tools-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+  .tools-head h2 { font-size: var(--fs-20); font-weight: 600; letter-spacing: -0.02em; }
+  .tools-head .round { width: 36px; height: 36px; }
+  .toolpanel {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--r-card);
+    background: var(--s2);
+    box-shadow: var(--edge), 0 0 0 1px var(--line);
+    overflow: hidden;
+  }
   .toolpanel[hidden] { display: none; }
+  .tools .dl {
+    min-height: 48px;
+    margin-top: 0;
+    padding: 12px var(--sp-4);
+    gap: var(--sp-3);
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font-size: var(--fs-15);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tools .dl:hover, .tools .dl:active { transform: none; background: var(--s3); }
+  .toolpanel > * + * { border-top: 1px solid var(--line); }
+  #installRow:not([hidden]) { display: grid; gap: var(--sp-1); padding-bottom: var(--sp-3); }
+  #installHint:not(:empty) { padding: 0 var(--sp-4); font-size: var(--fs-13); }
+  .scrim {
+    display: block;
+    position: fixed;
+    z-index: 1;
+    inset: 0;
+    background: var(--scrim);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
+  }
+  .scrim.open { opacity: 1; visibility: visible; transition: opacity var(--dur-base) var(--ease-out); }
   /* sideways scrollers fade the half-cut last element, so it reads as "swipe for more" */
   .fade-end[data-more="1"] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
-  .tools .dl { margin-top: 0; border: 0; cursor: pointer; white-space: nowrap; }
-  /* the side panel's head, its scrim and the button that opens it exist on desktop only (see the 1080px block) */
-  .tools-head, .scrim, .toolsbtn { display: none; }
-  /* phones: one row that scrolls sideways, so the Live card stays on the first screen */
   @media (max-width: 767px) {
-    .toolpanel {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr));
-      padding: 2px var(--gr) 6px var(--gl);
-      scrollbar-width: none;
-      scroll-padding-inline: var(--gl);
+    .tools {
+      top: auto;
+      left: 0;
+      width: 100%;
+      max-height: 85vh;
+      max-height: 85dvh;
+      padding: var(--sp-6) var(--sp-4) calc(env(safe-area-inset-bottom) + var(--sp-5));
+      border-radius: 24px 24px 0 0;
+      background: var(--s1);
+      box-shadow: var(--edge), 0 -24px 80px rgba(0, 0, 0, 0.6);
+      transform: translateY(100%);
     }
-    .toolpanel::-webkit-scrollbar { display: none; }
-    .tools .dl { flex: none; border-radius: 12px; padding: 6px 12px 6px 10px; line-height: 1.2; }
+    .tools-head::before {
+      content: '';
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: 36px;
+      height: 5px;
+      margin-left: -18px;
+      border-radius: 3px;
+      background: var(--s4);
+    }
   }
   #favBtn[aria-pressed="true"] .i { fill: currentColor; color: var(--t1); }
   .termswitch { display: inline-flex; gap: 2px; padding: 3px; margin-top: 10px; border-radius: 999px; background: var(--s3); }
@@ -994,6 +1093,28 @@
   .notice > .i { color: var(--t2); }
   .notice-text { flex: 1 1 200px; }
   .notice-actions { display: flex; gap: var(--sp-2); }
+
+  /* ================= notifications: one stack above the plan ================= */
+  /* the page's notices, a load error and the week's breaks and exam periods, in one card style, most important
+     first; toasts come out of the same place (just under the bar) */
+  .notices { display: grid; gap: var(--sp-2); }
+  .notices:has(> .notice:not([hidden]), > #weekNotes:not(:empty)) { padding-block: var(--sp-2) var(--sp-3); }
+  .notices .notice { margin-top: 0; }
+  .notices .session-banner {
+    display: flex;
+    justify-items: normal;
+    margin: 0;
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-card);
+    background: var(--s2);
+    box-shadow: var(--edge), 0 0 0 1px var(--line-2);
+    color: var(--t1);
+    font-size: var(--fs-13);
+    text-align: left;
+  }
+  .notices .session-banner .i { flex: none; width: 20px; height: 20px; color: var(--warn); }
+  .notices .session-banner span { max-width: none; }
+  #weekNotes:empty, body[data-view="list"] #weekNotes, body[data-view="month"] #weekNotes { display: none; }
   .link {
     min-height: 32px;
     padding: 4px 10px;
@@ -1010,7 +1131,12 @@
   .link:active { transform: scale(0.97); }
 
   /* ================= view switch ================= */
-  .viewbar { padding-bottom: var(--sp-2); }
+  .viewbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding-bottom: var(--sp-2); }
+  /* phones: Narzędzia is a round icon button beside the view switch (its name is still read aloud) */
+  @media (max-width: 767px) {
+    .toolsbtn { justify-content: center; width: 40px; height: 40px; min-height: 40px; padding: 0; }
+    .toolslabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
   .seg {
     display: inline-grid;
     grid-auto-flow: column;
@@ -1124,10 +1250,33 @@
   .subj-name { font-size: var(--fs-15); font-weight: 600; overflow-wrap: anywhere; }
   .subj-meta + .subj-meta { color: var(--t3); }
   .subj-meta { grid-column: 2 / -1; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
-  .subj-row .track { grid-column: 2 / -1; }
+  .ptypes { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--sp-2); margin-top: var(--sp-1); }
+  .ptype {
+    display: grid; gap: 6px; padding: 8px 10px; border: 0; border-radius: 12px;
+    background: var(--s3); color: var(--t1); font: inherit; text-align: left; cursor: pointer;
+    transition: background-color var(--dur-fast), box-shadow var(--dur-fast);
+  }
+  .ptype[aria-expanded="true"] { background: var(--s4); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .ptype-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
+  .ptype-name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .ptype-n { flex: none; color: var(--t2); }
+  .ptype .track, .ptype .track .fill { display: block; }
+  .meet-panel { grid-column: 2 / -1; padding-top: var(--sp-2); }
+  .meet-panel[hidden] { display: none; }
+  .meet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-13); color: var(--t3); }
+  .meet-list { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--sp-2) 0 0; padding: 0; list-style: none; }
+  .meet {
+    display: inline-flex; align-items: baseline; gap: 6px; min-height: 30px; padding: 5px 10px; border: 0;
+    border-radius: var(--r-pill); background: transparent; box-shadow: inset 0 0 0 1px var(--line-2);
+    color: var(--t3); font: inherit; font-size: var(--fs-12); font-variant-numeric: tabular-nums;
+  }
+  .meet b { color: var(--t2); font-weight: 600; }
+  .meet.is-done { background: var(--s3); box-shadow: none; color: var(--t2); }
+  .meet.is-done b { color: var(--t1); }
+  button.meet { cursor: pointer; transition: background-color var(--dur-fast); }
+  @media (hover: hover) and (pointer: fine) { .ptype:hover, button.meet:hover { background: var(--s4); } }
   .subj-row .track .fill { background: var(--t2); transition: none; }
   .subj-n { font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
-  .subj-row .link { grid-column: 2 / -1; justify-self: start; }
 
   /* ================= tool sheet ================= */
   dialog.sheet.tool { max-width: 640px; max-height: min(88vh, 860px); max-height: min(88dvh, 860px); }
@@ -1469,19 +1618,19 @@
   .toast {
     position: fixed;
     left: 50%;
-    bottom: calc(84px + env(safe-area-inset-bottom));
+    top: calc(env(safe-area-inset-top) + 76px);
     z-index: 40;
-    max-width: calc(100% - 32px);
-    padding: 10px 16px;
-    border-radius: var(--r-pill);
-    background: var(--s3);
+    max-width: min(480px, calc(100% - 32px));
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-card);
+    background: var(--s2);
     color: var(--t1);
     font-size: var(--fs-13);
     font-weight: 600;
-    box-shadow: 0 0 0 1px var(--line-2), 0 16px 40px -12px rgba(0, 0, 0, 0.8);
+    box-shadow: var(--edge), 0 0 0 1px var(--line-2), 0 16px 40px -12px rgba(0, 0, 0, 0.8);
     opacity: 0;
     visibility: hidden;
-    transform: translate(-50%, 12px);
+    transform: translate(-50%, -8px);
     transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
   }
   .toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out), visibility 0s; }
@@ -1503,7 +1652,7 @@
     .action:hover, .link:hover, .choice:not([aria-pressed="true"]):hover { background: var(--s4); }
     .mday:not(:disabled):hover { background: var(--s3); }
     .todaypill.show:hover { background: var(--pill-hover); }
-    .legend summary:hover .i, .mysub-toggle:hover { color: var(--t1); }
+    .legend > summary:hover .i, .mysub-toggle:hover { color: var(--t1); }
     .mysub-toggle:hover { background: var(--s3); }
     .tour-skip:hover { color: var(--t1); }
     .termswitch a:not([aria-current]):hover { color: var(--t1); }
@@ -1548,7 +1697,18 @@
   }
   .tour-track::-webkit-scrollbar { display: none; }
   .tour-track:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .tour-slide { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; padding: var(--sp-1) var(--sp-5) var(--sp-2); }
+  .tour-slide { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; padding: var(--sp-1) var(--sp-5) var(--sp-2); transition: opacity var(--dur-base) var(--ease-out); }
+  .tour-slide:not(.is-on) { opacity: 0.35; }
+  /* each demo starts from its first frame when its slide comes into view, and the ones out of view rest */
+  .tour-slide:not(.is-on) .tour-art * { animation: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tour-art { transition: transform var(--dur-slow) var(--spring); }
+    .tour-slide:not(.is-on) .tour-art { transform: scale(0.94); }
+  }
+  /* two labels in one spot: the old one gives way to the new one */
+  .tm-swap { display: inline-grid; }
+  .tm-swap > span { grid-area: 1 / 1; }
+  .tm-swap > span:last-child { opacity: 0; }
   .tour-art {
     position: relative; height: 188px; margin-bottom: var(--sp-5); overflow: hidden; border-radius: 22px;
     background: color-mix(in srgb, var(--t1) 5%, var(--s2)); box-shadow: var(--edge);
@@ -1573,6 +1733,15 @@
   }
   .tour-next:active { transform: scale(0.97); }
   .tour-skip:focus-visible, .tour-next:focus-visible, .tour-dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* ten dots, Pomiń and Dalej in one row on the narrowest phones */
+  @media (max-width: 400px) {
+    .tour-foot { padding-left: var(--sp-4); padding-right: var(--sp-4); gap: var(--sp-2); }
+    .tour-dots { gap: 5px; }
+    .tour-dots button { width: 6px; height: 6px; }
+    .tour-dots button[aria-current="true"] { width: 16px; }
+    .tour-actions { gap: 0; }
+    .tour-next { min-width: 0; padding: 0 var(--sp-4); }
+  }
 
   /* demo 1: swipe between weeks */
   .tm-card {
@@ -1594,6 +1763,10 @@
     background: rgba(var(--hl), 0.22); box-shadow: 0 0 0 1px rgba(var(--hl), 0.35), 0 6px 18px rgba(0, 0, 0, 0.25);
     opacity: 0; animation: tm-finger 4.2s var(--ease-out) infinite;
   }
+  .tm-week > span:first-child { animation: tm-wk-old 4.2s var(--ease-out) infinite; }
+  .tm-week > span:last-child { animation: tm-wk-new 4.2s var(--ease-out) infinite; }
+  @keyframes tm-wk-old { 0%, 30% { opacity: 1; transform: none; } 40%, 84% { opacity: 0; transform: translateX(-10px); } 94%, 100% { opacity: 1; transform: none; } }
+  @keyframes tm-wk-new { 0%, 30% { opacity: 0; transform: translateX(10px); } 40%, 84% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; transform: translateX(10px); } }
   @keyframes tm-rail { 0%, 22% { transform: translateX(0); } 48%, 82% { transform: translateX(-162px); } 100% { transform: translateX(0); } }
   @keyframes tm-finger {
     0% { opacity: 0; transform: translateX(64px) scale(1.15); }
@@ -1607,12 +1780,21 @@
   .tm-pill {
     display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 99px;
     background: var(--s2); box-shadow: var(--edge); font-size: var(--fs-15); font-weight: 650; color: var(--t1); font-variant-numeric: tabular-nums;
-    animation: tm-press 4.2s var(--ease-out) infinite;
+    animation: tm-press 5s var(--ease-out) infinite;
   }
+  .tm-tap-pill { top: 22px; margin-left: 38px; animation-duration: 5s; }
+  .tm-pill .tm-swap > span:first-child { animation: tm-pl-old 5s var(--ease-out) infinite; }
+  .tm-pill .tm-swap > span:last-child { animation: tm-pl-new 5s var(--ease-out) infinite; }
+  @keyframes tm-pl-old { 0%, 64% { opacity: 1; transform: none; } 70%, 94% { opacity: 0; transform: translateY(-6px); } 100% { opacity: 1; transform: none; } }
+  @keyframes tm-pl-new { 0%, 64% { opacity: 0; transform: translateY(6px); } 70%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(6px); } }
   .tm-pill .i { width: 14px; height: 14px; color: var(--t3); }
-  .tm-list { position: absolute; left: 50%; bottom: 14px; width: 210px; margin-left: -105px; padding: 6px; border-radius: 16px; background: var(--s2); box-shadow: var(--edge); animation: tm-list 4.2s var(--ease-out) infinite; }
+  .tm-list { position: absolute; left: 50%; bottom: 14px; width: 210px; margin-left: -105px; padding: 6px; border-radius: 16px; background: var(--s2); box-shadow: var(--edge); opacity: 0; animation: tm-list2 5s var(--ease-out) infinite; }
   .tm-list span { display: block; padding: 7px 10px; border-radius: 10px; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
-  .tm-list span:nth-child(2) { background: rgba(var(--hl), 0.1); color: var(--t1); font-weight: 600; }
+  .tm-list span:nth-child(2) { animation: tm-sel-old 5s var(--ease-out) infinite; }
+  .tm-list span:nth-child(3) { animation: tm-sel-new 5s var(--ease-out) infinite; }
+  @keyframes tm-list2 { 0%, 18% { opacity: 0; transform: translateY(14px) scale(0.97); } 30%, 60% { opacity: 1; transform: none; } 70%, 100% { opacity: 0; transform: translateY(14px) scale(0.97); } }
+  @keyframes tm-sel-old { 0%, 42% { background: rgba(var(--hl), 0.1); color: var(--t1); font-weight: 600; } 50%, 100% { background: transparent; } }
+  @keyframes tm-sel-new { 0%, 42% { background: transparent; } 50%, 100% { background: rgba(var(--hl), 0.1); color: var(--t1); font-weight: 600; } }
   @keyframes tm-press { 0%, 14%, 30%, 100% { transform: scale(1); } 20% { transform: scale(0.94); } }
   @keyframes tm-list { 0%, 20% { opacity: 0; transform: translateY(14px) scale(0.97); } 38%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(14px) scale(0.97); } }
 
@@ -1624,8 +1806,51 @@
   .tm-found b { display: block; padding: 0 10px 4px; font-size: 0.75rem; font-weight: 650; color: var(--t3); letter-spacing: 0.01em; }
   .tm-found span { display: flex; justify-content: space-between; gap: 12px; padding: 5px 10px; white-space: nowrap; border-radius: 10px; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
   .tm-found span + span { background: rgba(var(--hl), 0.07); }
+  .tm-found span { animation: tm-row-in 4.2s var(--ease-out) infinite; }
+  .tm-found span + span { animation-delay: 0.15s; }
+  @keyframes tm-row-in { 0%, 30% { opacity: 0; transform: translateY(6px); } 44%, 100% { opacity: 1; transform: none; } }
   .tm-found em { font-style: normal; color: var(--t1); font-weight: 600; }
   @keyframes tm-tap { 0%, 12% { opacity: 0; transform: scale(1.3); } 18% { opacity: 1; transform: scale(1); } 28% { opacity: 1; transform: scale(0.88); } 40%, 100% { opacity: 0; transform: scale(1.3); } }
+
+  /* demo: subject progress, a type's meetings and catching up on an older one */
+  .tm-pt { position: absolute; top: 12px; left: 0; right: 0; display: flex; justify-content: center; gap: 10px; }
+  .tm-ptile { width: 132px; display: flex; flex-direction: column; gap: 2px; padding: 9px 11px 10px; border-radius: 14px; background: var(--s2); box-shadow: var(--edge); font-size: 0.6875rem; font-weight: 600; color: var(--t2); }
+  .tm-ptile b { font-size: var(--fs-15); font-weight: 650; color: var(--t1); font-variant-numeric: tabular-nums; }
+  .tm-ptile i { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) 0 0 / 67% 100% no-repeat, var(--s4); }
+  .tm-ptile-on i { background-size: 56% 100%; }
+  .tm-ptile-on { animation: tm-ring 5s var(--ease-out) infinite; }
+  .tm-tap-pt { top: 18px; margin-left: 53px; animation-duration: 5s; }
+  .tm-chips { position: absolute; top: 96px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; opacity: 0; animation: tm-chips 5s var(--ease-out) infinite; }
+  .tm-chips span { width: 46px; height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; font-size: 0.625rem; color: var(--t3); box-shadow: inset 0 0 0 1px var(--s4); font-variant-numeric: tabular-nums; }
+  .tm-chips span.d { background: var(--s3); box-shadow: none; color: var(--t2); }
+  .tm-chips b { font-size: var(--fs-15); font-weight: 650; color: var(--t1); }
+  .tm-chips .tm-chip-pick { animation: tm-chip 5s var(--ease-out) infinite; }
+  .tm-tap-chip { top: 98px; margin-left: -70px; animation: tm-tap 5s var(--ease-out) 1.75s infinite; }
+  .tm-res { position: absolute; left: 0; right: 0; bottom: 10px; width: max-content; margin: 0 auto; display: flex; gap: 8px; padding: 6px 14px; border-radius: 99px; background: var(--s2); box-shadow: var(--edge); font-size: var(--fs-13); color: var(--t2); white-space: nowrap; opacity: 0; animation: tm-res 5s var(--ease-out) infinite; }
+  .tm-res b { color: var(--accent-text); font-weight: 650; }
+  @keyframes tm-ring { 0%, 24% { box-shadow: var(--edge); } 30%, 90% { box-shadow: var(--edge), 0 0 0 2px var(--accent); } 100% { box-shadow: var(--edge); } }
+  @keyframes tm-chips { 0%, 28% { opacity: 0; transform: translateY(-8px); } 38%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+  @keyframes tm-chip { 0%, 60% { background: var(--s3); color: var(--t2); } 64%, 92% { background: var(--accent); color: #fff; } 100% { background: var(--s3); color: var(--t2); } }
+  .tm-chips .tm-chip-pick b { color: inherit; }
+  @keyframes tm-res { 0%, 62% { opacity: 0; transform: translateY(8px); } 72%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+
+  /* demo: share a day as a message, print the plan out as paper or a PDF */
+  .tm-out { position: absolute; inset: 18px 16px; display: flex; justify-content: center; gap: 24px; }
+  .tm-shr { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .tm-chipbtn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 99px; background: var(--s2); box-shadow: var(--edge); font-size: var(--fs-13); font-weight: 600; color: var(--t1); animation: tm-press 5s var(--ease-out) infinite; }
+  .tm-chipbtn .i { width: 14px; height: 14px; color: var(--accent-text); }
+  .tm-bubble { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 16px 16px 16px 4px; background: var(--accent); color: #fff; font-size: 0.75rem; line-height: 1.35; white-space: nowrap; transform-origin: 0 0; opacity: 0; animation: tm-bubble 5s var(--ease-out) infinite; }
+  .tm-bubble b { font-size: var(--fs-13); }
+  .tm-prn { position: relative; width: 96px; flex: none; }
+  .tm-printer { position: relative; z-index: 1; display: grid; place-items: center; height: 44px; border-radius: 14px; background: var(--s2); box-shadow: var(--edge); color: var(--accent-text); animation: tm-press 5s var(--ease-out) 1.6s infinite; }
+  .tm-printer .i { width: 22px; height: 22px; }
+  .tm-feed { position: absolute; left: 12px; right: 12px; top: 36px; height: 110px; overflow: hidden; }
+  .tm-paper { position: relative; height: 100%; padding: 16px 10px 0; display: flex; flex-direction: column; gap: 7px; border-radius: 0 0 8px 8px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); transform: translateY(-100%); animation: tm-feed 5s var(--ease-out) infinite; }
+  .tm-paper i { display: block; height: 5px; border-radius: 3px; background: #d8d8dc; }
+  .tm-paper i:first-child { width: 60%; background: #8e8e93; } .tm-paper i:nth-child(3) { width: 80%; } .tm-paper i:nth-child(4) { width: 50%; }
+  .tm-paper em { position: absolute; right: 6px; bottom: 6px; padding: 1px 5px; border-radius: 4px; background: #3a3a3c; color: #fff; font-style: normal; font-size: 0.625rem; font-weight: 700; }
+  @keyframes tm-bubble { 0%, 22% { opacity: 0; transform: translateY(10px) scale(0.9); } 32%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+  @keyframes tm-feed { 0%, 54% { transform: translateY(-100%); } 76%, 90% { transform: none; } 100% { transform: translateY(-100%); } }
 
   /* demo 4: the Mapa button of a day and an underlined room */
   .tm-dayhead { position: absolute; left: 18px; right: 18px; top: 16px; display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-17); font-weight: 650; color: var(--t1); }
@@ -1676,6 +1901,8 @@
   .tm-bars i:nth-child(4) { height: 82%; animation-delay: 0.24s; } .tm-bars i:nth-child(5) { height: 30%; animation-delay: 0.32s; }
   .tm-facts { position: absolute; left: 18px; right: 18px; bottom: 14px; display: flex; gap: 8px; }
   .tm-facts span { flex: 1; display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 12px; background: var(--s2); box-shadow: var(--edge); font-size: 0.6875rem; color: var(--t3); }
+  .tm-facts span { animation: tm-row-in 4.2s var(--ease-out) infinite; }
+  .tm-facts span:nth-child(2) { animation-delay: 0.1s; } .tm-facts span:nth-child(3) { animation-delay: 0.2s; }
   .tm-facts b { font-size: var(--fs-15); font-weight: 650; color: var(--t1); font-variant-numeric: tabular-nums; }
   @keyframes tm-grow { 0% { transform: scaleY(0.05); } 22%, 88% { transform: scaleY(1); } 100% { transform: scaleY(0.05); } }
 
@@ -1689,8 +1916,13 @@
   @keyframes tm-pop { from { opacity: 0; transform: translateY(10px) scale(0.9); } to { opacity: 1; transform: none; } }
 
   @media (prefers-reduced-motion: reduce) {
-    .tm-rail, .tm-finger, .tm-pill, .tm-list, .tm-tap, .tm-pick, .tm-found, .tm-tool, .tm-mapbtn, .tm-roomlink, .tm-mini, .tm-pin, .tm-tap2, .tm-free, .tm-bars i, .tm-frchips .on, .tm-frbar .f { animation: none; }
+    .tm-rail, .tm-finger, .tm-pill, .tm-list, .tm-tap, .tm-pick, .tm-found, .tm-tool, .tm-mapbtn, .tm-roomlink, .tm-mini, .tm-pin, .tm-tap2, .tm-free, .tm-bars i, .tm-frchips .on, .tm-frbar .f, .tm-swap > span, .tm-list span, .tm-found span, .tm-facts span,
+    .tm-ptile-on, .tm-chips, .tm-chip-pick, .tm-res, .tm-chipbtn, .tm-bubble, .tm-printer, .tm-paper { animation: none; }
+    .tm-chips, .tm-res, .tm-bubble { opacity: 1; }
+    .tm-paper { transform: none; }
+    .tm-ptile-on { box-shadow: var(--edge), 0 0 0 2px var(--accent); }
     .tm-tool, .tm-list, .tm-found { opacity: 1; }
+    .tm-list span:nth-child(2) { background: rgba(var(--hl), 0.1); color: var(--t1); font-weight: 600; }
     .tm-tap, .tm-tap2, .tm-finger { display: none; }
     .tm-rail { transform: translateX(-81px); }
   }
@@ -1704,85 +1936,40 @@
       gap: var(--sp-6);
       padding-top: calc(env(safe-area-inset-top) + var(--sp-6));
       padding-bottom: var(--sp-4);
-      /* raised over the sticky bar and the week while the tools panel is out; dropped only once it has slid away */
-      transition: z-index 0s linear var(--dur-base);
     }
-    .hero.tools-open { z-index: 35; transition: none; }
     .hero:has(> .live[hidden]) { grid-template-columns: minmax(0, 1fr); }
     /* a compact header, so the week starts on the first screen: the title block beside the Live card, and the
        tools in a side panel opened from the view bar */
     .title { font-size: var(--fs-40); letter-spacing: -0.035em; }
     .sub { margin-top: var(--sp-1); font-size: var(--fs-17); }
+    /* the semester's progress is one quiet line (label, percent, a slim bar); the facts wrap on the line under it */
     .semprog { margin-top: var(--sp-4); }
     .facts { margin-top: var(--sp-3); }
-    .viewbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
-    .toolsbtn { display: inline-flex; margin-top: 0; border: 0; cursor: pointer; }
-    .tools {
-      position: fixed;
-      z-index: 2;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      width: min(380px, 100%);
-      margin: 0;
-      padding: calc(env(safe-area-inset-top) + var(--sp-4)) var(--sp-5) var(--sp-6);
-      align-content: start;
-      gap: var(--sp-4);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      background: var(--bg);
-      box-shadow: -1px 0 0 var(--line), -24px 0 80px rgba(0, 0, 0, 0.3);
-      animation: none;
-      transform: translateX(100%);
-      visibility: hidden;
+    /* one toolbar row: the view switch on the left, Narzędzia on the right and the week between them. Both bars
+       stay sticky; the week bar pulls up into the view bar's row whenever it is shown (the week view). */
+    .viewbar {
+      position: sticky;
+      top: env(safe-area-inset-top);
+      z-index: 21;
+      min-height: 68px;
+      padding-block: 0;
+      pointer-events: none;
     }
-    /* Only a panel the visitor has opened or closed slides. Firefox can resolve a page's first style before
-       this media query applies (arriving by a link from the front page), and a transition on .tools itself then
-       played the closing slide on load: the open panel flashed and slid away. */
-    .tools.toggled { transition: transform var(--dur-base) var(--ease-in), visibility 0s linear var(--dur-base); }
-    .tools.open { transform: none; visibility: visible; transition: transform 420ms var(--ease-sheet); }
-    .tools-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
-    .tools-head h2 { font-size: var(--fs-20); font-weight: 600; letter-spacing: -0.02em; }
-    .tools-head .round { width: 36px; height: 36px; }
-    .tools .tabs { max-width: none; }
-    .toolpanel {
-      flex-direction: column;
-      flex-wrap: nowrap;
-      gap: 0;
-      border-radius: var(--r-card);
-      background: var(--s2);
-      box-shadow: var(--edge), 0 0 0 1px var(--line);
-      overflow: hidden;
-    }
-    .tools .dl {
-      min-height: 48px;
-      padding: 12px var(--sp-4);
-      gap: var(--sp-3);
-      border-radius: 0;
-      background: none;
-      box-shadow: none;
-      font-size: var(--fs-15);
-      text-align: left;
-    }
-    .tools .dl:hover, .tools .dl:active { transform: none; background: var(--s3); }
-    .toolpanel > * + * { border-top: 1px solid var(--line); }
-    #installRow:not([hidden]) { display: grid; gap: var(--sp-1); padding-bottom: var(--sp-3); }
-    #installHint:not(:empty) { padding: 0 var(--sp-4); font-size: var(--fs-13); }
-    .scrim {
-      display: block;
-      position: fixed;
-      z-index: 1;
-      inset: 0;
-      background: var(--scrim);
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
-    }
-    .scrim.open { opacity: 1; visibility: visible; transition: opacity var(--dur-base) var(--ease-out); }
-    /* The list is a single 720px column: centre the whole page on it (header included) instead of leaving it
-       at the left edge of the wide week container. */
-    body[data-view="list"] .wrap { max-width: calc(720px + var(--gl) + var(--gr)); }
-    body[data-view="list"] .hero { grid-template-columns: minmax(0, 1fr); }
+    .viewbar > * { pointer-events: auto; }
+    body:not([data-view="list"]):not([data-view="month"]) .viewbar ~ .bar { margin-top: calc(-68px - env(safe-area-inset-top)); }
+    .bar-inner { grid-template-columns: minmax(0, 1fr) 44px auto 44px minmax(0, 1fr); grid-template-areas: ". p c n ."; gap: var(--sp-3); }
+    .navcenter { display: block; text-align: center; }
+    .weekbtn { margin-left: 0; }
+    /* the list keeps the page's width, so nothing above it moves: each day's name stands in a left column */
+    .agenda > * { max-width: 960px; }
+    .agenda .day { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: var(--sp-6); align-items: start; }
+    .agenda .dayhead { position: sticky; top: 84px; flex-direction: column; align-items: flex-start; gap: var(--sp-1); padding: var(--sp-2) 0 0; }
+    .agenda .dsub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
+    .agenda .count { margin-left: 0; }
+    .agenda .today-pill { margin-left: 0; }
+    .agenda .day.is-empty .group { display: none; }
+    /* an opened subject progress uses the width: two columns of subjects */
+    .extras .subjects { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; column-gap: var(--sp-4); }
     .week {
       display: grid;
       grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
@@ -1798,7 +1985,6 @@
     .week .skel { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 12px; }
     .week .skel-col + .skel-col { display: block; }
     .week .session-banner { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--sp-3); }
-    .week .week-notes { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--sp-2); }
     .week-note { padding: 10px var(--sp-4); }
     .week .colbg {
       display: block;
@@ -1809,6 +1995,7 @@
       border-radius: 22px;
     }
     .week .day.is-today .colbg { background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent-ring); }
+    .week .day.is-today.is-empty .colbg { grid-row: calc(1 + var(--off, 0)); }
     /* the day's name and the "Dziś" pill share a line while they fit; in a narrow column (a seven-day week) the pill
        wraps under the name instead of covering it, and space-between puts it back on the left there */
     .week .dayhead {
@@ -1971,7 +2158,7 @@
     .rv, .enter, .hero-intro { transform: none !important; opacity: 1 !important; }
 
     /* what a sheet of paper does not need */
-    .page::before, .backlink, .semprog, .tools, .notice, .viewbar, .live, .skel, .hint, .themeswitch, .toast, .todaypill,
+    .page::before, .backlink, .semprog-top, .semprog .track, .tools, .notice, .viewbar, .live, .skel, .hint, .themeswitch, .toast, .todaypill,
     .bar .round, .weekbtn .i, .month-head .round, #progress, .legend-tip, .gap, .gaptag, .daymap, .count, .today-pill, .colbg,
     .st, .dur, .tick, .room .i, .room svg, .bar::before, .legend, .footwrap { display: none !important; }
     .wrap { max-width: none; padding-left: 0; padding-right: 0; margin: 0; }
@@ -1984,6 +2171,10 @@
     .facts > div { display: flex; gap: 1.5mm; }
     .facts dt { color: #777; }
     .facts dd { margin: 0; }
+    .semprog { margin: 2mm 0 0; }
+    .semdates { margin: 0; font-size: 8.5pt; color: #555; }
+    .semdates dt { position: static; display: inline; width: auto; height: auto; overflow: visible; clip: auto; margin-right: 1.5mm; color: #777; }
+    .semdates dd { display: inline; }
 
     /* the shown week as the sheet's heading */
     .bar, .bar-inner { position: static; height: auto; min-height: 0; padding: 0; margin: 0 0 1mm; background: none; }
@@ -2070,10 +2261,10 @@
         <div class="semprog enter d2" id="semProg">
           <div class="semprog-top"><span>Postęp semestru</span><span class="num" id="semPct">0%</span></div>
           <div class="track" role="progressbar" aria-label="Postęp semestru" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="semTrack"><div class="fill" id="semFill"></div></div>
+          <dl class="semdates"><div id="factSemester"><dt>Semestr</dt><dd>@@SEMESTER@@</dd></div></dl>
         </div>
         <dl class="facts enter d3">
           <div id="factFaculty"@@HIDE_FACULTY@@><dt>Wydział</dt><dd>@@FACULTY@@</dd></div>
-          <div id="factSemester"><dt>Semestr</dt><dd>@@SEMESTER@@</dd></div>
           <div id="factUpdated"@@HIDE_UPDATED@@><dt>Zaktualizowano</dt><dd>@@UPDATED@@</dd></div>
           <div id="factChecked"@@HIDE_CHECKED@@><dt>Sprawdzono</dt><dd>@@CHECKED@@</dd></div>
         </dl>
@@ -2107,24 +2298,6 @@
       </div>
       </div>
       <div class="scrim" id="toolsScrim"></div>
-      <div class="notice" id="offlineNotice" role="status" hidden>
-        <svg class="i" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>
-        <span class="notice-text">Jesteś offline. Widzisz plan zapisany w przeglądarce przy ostatniej wizycie.</span>
-      </div>
-      <div class="notice" id="hiddenNotice" role="status" hidden>
-        <svg class="i" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>
-        <span class="notice-text" id="hiddenText"></span>
-        <span class="notice-actions"><button class="link" id="hiddenEdit" type="button">Zmień</button></span>
-      </div>
-      <div class="notice" id="staleNotice" role="status" hidden>
-        <svg class="i" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>
-        <span class="notice-text">Wydział nie opublikował jeszcze planu na ten semestr. Zajrzyj później: sprawdzamy go co 2 godziny, a gdy się pojawi, zobaczysz go tutaj.</span>
-      </div>
-      <div class="notice" id="changeNotice" role="status" hidden>
-        <svg class="i" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>
-        <span class="notice-text" id="changeText"></span>
-        <span class="notice-actions"><button class="link" id="changeShow" type="button">Pokaż zmiany</button><button class="link" id="changeOk" type="button">OK</button></span>
-      </div>
     </div>
 
     <button class="live enter d4" id="live" type="button" hidden>
@@ -2150,7 +2323,7 @@
       <button type="button" data-view="list" aria-pressed="false">Lista</button>
       <button type="button" data-view="month" aria-pressed="false">Miesiąc</button>
     </div>
-    <button class="dl toolsbtn" id="toolsBtn" type="button" aria-expanded="false" aria-controls="tools"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg>Narzędzia</button>
+    <button class="dl toolsbtn" id="toolsBtn" type="button" aria-expanded="false" aria-controls="tools"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><span class="toolslabel">Narzędzia</span></button>
   </div>
 
   <nav class="bar enter d5" id="nav" aria-label="Nawigacja tygodni">
@@ -2163,6 +2336,28 @@
       <button class="round" id="nextBtn" type="button" aria-label="Następny tydzień"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-chevron-right"/></svg></button>
     </div>
   </nav>
+
+  <section class="notices wrap" id="notices" aria-label="Powiadomienia">
+    <div class="notice" id="offlineNotice" role="status" hidden>
+      <svg class="i" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>
+      <span class="notice-text">Jesteś offline. Widzisz plan zapisany w przeglądarce przy ostatniej wizycie.</span>
+    </div>
+    <div class="notice" id="staleNotice" role="status" hidden>
+      <svg class="i" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>
+      <span class="notice-text">Wydział nie opublikował jeszcze planu na ten semestr. Zajrzyj później: sprawdzamy go co 2 godziny, a gdy się pojawi, zobaczysz go tutaj.</span>
+    </div>
+    <div class="notice" id="changeNotice" role="status" hidden>
+      <svg class="i" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>
+      <span class="notice-text" id="changeText"></span>
+      <span class="notice-actions"><button class="link" id="changeShow" type="button">Pokaż zmiany</button><button class="link" id="changeOk" type="button">OK</button></span>
+    </div>
+    <div class="notice" id="hiddenNotice" role="status" hidden>
+      <svg class="i" aria-hidden="true" focusable="false"><use href="#i-info"/></svg>
+      <span class="notice-text" id="hiddenText"></span>
+      <span class="notice-actions"><button class="link" id="hiddenEdit" type="button">Zmień</button></span>
+    </div>
+    <div class="week-notes" id="weekNotes"></div>
+  </section>
 
   <section class="week wrap" id="weekBody" aria-label="Zajęcia w wybranym tygodniu">
     <div class="skel" aria-hidden="true">
@@ -2187,10 +2382,10 @@
     <p class="legend-tip">Wybierz dzień, aby otworzyć jego tydzień.</p>
   </section>
 
-  <div class="wrap">
+  <div class="wrap extras"><div class="extras-card">
     <details class="legend" id="progress">
       <summary><svg class="i" aria-hidden="true" focusable="false"><use href="#i-chevron-right"/></svg>Postęp przedmiotów</summary>
-      <p class="legend-tip">Ile zajęć z każdego przedmiotu już się odbyło. &bdquo;Gdzie odrobić?&rdquo; szuka tych samych zajęć, o tych samych numerach, w innych grupach kierunku.</p>
+      <p class="legend-tip">Ile zajęć każdego rodzaju już się odbyło. Dotknij rodzaju zajęć, aby zobaczyć jego spotkania. Spotkanie ćwiczeń, laboratorium, seminarium lub projektu pokaże, gdzie odrobić je w&nbsp;innych grupach kierunku (ten sam numer spotkania).</p>
       <ul class="subjects" id="subjList"></ul>
     </details>
     <details class="legend" id="legend">
@@ -2198,7 +2393,7 @@
       <p class="legend-tip">Kliknij przedmiot, aby wyróżnić go w planie.</p>
       <div class="chips" id="legendGrid"></div>
     </details>
-  </div>
+  </div></div>
 
   <p class="hint wrap" id="pageHint">
     <span class="kb"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> zmieniają tydzień &middot; <kbd>T</kbd> bieżący tydzień &middot; <kbd>Esc</kbd> czyści wyróżnienie</span>
@@ -2239,34 +2434,47 @@
     <button class="round round-sm" id="tourClose" type="button" aria-label="Zamknij"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>
   </div>
   <div class="tour-track" id="tourTrack" tabindex="0" aria-label="Krótki przewodnik, przesuwaj w bok">
-    <section class="tour-slide" aria-label="Krok 1 z 8">
+    <section class="tour-slide" aria-label="Krok 1 z 10">
       <div class="tour-art" aria-hidden="true">
-        <span class="tm-week">12.10–17.10</span>
+        <span class="tm-week tm-swap"><span>12.10–17.10</span><span>19.10–24.10</span></span>
         <div class="tm-rail"><div class="tm-card"><i></i><i></i><i></i></div><div class="tm-card"><i></i><i></i><i></i></div><div class="tm-card"><i></i><i></i><i></i></div></div>
         <span class="tm-finger"></span>
       </div>
       <h3>Przesuń, aby zmienić tydzień</h3>
       <p>Przeciągnij plan w lewo, żeby zobaczyć następny tydzień, albo w prawo, żeby wrócić. Na komputerze użyj klawiszy <kbd>←</kbd> <kbd>→</kbd>.</p>
     </section>
-    <section class="tour-slide" aria-label="Krok 2 z 8">
+    <section class="tour-slide" aria-label="Krok 2 z 10">
       <div class="tour-art" aria-hidden="true">
-        <div class="tm-pillwrap"><span class="tm-pill">12.10–17.10<svg class="i" focusable="false"><use href="#i-chevron-down"/></svg></span></div>
+        <div class="tm-pillwrap"><span class="tm-pill"><span class="tm-swap"><span>12.10–17.10</span><span>19.10–24.10</span></span><svg class="i" focusable="false"><use href="#i-chevron-down"/></svg></span></div>
+        <span class="tm-tap tm-tap-pill"></span>
         <div class="tm-list"><span>5.10–10.10</span><span>12.10–17.10</span><span>19.10–24.10</span></div>
       </div>
       <h3>Dotknij daty, aby skoczyć</h3>
       <p>Dotknięcie zakresu dat u góry otwiera listę wszystkich tygodni semestru. Przycisk „Bieżący tydzień” zawsze zabierze Cię z powrotem.</p>
     </section>
-    <section class="tour-slide" aria-label="Krok 3 z 8">
+    <section class="tour-slide" aria-label="Krok 3 z 10">
       <div class="tour-art" aria-hidden="true">
         <div class="tm-card tm-pick"><i></i><i></i></div>
         <span class="tm-tap"></span>
         <div class="tm-found"><b>Gdzie odrobić?</b><span><em>WCY26KY2S1</em>śr 16.10 · 09:50</span><span><em>WCY26KY4S1</em>czw 17.10 · 11:40</span></div>
       </div>
       <h3>Dotknij zajęć, aby je odrobić</h3>
-      <p>Nie byłeś na zajęciach? Dotknij ich, a PlanWAT pokaże, kiedy i gdzie te same zajęcia mają inne grupy kierunku.</p>
+      <p>Nie byłeś na ćwiczeniach albo laboratorium? Dotknij ich, a PlanWAT pokaże, kiedy i gdzie te same zajęcia mają inne grupy kierunku.</p>
       <p>Przedmiot możesz też podświetlić w legendzie na dole strony.</p>
     </section>
-    <section class="tour-slide" aria-label="Krok 4 z 8">
+    <section class="tour-slide" aria-label="Krok 4 z 10">
+      <div class="tour-art" aria-hidden="true">
+        <div class="tm-pt"><span class="tm-ptile">Wykład<b>10 z 15</b><i></i></span><span class="tm-ptile tm-ptile-on">Ćwiczenia<b>5 z 9</b><i></i></span></div>
+        <span class="tm-tap tm-tap-pt"></span>
+        <div class="tm-chips"><span class="d"><b>3</b>3.10</span><span class="d tm-chip-pick"><b>4</b>10.10</span><span class="d"><b>5</b>17.10</span><span><b>6</b>24.10</span><span><b>7</b>31.10</span></div>
+        <span class="tm-tap tm-tap-chip"></span>
+        <div class="tm-res"><b>Gdzie odrobić?</b>Ćwiczenia nr 4 · 2 grupy</div>
+      </div>
+      <h3>Postęp przedmiotów</h3>
+      <p>Na dole strony zobaczysz, ile zajęć każdego przedmiotu już się odbyło, osobno wykładów, ćwiczeń i laboratoriów. Dotknij rodzaju zajęć, a pokażą się wszystkie jego spotkania.</p>
+      <p>Opuściłeś ćwiczenia dwa tygodnie temu? Wybierz to spotkanie, a PlanWAT pokaże, gdzie je odrobić.</p>
+    </section>
+    <section class="tour-slide" aria-label="Krok 5 z 10">
       <div class="tour-art" aria-hidden="true">
         <div class="tm-dayhead"><b>Czwartek</b><span class="tm-mapbtn"><svg class="i" focusable="false"><use href="#i-map"/></svg>Mapa</span></div>
         <div class="tm-card tm-room"><i></i><span class="tm-roomlink"><svg class="i" focusable="false"><use href="#i-map-pin"/></svg><u>314 S</u></span></div>
@@ -2277,7 +2485,7 @@
       <p>Przycisk „Mapa” przy dniu pokazuje na mapie wszystkie budynki, w których tego dnia masz zajęcia.</p>
       <p>Podkreślona sala otwiera mapę przy jej budynku, a stamtąd wyznaczysz drogę pieszo.</p>
     </section>
-    <section class="tour-slide" aria-label="Krok 5 z 8">
+    <section class="tour-slide" aria-label="Krok 6 z 10">
       <div class="tour-art" aria-hidden="true">
         <div class="tm-cmp">
           <div class="tm-row"><em>Twoja</em><span class="tm-track"><i></i><i></i><i></i></span></div>
@@ -2290,7 +2498,7 @@
       <p>Dodaj do trzech innych grup, a plany staną obok siebie. PlanWAT wskaże godziny, w których wszyscy mają wolne, więc łatwo umówić wspólną naukę.</p>
       <p>Znajdziesz to w narzędziach pod „Porównaj grupy”.</p>
     </section>
-    <section class="tour-slide" aria-label="Krok 6 z 8">
+    <section class="tour-slide" aria-label="Krok 7 z 10">
       <div class="tour-art" aria-hidden="true">
         <div class="tm-frs">
           <div class="tm-frchips"><span>30 min</span><span class="on">1 h</span><span>2 h</span></div>
@@ -2303,7 +2511,7 @@
       <p>Potrzebujesz sali na odrabianie, konsultacje albo projekt? Wybierz dzień, godzinę i czas, a PlanWAT pokaże sale bez zapisanych zajęć, z paskiem dnia przy każdej: czerwone to zajęcia, zielone to wolne okno.</p>
       <p>Znajdziesz to pod „Wolne sale” w narzędziach. To nie jest rezerwacja: o salę i tak umów się z prowadzącym lub dziekanatem.</p>
     </section>
-    <section class="tour-slide" aria-label="Krok 7 z 8">
+    <section class="tour-slide" aria-label="Krok 8 z 10">
       <div class="tour-art" aria-hidden="true">
         <div class="tm-bars"><i></i><i></i><i></i><i></i><i></i></div>
         <div class="tm-facts"><span><b>4</b>okienka</span><span><b>8:00</b>najwcześniej</span><span><b>19 h</b>w tygodniu</span></div>
@@ -2312,7 +2520,24 @@
       <p>Ile godzin zajęć masz w tygodniu, które dni są najcięższe, ile jest okienek, kiedy zaczynasz najwcześniej i jaką salę widzisz najczęściej.</p>
       <p>Otworzysz je przyciskiem „Statystyki” w narzędziach.</p>
     </section>
-    <section class="tour-slide" aria-label="Krok 8 z 8">
+    <section class="tour-slide" aria-label="Krok 9 z 10">
+      <div class="tour-art" aria-hidden="true">
+        <div class="tm-out">
+          <div class="tm-shr">
+            <span class="tm-chipbtn"><svg class="i" focusable="false"><use href="#i-share"/></svg>Udostępnij</span>
+            <div class="tm-bubble"><b>Czwartek 17.10</b><span>08:00 Matematyka · 314 S</span><span>09:50 Fizyka · 1.12</span></div>
+          </div>
+          <div class="tm-prn">
+            <span class="tm-printer"><svg class="i" focusable="false"><use href="#i-printer"/></svg></span>
+            <div class="tm-feed"><div class="tm-paper"><i></i><i></i><i></i><i></i><em>PDF</em></div></div>
+          </div>
+        </div>
+      </div>
+      <h3>Udostępnij, wydrukuj, zapisz PDF</h3>
+      <p>„Udostępnij” wyśle plan wybranego dnia jako tekst do wiadomości albo obraz, a także link do całego planu.</p>
+      <p>„Drukuj / PDF” przygotowuje czysty wydruk planu. W oknie drukowania wybierz „Zapisz jako PDF”, a plan trafi do pliku. Oba przyciski są w narzędziach.</p>
+    </section>
+    <section class="tour-slide" aria-label="Krok 10 z 10">
       <div class="tour-art" aria-hidden="true">
         <div class="tm-tools">
           <div class="tm-tool"><span><svg class="i" focusable="false"><use href="#i-calendar-plus"/></svg></span>Kalendarz</div>
@@ -2555,7 +2780,7 @@
     /* tapping the class finds where to make up this very meeting ("Gdzie odrobić?"); the subject is the
        keyboard-reachable button for it, and links inside the row (the room) keep their own job */
     var subj;
-    if (isReservation(ev) || ev.extra) {
+    if (isReservation(ev) || ev.extra || !PI.canCatchUp(ev.type_full)) {
       subj = el('span', 'subj', subjectLabel(ev));
     } else {
       subj = el('button', 'subj', ev.subject_full);
@@ -2665,38 +2890,32 @@
     body.classList.remove('is-entering');
     body.setAttribute('data-dir', state.dir > 0 ? 'next' : state.dir < 0 ? 'prev' : 'none');
 
+    /* the week's breaks and exam periods are notifications: they join the stack above the plan */
+    var notesBox = $('weekNotes');
+    notesBox.replaceChildren();
+    notes.forEach(function (n) {
+      var note = el('div', 'week-note' + (n.kind === 'session' ? ' session' : ''));
+      note.appendChild(icon(n.kind === 'session' ? 'clock' : 'calendar-x'));
+      var noteText = note.appendChild(el('span', 'week-note-text'));
+      noteText.appendChild(el('b', null, n.range.label));
+      noteText.appendChild(el('span', null, shortDate(n.range.from) + (n.range.from === n.range.to ? '' : ' – ' + shortDate(n.range.to))));
+      if (n.kind === 'session') {
+        var open = el('button', 'link', 'Terminy');
+        open.type = 'button';
+        open.addEventListener('click', function () { openSession(); });
+        note.appendChild(open);
+      }
+      notesBox.appendChild(note);
+    });
     var off = 0;
-    if (notes.length) {
-      var notesBox = el('div', 'week-notes');
-      notes.forEach(function (n) {
-        var note = el('div', 'week-note' + (n.kind === 'session' ? ' session' : ''));
-        note.appendChild(icon(n.kind === 'session' ? 'clock' : 'calendar-x'));
-        var noteText = note.appendChild(el('span', 'week-note-text'));
-        noteText.appendChild(el('b', null, n.range.label));
-        noteText.appendChild(el('span', null, shortDate(n.range.from) + (n.range.from === n.range.to ? '' : ' – ' + shortDate(n.range.to))));
-        if (n.kind === 'session') {
-          var open = el('button', 'link', 'Terminy');
-          open.type = 'button';
-          open.addEventListener('click', function () { openSession(); });
-          note.appendChild(open);
-        }
-        notesBox.appendChild(note);
-      });
-      if (!total) notesBox.appendChild(el('p', 'week-empty', 'Brak zajęć w tym tygodniu.'));
-      body.appendChild(notesBox);
-      off = 1;
-    } else if (!total) {
+    if (!total) {
+      /* an unpublished plan is already said by #staleNotice in the stack: the week only shows that it is empty */
       var banner = el('div', 'session-banner');
       banner.appendChild(icon('calendar-x'));
       var txt = el('span');
-      if (state.unpublished) {
-        txt.appendChild(el('b', null, 'Plan na ten semestr nie jest jeszcze opublikowany.'));
-        txt.appendChild(document.createTextNode(' Aktualne zajęcia sprawdzisz w e-dziekanacie.'));
-      } else {
-        txt.appendChild(document.createTextNode('Brak zajęć w tym tygodniu. '));
-        txt.appendChild(el('b', null, 'Sprawdź e-dziekanat'));
-        txt.appendChild(document.createTextNode(' na terminy dodatkowe i zmiany.'));
-      }
+      txt.appendChild(document.createTextNode('Brak zajęć w tym tygodniu. '));
+      txt.appendChild(el('b', null, 'Sprawdź e-dziekanat'));
+      txt.appendChild(document.createTextNode(' na terminy dodatkowe i zmiany.'));
       banner.appendChild(txt);
       body.appendChild(banner);
       off = 1;
@@ -3274,7 +3493,7 @@
     function update() {
       var n = current();
       if (n === pending) pending = -1;
-      dots.forEach(function (b, k) { b.setAttribute('aria-current', String(k === n)); });
+      dots.forEach(function (b, k) { b.setAttribute('aria-current', String(k === n)); track.children[k].classList.toggle('is-on', k === n); });
       nextBtn.textContent = n === last ? 'Zaczynamy' : 'Dalej';
       skipBtn.hidden = n === last;
     }
@@ -3756,30 +3975,69 @@
       li.appendChild(sw);
       li.appendChild(el('span', 'subj-name', sp.subject));
       li.appendChild(el('span', 'subj-n', sp.done + ' z ' + sp.total));
-      var track = el('div', 'track');
-      track.setAttribute('role', 'progressbar');
-      track.setAttribute('aria-label', sp.subject + ': odbyte zajęcia');
-      track.setAttribute('aria-valuemin', '0');
-      track.setAttribute('aria-valuemax', String(sp.total));
-      track.setAttribute('aria-valuenow', String(sp.done));
-      var fill = el('div', 'fill');
-      fill.style.setProperty('--p', String(Math.round(sp.done / sp.total * 100)));
-      track.appendChild(fill);
-      li.appendChild(track);
-      var types = 'W planie: ' + Object.keys(sp.byType).map(function (t) { return (TYPE_SHORT[t] || t) + ' ' + sp.byType[t]; }).join(', ');
       var next = sp.next
         ? 'Następne: ' + shortDate(sp.next.date) + ', ' + sp.next.start + (sp.next.room && sp.next.room !== '-' ? ' · ' + sp.next.room : '')
         : 'Wszystkie zajęcia już się odbyły';
       li.appendChild(el('span', 'subj-meta', next));
-      li.appendChild(el('span', 'subj-meta', types));
-      if (year) {
-        var b = el('button', 'link', 'Gdzie odrobić?');
-        b.type = 'button';
-        b.setAttribute('aria-label', 'Gdzie odrobić: ' + sp.subject);
-        b.addEventListener('click', function () { openCatchUp(sp.subject, Object.keys(sp.byType)); });
-        li.appendChild(b);
-      }
+      /* one small tile per type (a lecture and its exercises keep their own pace); a tile opens the list of its
+         meetings under the tiles, and a meeting of a type that is made up opens "Gdzie odrobić?" for that very one */
+      var tiles = li.appendChild(el('div', 'ptypes'));
+      var panel = el('div', 'meet-panel');
+      panel.hidden = true;
+      panel.id = 'meets-' + list.children.length;
+      sp.types.forEach(function (t) {
+        var label = TYPE_SHORT[t.type] || t.type;
+        var tile = tiles.appendChild(el('button', 'ptype'));
+        tile.type = 'button';
+        tile.setAttribute('aria-expanded', 'false');
+        tile.setAttribute('aria-controls', panel.id);
+        var head = tile.appendChild(el('span', 'ptype-head'));
+        head.appendChild(el('span', 'ptype-name', label));
+        head.appendChild(el('span', 'ptype-n', t.done + ' z ' + t.total));
+        var track = tile.appendChild(el('span', 'track'));
+        track.setAttribute('role', 'progressbar');
+        track.setAttribute('aria-label', sp.subject + ', ' + label + ': odbyte zajęcia');
+        track.setAttribute('aria-valuemin', '0');
+        track.setAttribute('aria-valuemax', String(t.total));
+        track.setAttribute('aria-valuenow', String(t.done));
+        track.appendChild(el('span', 'fill')).style.setProperty('--p', String(Math.round(t.done / t.total * 100)));
+        tile.addEventListener('click', function () {
+          var open = tile.getAttribute('aria-expanded') !== 'true';
+          tiles.querySelectorAll('.ptype').forEach(function (x) { x.setAttribute('aria-expanded', 'false'); });
+          tile.setAttribute('aria-expanded', String(open));
+          panel.hidden = !open;
+          if (open) fillMeetings(panel, sp.subject, t, label, !!year && PI.canCatchUp(t.type));
+        });
+      });
+      li.appendChild(panel);
       list.appendChild(li);
+    });
+  }
+
+  /* the meetings of one type of a subject, as small chips: the done ones solid, the coming ones outlined */
+  function fillMeetings(panel, subject, t, label, makeUp) {
+    panel.replaceChildren();
+    var head = panel.appendChild(el('div', 'meet-head'));
+    head.appendChild(el('span', null, makeUp ? 'Wybierz spotkanie, aby znaleźć, gdzie je odrobić.' : label + ': wszystkie spotkania.'));
+    if (makeUp) {
+      var all = head.appendChild(el('button', 'link', 'Gdzie odrobić?'));
+      all.type = 'button';
+      all.setAttribute('aria-label', 'Gdzie odrobić: ' + subject);
+      all.addEventListener('click', function () { openCatchUp(subject, [t.type]); });
+    }
+    var ol = panel.appendChild(el('ol', 'meet-list'));
+    t.lessons.forEach(function (m) {
+      var l = m.lesson;
+      var when = shortDate(l.date) + ', ' + l.start + (l.room && l.room !== '-' ? ' · ' + l.room : '');
+      var chip = ol.appendChild(el('li')).appendChild(el(makeUp ? 'button' : 'span', 'meet' + (m.done ? ' is-done' : '')));
+      chip.appendChild(el('b', null, String(m.n)));
+      chip.appendChild(el('span', null, shortDate(l.date)));
+      chip.title = label + ' nr ' + m.n + ' · ' + when + (m.done ? ' · odbyte' : '');
+      if (makeUp) {
+        chip.type = 'button';
+        chip.setAttribute('aria-label', 'Gdzie odrobić: ' + label + ' nr ' + m.n + ', ' + when + (m.done ? ', odbyte' : ''));
+        chip.addEventListener('click', function () { openMeeting(l); });
+      }
     });
   }
 
@@ -4593,7 +4851,7 @@
     var max = (state.official.meta && state.official.meta.semesterEnd) || isoOf(addDays(isoToLocalDate(state.official.weeks[state.official.weeks.length - 1].monday), 6));
     if (iso < min || iso > max) iso = min;
     openTool('Udostępnij', function (body) {
-      para(body, 'Wyślij koleżance lub koledze plan jednego dnia. Tekst wkleisz do wiadomości, obraz wrzucisz do stories albo na grupę.', 'muted');
+      para(body, 'Wyślij koleżance lub koledze plan jednego dnia. Tekst wkleisz do wiadomości, a obraz wyślesz na grupę.', 'muted');
       var dateIn = el('input');
       dateIn.type = 'date';
       dateIn.id = 'shareDate';
@@ -5025,10 +5283,10 @@
   /* ---------- "Odrabianie": the same class in another group of the year ---------- */
   /* "Gdzie odrobić?" for one class: the same subject, type and meeting number in the other groups */
   function openMeeting(ev) {
-    if (isReservation(ev) || ev.extra) return;
+    if (isReservation(ev) || ev.extra || !PI.canCatchUp(ev.type_full)) return;
     var o = state.ord && state.ord[PI.lessonKey(ev)];
     var types = {};
-    PI.lessons(state.official).forEach(function (l) { if (l.subject_full === ev.subject_full) types[l.type_full || 'Inne'] = 1; });
+    PI.lessons(state.official).forEach(function (l) { if (l.subject_full === ev.subject_full && PI.canCatchUp(l.type_full)) types[l.type_full] = 1; });
     openCatchUp(ev.subject_full, Object.keys(types), o ? { type: ev.type_full || '', n: o.n, of: o.of, date: ev.date } : null);
   }
 
@@ -5112,8 +5370,6 @@
     }
     $('monthPrev').addEventListener('click', function () { showMonth(state.month - 1); });
     $('monthNext').addEventListener('click', function () { showMonth(state.month + 1); });
-    /* the tool rows scroll sideways on phones: mark them so the cut edge fades instead of looking broken */
-    ['tp-plan', 'tp-export', 'tp-analysis'].forEach(function (id) { edgeFade($(id)); });
   }
 
   function boot(data) {
@@ -5249,7 +5505,6 @@
       });
     });
     $('staleNotice').hidden = !stale;
-    state.unpublished = stale && !weeks.some(function (w) { return Object.keys(w.days).length; });
     $('termLine').textContent = m.term ? 'Plan zajęć · ' + m.term : 'Plan zajęć';
     fact('factFaculty', m.faculty);
     fact('factSemester', fmtFullDate(m.semesterStart || weeks[0].monday) + ' – ' +
@@ -5257,10 +5512,12 @@
   }
 
   function fail(err) {
-    var b = el('div', 'session-banner');
+    var b = el('div', 'notice session-banner');
+    b.setAttribute('role', 'alert');
     b.appendChild(icon('alert'));
-    b.appendChild(el('span', null, 'Nie udało się wczytać danych planu (' + err + ').'));
-    $('weekBody').replaceChildren(b);
+    b.appendChild(el('span', 'notice-text', 'Nie udało się wczytać danych planu (' + err + ').'));
+    $('weekBody').replaceChildren();
+    $('notices').insertBefore(b, $('staleNotice'));
     ['prevBtn', 'nextBtn', 'weekBtn', 'calBtn', 'shareBtn', 'statsBtn', 'sessionBtn', 'compareBtn', 'roomsBtn', 'profileBtn', 'extrasBtn', 'favBtn'].forEach(function (id) { $(id).disabled = true; });
   }
 
@@ -5867,7 +6124,7 @@
     var showTool = wireTabs(list, function (key) { try { localStorage.setItem(KEY, key); } catch (e) { /* private mode */ } });
     try { var saved = localStorage.getItem(KEY); if (saved && saved !== 'plan') showTool(saved); } catch (e) { /* private mode */ }
   })();
-  /* desktop: the tools slide in from the side, opened from the view bar (phones and tablets keep them under the title).
+  /* the tools open from the view bar: from the side on tablets and desktops, from the bottom on phones.
      Esc, the scrim, the close button or moving focus elsewhere put them away; a sheet opened from them stays on top. */
   (function () {
     var panel = $('tools'), btn = $('toolsBtn'), scrim = $('toolsScrim');
@@ -5894,7 +6151,7 @@
       if (to && to !== btn && !panel.contains(to) && !to.closest('dialog')) set(false);
     });
     if (window.matchMedia) {
-      var wide = window.matchMedia('(min-width: 1080px)');
+      var wide = window.matchMedia('(min-width: 768px)');
       if (wide.addEventListener) wide.addEventListener('change', function () { set(false); });
     }
   })();
