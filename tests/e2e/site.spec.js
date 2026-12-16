@@ -570,6 +570,57 @@ test('subject progress counts classes and finds where to catch up in other group
   await noCsp(page);
 });
 
+test('a class found in "Gdzie odrobić?" opens in its group plan and can be added to mine and removed', async ({ page }) => {
+  await openGroup(page);
+  const findMath = async () => {
+    if (!(await page.locator('#progress').evaluate((d) => d.open))) await page.locator('#progress summary').click();
+    const row = page.locator('.subj-row', { hasText: 'Matematyka II' });
+    const tile = row.locator('.ptype', { hasText: 'Ćwiczenia' });
+    if ((await tile.getAttribute('aria-expanded')) !== 'true') await tile.click();
+    await row.getByRole('button', { name: 'Gdzie odrobić: Matematyka II' }).click();
+    await expect.poll(() => tool(page).locator('#cuList li').count()).toBeGreaterThan(0);
+  };
+  await findMath();
+  // the class links to its group's page at that class
+  const href = await tool(page).locator('#cuList a.cu-open').first().getAttribute('href');
+  const [, group, date, start] = /\/(WCY26KY\w+)\/#d=(\d{4}-\d{2}-\d{2})&s=(\d{2}:\d{2})$/.exec(href);
+  // added: the button turns into "Usuń z planu" and the class shows in my plan as a make-up class
+  await page.locator('#cuAdd0').click();
+  await expect(page.locator('#toast')).toContainText('Dodano do planu');
+  await expect(page.locator('#cuAdd0')).toHaveText('Usuń z planu');
+  await expect(page.locator('#cuAdd0')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await page.goto(`${GROUP}#d=${date}&s=${start}`); // same page: the hash alone takes it to the class
+  const added = page.locator(`#weekBody .lesson[data-catchup-of="${group}"][data-date="${date}"][data-start="${start}"]`);
+  await expect(added).toBeVisible();
+  await expect(added.locator('.type')).toContainText(`Odrabianie · `);
+  await expect(added.locator('.type')).toContainText(group);
+  await expect(page).toHaveURL(ON_GROUP); // the link's hash is gone once used
+  // tapping it offers its group's plan or taking it out of mine
+  await added.locator('.subj').click();
+  await expect(page.locator('#toolTitle')).toHaveText('Odrabianie: Matematyka II');
+  expect(await page.locator('#addedOpen').getAttribute('href')).toBe(href);
+  await page.locator('#addedRemove').click();
+  await expect(page.locator('#toast')).toContainText('Usunięto z planu');
+  await expect(added).toHaveCount(0);
+  // added again, then removed from "Moje dodatkowe zajęcia" (no Edytuj: its time is the other group's)
+  await findMath();
+  await page.locator('#cuAdd0').click();
+  await page.keyboard.press('Escape');
+  await pressTool(page, '#extrasBtn');
+  const item = tool(page).locator('.extra-item', { hasText: 'Odrabianie' });
+  await expect(item).toContainText(group);
+  await expect(item.getByRole('button', { name: /^Edytuj/ })).toBeHidden();
+  page.once('dialog', (d) => d.accept());
+  await item.getByRole('button', { name: /^Usuń/ }).click();
+  await expect(tool(page).locator('.extra-item', { hasText: 'Odrabianie' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // the other group's page opens at that week with the class flashed
+  await page.goto(href);
+  await expect(page.locator(`#weekBody .lesson.flash[data-date="${date}"][data-start="${start}"]`)).toHaveCount(1);
+  await noCsp(page);
+});
+
 test('statistics sum up the semester', async ({ page }) => {
   await openGroup(page);
   await pressTool(page, '#statsBtn');

@@ -1403,6 +1403,7 @@
   .extra-item .extra-info { display: grid; gap: 1px; min-width: 0; }
   .extra-item .extra-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: 2px; align-self: center; }
   .extra-item .extra-actions .link { min-height: 36px; }
+  .extra-item .extra-actions a.link { display: inline-flex; align-items: center; text-decoration: none; }
   /* one rhythm between every row of the form (a label sat flush on the input above it) */
   .extra-form { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
   .extra-form .fields, .extra-form .form-warn, .extra-form .session-actions { margin-top: 0; }
@@ -1596,6 +1597,19 @@
   .rows .m { color: var(--t2); }
   .rows .x { color: var(--t2); text-align: right; font-variant-numeric: tabular-nums; }
   .rows .wide { grid-column: 2 / -1; color: var(--t2); }
+  /* "Gdzie odrobić?": the class opens its group's plan, the button below adds it to mine */
+  .cu-rows li { padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr); }
+  .cu-open { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px var(--sp-3); align-items: baseline; padding: 12px var(--sp-4) 8px; color: inherit; text-decoration: none; transition: background-color var(--dur-fast); }
+  .cu-open:hover { background: color-mix(in srgb, var(--t1) 4%, transparent); }
+  .cu-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+  .cu-open .x { color: var(--accent-text); font-weight: 600; }
+  .rows .cu-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 0 var(--sp-4) 12px; }
+  /* a pill the size of the tag beside it; the hit area still reaches 44 px */
+  .rows .cu-add { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 11px 0 9px; border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); font-size: var(--fs-13); font-weight: 600; }
+  .rows .cu-add::after { content: ''; position: absolute; inset: -8px -4px; }
+  .rows .cu-add .i { width: 14px; height: 14px; }
+  .rows .cu-add[aria-pressed="true"] { background: var(--s4); color: var(--t2); }
   .tag { display: inline-block; padding: 1px 8px; border-radius: var(--r-pill); background: var(--s4); color: var(--t1); font-size: var(--fs-12); font-weight: 600; }
   .tag.warn { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--t2); }
   .gchips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
@@ -2739,9 +2753,19 @@
   /* break and session markers are periods, not rows: the week shows a banner instead */
   function isShownLesson(ev) { return !isBreakLesson(ev) && !isSessionLesson(ev); }
   function isTeaching(ev) { return !isReservation(ev) && isShownLesson(ev); }
+  /* "Ćw. nr 4 · WCY26KY2S1" (short) or "Ćwiczenia nr 4 · WCY26KY2S1" */
+  function catchupLine(c, short) {
+    var type = short ? (TYPE_SHORT[c.type] || c.type) : c.type;
+    return (type ? type + ' ' : '') + 'nr ' + c.n + ' · ' + c.group;
+  }
+  /* another group's page at one class: it opens that week and flashes the class */
+  function classUrl(group, date, start) {
+    return siteUrl(encodeURIComponent(group) + '/').href + '#d=' + date + '&s=' + start;
+  }
   function subjectLabel(ev) { return ev.extra ? ev.subject_full : (isReservation(ev) ? (ev.type_full || 'Rezerwacja') : ev.subject_full); }
   /* "Wykład · 3/15": the class type and which meeting of its subject and type it is (no number for a one-off) */
   function typeLine(ev) {
+    if (ev.catchup) return 'Odrabianie · ' + catchupLine(ev.catchup, true);
     if (ev.extra) return 'Moje zajęcia';
     if (isReservation(ev)) return '';
     var type = TYPE_SHORT[ev.type_full] || ev.type_full || '';
@@ -2780,7 +2804,17 @@
     /* tapping the class finds where to make up this very meeting ("Gdzie odrobić?"); the subject is the
        keyboard-reachable button for it, and links inside the row (the room) keep their own job */
     var subj;
-    if (isReservation(ev) || ev.extra || !PI.canCatchUp(ev.type_full)) {
+    if (ev.catchup) {
+      /* a make-up class I added: open it in its group's plan, or take it out of mine */
+      subj = el('button', 'subj', ev.subject_full);
+      subj.type = 'button';
+      subj.title = 'Odrabianie: otwórz lub usuń z planu';
+      row.setAttribute('data-catchup-of', ev.catchup.group);
+      row.addEventListener('click', function (e) {
+        if (e.target.closest && e.target.closest('a')) return;
+        openAdded(ev.extra);
+      });
+    } else if (isReservation(ev) || ev.extra || !PI.canCatchUp(ev.type_full)) {
       subj = el('span', 'subj', subjectLabel(ev));
     } else {
       subj = el('button', 'subj', ev.subject_full);
@@ -3252,7 +3286,8 @@
       row.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
       restartAnim(row, 'flash');
     };
-    setWeek(state.currentIndex, null, show);
+    var i = weekIndexOf(target.date);
+    setWeek(i >= 0 ? i : state.currentIndex, null, show);
   }
 
   /* ---------- on phones, glide to the class that is on now (or the next one) ---------- */
@@ -3574,6 +3609,13 @@
     if (x.weekly) return Number(x.dow) >= 0 && Number(x.dow) <= 6 && Math.floor(Number(x.dow)) === Number(x.dow);
     return /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || ''));
   }
+  /* a make-up class added from "Gdzie odrobić?": which group holds it, and its type and meeting number */
+  function validCatchup(c) {
+    if (!c || typeof c !== 'object' || !/^[\w.-]{1,40}$/.test(String(c.group || ''))) return null;
+    var n = Number(c.n);
+    if (!(n >= 1) || Math.floor(n) !== n) return null;
+    return { group: String(c.group), type: String(c.type || '').slice(0, 40), n: n };
+  }
   function loadExtras() {
     var list = store.get(extrasKey(), []);
     if (!Array.isArray(list)) return [];
@@ -3587,7 +3629,8 @@
         weekly: !!x.weekly,
         dow: x.weekly ? Number(x.dow) : null,
         date: x.weekly ? null : x.date,
-        from: x.from || todayIso()
+        from: x.from || todayIso(),
+        catchup: x.weekly ? null : validCatchup(x.catchup)
       };
     });
   }
@@ -3613,7 +3656,8 @@
       subject_full: item.title,
       type_full: 'Moje zajęcia',
       room: item.room || '-',
-      extra: item.id
+      extra: item.id,
+      catchup: item.catchup || null
     };
   }
   /* the official plan plus the student's own classes, as a new plan object (the official one is never changed) */
@@ -4473,7 +4517,7 @@
     }
     function draw() {
       openTool('Moje dodatkowe zajęcia', function (body) {
-        para(body, 'Dodaj własne zajęcia: SKS, konsultacje, projekt, korepetycje. Widzisz je tylko Ty w tej przeglądarce — nie trafiają do oficjalnych statystyk, porównań ani planu innych osób.', 'muted');
+        para(body, 'Dodaj własne zajęcia: SKS, konsultacje, projekt, korepetycje. Trafia tu też odrabianie zajęć dodane z „Gdzie odrobić?”. Widzisz je tylko Ty w tej przeglądarce — nie trafiają do oficjalnych statystyk, porównań ani planu innych osób.', 'muted');
         if (editing) {
           var draft = JSON.parse(JSON.stringify(editing));
           drawForm(body, draft);
@@ -4489,9 +4533,17 @@
             var info = li.appendChild(el('span', 'extra-info'));
             info.appendChild(el('b', null, item.title));
             info.appendChild(el('span', null, schedule(item)));
+            if (item.catchup) info.appendChild(el('span', null, 'Odrabianie · ' + catchupLine(item.catchup)));
             if (item.room) info.appendChild(el('span', null, 'Sala ' + item.room));
             var actions = li.appendChild(el('span', 'extra-actions'));
+            if (item.catchup) {
+              /* no Edytuj: a make-up class is another group's real class, its time is not mine to change */
+              var go = actions.appendChild(el('a', 'link', 'Otwórz'));
+              go.href = classUrl(item.catchup.group, item.date, item.start);
+              go.setAttribute('aria-label', 'Otwórz w planie grupy ' + item.catchup.group + ': ' + item.title);
+            }
             var edit = actions.appendChild(el('button', 'link', 'Edytuj'));
+            edit.hidden = !!item.catchup;
             edit.type = 'button';
             edit.setAttribute('aria-label', 'Edytuj ' + item.title);
             edit.addEventListener('click', function () {
@@ -5322,7 +5374,7 @@
         if (!data) { skeleton(body, 'rows', 'Wczytywanie planów rocznika…'); return; }
         if (data.error) { para(body, 'Nie udało się wczytać planów rocznika. Spróbuj ponownie później.', 'muted'); return; }
         var today = todayIso(), mins = nowMinutes();
-        var found = PI.catchUp(data, me, state.byDate, subject, opts.type, today).filter(function (f) {
+        var found = PI.catchUp(data, me, withoutCatchups(state.byDate), subject, opts.type, today).filter(function (f) {
           if (meeting && (f.n !== meeting.n || PI.norm(f.type) !== PI.norm(meeting.type))) return false;
           return !(f.date === today && f.end <= mins) && (!opts.free || !f.clash);
         });
@@ -5331,11 +5383,38 @@
           'Brak takich zajęć w innych grupach kierunku do końca semestru.'));
         count.setAttribute('role', 'status');
         if (!found.length) return;
-        var ul = body.appendChild(el('ul', 'rows'));
-        found.slice(0, opts.limit).forEach(function (f) {
-          var tag = el('span', f.clash ? 'tag warn' : 'tag', f.clash ? 'Masz wtedy zajęcia' : 'Możesz dołączyć');
-          ul.appendChild(rowItem(shortDate(f.date), PI.hhmm(f.start) + '–' + PI.hhmm(f.end) + (f.type ? ' · ' + f.type : '') + ' · nr ' + f.n +
-            (f.room && f.room !== '-' ? ' · ' + f.room : ''), f.group, tag));
+        var ul = body.appendChild(el('ul', 'rows cu-rows'));
+        ul.id = 'cuList';
+        found.slice(0, opts.limit).forEach(function (f, i) {
+          var start = PI.hhmm(f.start), end = PI.hhmm(f.end);
+          var li = el('li');
+          /* the class itself opens that group's plan at it; the button beside it adds it to mine */
+          var a = li.appendChild(el('a', 'cu-open'));
+          a.href = classUrl(f.group, f.date, start);
+          a.setAttribute('aria-label', 'Otwórz w planie grupy ' + f.group + ': ' + shortDate(f.date) + ', ' + start);
+          a.appendChild(el('span', 't', shortDate(f.date)));
+          a.appendChild(el('span', 'm', start + '–' + end + (f.type ? ' · ' + f.type : '') + ' · nr ' + f.n +
+            (f.room && f.room !== '-' ? ' · ' + f.room : '')));
+          a.appendChild(el('span', 'x', f.group));
+          var foot = li.appendChild(el('span', 'wide cu-foot'));
+          foot.appendChild(el('span', f.clash ? 'tag warn' : 'tag', f.clash ? 'Masz wtedy zajęcia' : 'Możesz dołączyć'));
+          var added = addedCatchup(f.group, f.date, start);
+          var btn = foot.appendChild(el('button', 'link cu-add'));
+          btn.appendChild(icon(added ? 'x' : 'calendar-plus'));
+          btn.appendChild(document.createTextNode(added ? 'Usuń z planu' : 'Dodaj do planu'));
+          btn.type = 'button';
+          btn.id = 'cuAdd' + i;
+          btn.setAttribute('aria-pressed', String(!!added));
+          btn.setAttribute('aria-label', (added ? 'Usuń z planu: ' : 'Dodaj do planu: ') + f.group + ', ' + shortDate(f.date) + ', ' + start);
+          btn.addEventListener('click', function () {
+            var had = addedCatchup(f.group, f.date, start);
+            if (had) removeExtra(had.id, 'Usunięto z planu');
+            else if (!addCatchup(subject, f, start, end)) return;
+            draw(data);
+            var again = $('cuAdd' + i);
+            if (again) again.focus({ preventScroll: true });
+          });
+          ul.appendChild(li);
         });
         if (found.length > opts.limit) {
           var more = body.appendChild(el('button', 'link', 'Pokaż więcej'));
@@ -5346,6 +5425,58 @@
     };
     draw(null);
     getJSON('data/year/' + encodeURIComponent(year) + '.json').then(draw, function () { draw({ error: true }); });
+  }
+
+  /* ---------- make-up classes added to my plan (extra items with a catchup field) ---------- */
+  function addedCatchup(group, date, start) {
+    return state.extraItems.filter(function (x) { return x.catchup && x.catchup.group === group && x.date === date && x.start === start; })[0] || null;
+  }
+  /* my plan as "Gdzie odrobić?" compares it: without the make-up classes I added, so a class I took stays listed */
+  function withoutCatchups(byDate) {
+    var out = {};
+    Object.keys(byDate).forEach(function (d) { out[d] = byDate[d].filter(function (l) { return !l.catchup; }); });
+    return out;
+  }
+  function addCatchup(subject, f, start, end) {
+    if (state.extraItems.length >= EXTRA_LIMIT) { toast('Możesz dodać do ' + EXTRA_LIMIT + ' zajęć'); return false; }
+    var c = validCatchup({ group: f.group, type: f.type, n: f.n });
+    if (!c) return false;
+    state.extraItems.push({
+      id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      title: subject, room: f.room && f.room !== '-' ? f.room : '', start: start, end: end,
+      weekly: false, dow: null, date: f.date, from: todayIso(), catchup: c
+    });
+    store.set(extrasKey(), state.extraItems);
+    applyExtras();
+    toast('Dodano do planu');
+    return true;
+  }
+  function removeExtra(id, msg) {
+    state.extraItems = state.extraItems.filter(function (x) { return x.id !== id; });
+    store.set(extrasKey(), state.extraItems);
+    applyExtras();
+    toast(msg);
+  }
+  /* tapping an added make-up class in my plan */
+  function openAdded(id) {
+    var item = state.extraItems.filter(function (x) { return x.id === id; })[0];
+    if (!item || !item.catchup) return;
+    openTool('Odrabianie: ' + item.title, function (body) {
+      para(body, catchupLine(item.catchup) + '. ' + shortDate(item.date) + ', ' +
+        item.start + '–' + item.end + (item.room ? ' · ' + item.room : '') + '.');
+      para(body, 'Dodane z „Gdzie odrobić?”. Widzisz je tylko Ty w tej przeglądarce. Udział w zajęciach innej grupy uzgodnij z prowadzącym.', 'muted');
+      var actions = body.appendChild(el('div', 'session-actions'));
+      var open = actions.appendChild(el('a', 'dl primary', 'Otwórz w planie grupy ' + item.catchup.group));
+      open.href = classUrl(item.catchup.group, item.date, item.start);
+      open.id = 'addedOpen';
+      var del = actions.appendChild(el('button', 'dl', 'Usuń z planu'));
+      del.type = 'button';
+      del.id = 'addedRemove';
+      del.addEventListener('click', function () {
+        sheetOut(tool);
+        removeExtra(item.id, 'Usunięto z planu');
+      });
+    });
   }
 
   function initTools() {
@@ -5483,6 +5614,16 @@
       setTimeout(function () { updateLive(true); }, 700);
     }
     autoScrollToNow();
+    openLinkedClass();
+    window.addEventListener('hashchange', openLinkedClass);
+  }
+  /* a link to one class (from another group's "Gdzie odrobić?"): its week, the class flashed; a reload goes to now */
+  function openLinkedClass() {
+    var link = /^#d=(\d{4}-\d{2}-\d{2})&s=((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(location.hash);
+    if (!link || weekIndexOf(link[1]) < 0) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (state.view !== 'week') { var pref = state.view; setView('week', true); store.set('view', pref); }  /* a visit, not a new habit */
+    goToLesson({ date: link[1], start: link[2] });
   }
 
   /* header text comes from the calendar's metadata; a field the file does not carry is hidden */
