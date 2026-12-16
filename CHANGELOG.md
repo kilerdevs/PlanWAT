@@ -72,6 +72,13 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 ## [2.0.0] - 2026-11-24
 
 ### Dodano
+- **Odrabianie w planie** (`src/group.html`): termin znaleziony w „Gdzie odrobić?” otwiera plan tamtej grupy na tym
+  tygodniu i podświetla te zajęcia (link `#d=<data>&s=<godzina>`, po użyciu znika z adresu; wstecz wraca do Twojego
+  planu). Przycisk „Dodaj do planu” wstawia je do Twojego planu jako „Odrabianie · Ćwiczenia nr 4 · <grupa>”, tylko w
+  tej przeglądarce, jak „Moje dodatkowe zajęcia”. Usuniesz je trzema drogami: tym samym przyciskiem („Usuń z planu”),
+  dotknięciem zajęć w planie (arkusz z „Otwórz w planie grupy” i „Usuń z planu”) albo z listy „Moje dodatkowe
+  zajęcia” (bez „Edytuj”: godzina należy do tamtej grupy). Dodane odrabianie nie zmienia wyników „Gdzie odrobić?”,
+  postępu przedmiotów ani statystyk.
 - **Zegar poza GitHubem** (`tools/refresh/ticker.py`, usługa `ticker` w `deploy/runner/compose.yml` i we fragmencie
   plebanii, [`deploy/runner/README.md`](deploy/runner/README.md) „Zegar”): harmonogram GitHuba uruchamiał przebiegi
   około 3 razy na dobę zamiast 12, więc te same pory uruchamiają też oracle1, oracle2, oracle3 i plebania, każdy kilka
