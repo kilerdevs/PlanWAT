@@ -1337,6 +1337,8 @@
   }
   .choice:active { transform: scale(0.97); }
   .choice[aria-pressed="true"] { background: var(--t1); color: var(--bg); }
+  .choices.even { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; }
+  .choices.even .choice { padding-inline: 0; }
   .sheet-body > .field { margin-top: var(--sp-3); }
   /* the quick-date row belongs to the field above it, but still needs air before it */
   #toolBody > .field + #shareQuick { margin-top: var(--sp-4); }
@@ -1362,12 +1364,17 @@
   @starting-style { .mysub-parts { block-size: 0; opacity: 0; } }
   .mysub-parts[hidden] { display: none; }
   #toolBody > .dl { margin: 0 var(--sp-2) var(--sp-2) 0; }
+  /* a button right under a paragraph sat flush on its last line */
+  #toolBody > p + .dl, #toolBody > .field + .dl { margin-top: var(--sp-3); }
+  /* a standalone link sat flush under the paragraph above it */
+  #toolBody > .link { margin: var(--sp-3) 0; }
   /* the calendar download button gets the same breathing room as the choice row's label */
   #toolBody > .field + #calFile { margin-top: var(--sp-4); }
   /* the sheet is as light as a pill is, so the buttons inside it take the chips' fill */
   #toolBody .dl { background: var(--s3); }
   .check { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; font-size: var(--fs-13); color: var(--t2); }
-  .check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  /* margin 0: the native box carried a few px of its own and sat indented from the labels above it */
+  .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--sp-2); }
   .tile { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-card); background: var(--s3); }
   .tile b { display: block; font-size: var(--fs-28); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -1415,14 +1422,14 @@
   .session-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
   .session-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 2px var(--sp-3);
     align-items: center;
     padding: 10px var(--sp-4);
     border-radius: var(--r-card);
     background: var(--s3);
   }
-  .session-time { font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .session-time { font-variant-numeric: tabular-nums; }
   .session-main { display: grid; gap: 1px; min-width: 0; }
   .session-main b { font-size: var(--fs-15); overflow-wrap: anywhere; }
   .session-main span { font-size: var(--fs-13); color: var(--t2); }
@@ -1434,9 +1441,9 @@
      into a tall oval beside it */
   .session-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
   .session-actions .dl, .session-actions .link { min-height: 40px; margin-top: 0; padding: 8px 18px; }
-  #toolBody .session-actions .dl.primary { background: var(--accent); color: #fff; box-shadow: none; }
+  #toolBody .dl.primary { background: var(--accent); color: #fff; box-shadow: none; }
   @media (hover: hover) and (pointer: fine) {
-    #toolBody .session-actions .dl.primary:hover { background: var(--accent-text); }
+    #toolBody .dl.primary:hover { background: var(--accent-text); }
   }
 
   /* sharing one day as text or an image */
@@ -1600,16 +1607,18 @@
   /* "Gdzie odrobić?": the class opens its group's plan, the button below adds it to mine */
   .cu-rows li { padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr); }
   .cu-open { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px var(--sp-3); align-items: baseline; padding: 12px var(--sp-4) 8px; color: inherit; text-decoration: none; transition: background-color var(--dur-fast); }
-  .cu-open:hover { background: color-mix(in srgb, var(--t1) 4%, transparent); }
+  /* the whole row (link and its tag/button line) shades together, not only the link half */
+  .cu-rows li:has(.cu-open:hover) { background: color-mix(in srgb, var(--t1) 4%, transparent); }
   .cu-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
   .cu-open .x { color: var(--accent-text); font-weight: 600; }
   .rows .cu-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 0 var(--sp-4) 12px; }
-  /* a pill the size of the tag beside it; the hit area still reaches 44 px */
-  .rows .cu-add { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 11px 0 9px; border-radius: var(--r-pill);
+  /* a compact accent pill with an icon for secondary actions beside small text or tags; the hit area still
+     reaches 44 px */
+  .link.tint { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 11px 0 9px; border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); font-size: var(--fs-13); font-weight: 600; }
-  .rows .cu-add::after { content: ''; position: absolute; inset: -8px -4px; }
-  .rows .cu-add .i { width: 14px; height: 14px; }
-  .rows .cu-add[aria-pressed="true"] { background: var(--s4); color: var(--t2); }
+  .link.tint::after { content: ''; position: absolute; inset: -8px -4px; }
+  .link.tint .i { flex: none; width: 14px; height: 14px; }
+  .link.tint[aria-pressed="true"] { background: var(--s4); color: var(--t2); }
   .tag { display: inline-block; padding: 1px 8px; border-radius: var(--r-pill); background: var(--s4); color: var(--t1); font-size: var(--fs-12); font-weight: 600; }
   .tag.warn { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--t2); }
   .gchips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
@@ -1695,7 +1704,11 @@
     .sheet-head { cursor: default; padding-top: 20px; }
   }
   @media (pointer: coarse) {
-    .chip, .link, .seg button, .choice { min-height: 44px; }
+    .chip, .seg button, .choice { min-height: 44px; }
+    /* text links stay 32px pills like on desktop (44px turned them into tall ovals beside 12px tags); the touch
+       target is still 44px through an invisible extension */
+    .link { position: relative; }
+    .link::after { content: ""; position: absolute; inset: -6px 0; }
     .weekbtn { min-height: 44px; }
     /* the tool buttons stay compact (a 44px pill of 13px text read as a big oval on phones); the touch target is
        still 44px tall through an invisible extension */
@@ -1965,19 +1978,21 @@
       position: sticky;
       top: env(safe-area-inset-top);
       z-index: 21;
-      min-height: 68px;
+      min-height: 76px;
       padding-block: 0;
       pointer-events: none;
     }
     .viewbar > * { pointer-events: auto; }
-    body:not([data-view="list"]):not([data-view="month"]) .viewbar ~ .bar { margin-top: calc(-68px - env(safe-area-inset-top)); }
-    .bar-inner { grid-template-columns: minmax(0, 1fr) 44px auto 44px minmax(0, 1fr); grid-template-areas: ". p c n ."; gap: var(--sp-3); }
+    body:not([data-view="list"]):not([data-view="month"]) .viewbar ~ .bar { margin-top: calc(-76px - env(safe-area-inset-top)); }
+    /* both bars share one fixed height so the view switch and Narzędzia sit on the week's centre line; a padded
+       week bar grew with the font (taller on some systems) and left them riding high */
+    .bar-inner { grid-template-columns: minmax(0, 1fr) 44px auto 44px minmax(0, 1fr); grid-template-areas: ". p c n ."; gap: var(--sp-3); min-height: 76px; padding-block: 0; }
     .navcenter { display: block; text-align: center; }
     .weekbtn { margin-left: 0; }
     /* the list keeps the page's width, so nothing above it moves: each day's name stands in a left column */
     .agenda > * { max-width: 960px; }
     .agenda .day { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: var(--sp-6); align-items: start; }
-    .agenda .dayhead { position: sticky; top: 84px; flex-direction: column; align-items: flex-start; gap: var(--sp-1); padding: var(--sp-2) 0 0; }
+    .agenda .dayhead { position: sticky; top: 92px; flex-direction: column; align-items: flex-start; gap: var(--sp-1); padding: var(--sp-2) 0 0; }
     .agenda .dsub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
     .agenda .count { margin-left: 0; }
     .agenda .today-pill { margin-left: 0; }
@@ -2261,6 +2276,7 @@
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-2.9 2.6-2.9 4"/><path d="M12 17.5h.01"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
 </svg>
 
@@ -3795,6 +3811,17 @@
     return o;
   }
   /* one-of-several choice as toggle chips; used instead of <select>, whose WebKit rendering trips the CSP */
+  /* a choice row as one line of equal buttons; short labels replace long ones, the long one stays the label */
+  function evenChoices(wrap, short) {
+    var row = wrap.querySelector('.choices');
+    row.classList.add('even');
+    Array.prototype.forEach.call(row.children, function (b, i) {
+      if (short[i] === b.textContent) return;
+      b.setAttribute('aria-label', b.textContent);
+      b.textContent = short[i];
+    });
+    return wrap;
+  }
   function choices(label, id, items, current, onPick) {
     var wrap = el('div', 'field');
     wrap.appendChild(el('span', null, label));
@@ -3807,7 +3834,11 @@
       b.type = 'button';
       b.setAttribute('data-value', String(it[0]));
       b.setAttribute('aria-pressed', String(String(it[0]) === String(current)));
-      b.addEventListener('click', function () { onPick(it[0]); });
+      b.addEventListener('click', function () {
+        // the pressed state moves here once, for callers that do not redraw (the day picker kept the old day lit)
+        Array.prototype.forEach.call(row.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        onPick(it[0]);
+      });
       row.appendChild(b);
     });
     wrap.appendChild(row);
@@ -4064,8 +4095,9 @@
     var head = panel.appendChild(el('div', 'meet-head'));
     head.appendChild(el('span', null, makeUp ? 'Wybierz spotkanie, aby znaleźć, gdzie je odrobić.' : label + ': wszystkie spotkania.'));
     if (makeUp) {
-      var all = head.appendChild(el('button', 'link', 'Gdzie odrobić?'));
+      var all = head.appendChild(el('button', 'link tint'));
       all.type = 'button';
+      all.append(icon('search'), 'Gdzie odrobić?');
       all.setAttribute('aria-label', 'Gdzie odrobić: ' + subject);
       all.addEventListener('click', function () { openCatchUp(subject, [t.type]); });
     }
@@ -4226,14 +4258,11 @@
 
       h3(body, 'Pobierz plik .ics');
       para(body, 'Jednorazowy import do dowolnego kalendarza. Plik zawiera przedmioty widoczne w planie (ukryte są pominięte) i wybrane przypomnienie. Subskrypcja powyżej ma stałe przypomnienie 15 min.', 'muted');
-      var remRow = body.appendChild(choices('Przypomnienie w pobranym pliku', 'calFileRemind',
+      body.appendChild(evenChoices(choices('Przypomnienie w pobranym pliku', 'calFileRemind',
         [[0, 'Bez przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
         function (v) {
           remind = Number(v);
-          Array.prototype.forEach.call(remRow.querySelectorAll('.choice'), function (b) {
-            b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-value')) === remind));
-          });
-        }));
+        }), ['Brak', '15 min', '30 min', '1 h', '1 dzień']));
       var dl = body.appendChild(el('button', 'dl', 'Pobierz plan (.ics)'));
       dl.type = 'button';
       dl.id = 'calFile';
@@ -4297,11 +4326,14 @@
             var ul = body.appendChild(el('ul', 'session-list'));
             by[date].forEach(function (x) {
               var li = el('li', 'session-row');
-              li.appendChild(el('span', 'session-time', x.start + '–' + x.end));
+              var kindLabel = x.kind === 'exam' ? 'Egzamin' : 'Zaliczenie';
+              var typeText = TYPE_SHORT[x.type] || x.type;
               var main = li.appendChild(el('span', 'session-main'));
               main.appendChild(el('b', null, x.subject));
-              main.appendChild(el('span', null, (TYPE_SHORT[x.type] || x.type) + (x.room && x.room !== '-' ? ' · ' + x.room : '')));
-              li.appendChild(el('span', 'tag session-tag', x.kind === 'exam' ? 'Egzamin' : 'Zaliczenie'));
+              // the tag already names the kind: the type is repeated only when it says something else
+              main.appendChild(el('span', 'session-time', [x.start + '–' + x.end, typeText && typeText !== kindLabel ? typeText : '', x.room && x.room !== '-' ? x.room : '']
+                .filter(Boolean).join(' · ')));
+              li.appendChild(el('span', 'tag session-tag', kindLabel));
               ul.appendChild(li);
             });
           });
@@ -4309,19 +4341,17 @@
 
         h3(body, 'Kalendarz');
         para(body, 'Pobierz tylko egzaminy i zaliczenia — bez zwykłych zajęć. Plik jest jednorazowy; wybierz przypomnienie.', 'muted');
-        var remRow = body.appendChild(choices('Przypomnienie', 'sessionRemind',
+        body.appendChild(evenChoices(choices('Przypomnienie', 'sessionRemind',
           [[0, 'Bez przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
           function (v) {
             remind = Number(v);
-            Array.prototype.forEach.call(remRow.querySelectorAll('.choice'), function (b) {
-              b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-value')) === remind));
-            });
-          }));
+          }), ['Brak', '15 min', '30 min', '1 h', '1 dzień']));
         var future = all.filter(function (x) {
           return x.date >= today && (kind === 'all' || x.kind === kind);
         });
-        var dl = body.appendChild(el('button', 'dl', 'Pobierz terminy (.ics)'));
+        var dl = body.appendChild(el('button', 'dl primary'));
         dl.type = 'button';
+        dl.append(icon('download'), 'Pobierz terminy (.ics)');
         dl.id = 'sessionDownload';
         dl.disabled = !future.length;
         dl.addEventListener('click', function () {
@@ -4408,6 +4438,8 @@
           if (on) on.focus({ preventScroll: true });
         });
       form.appendChild(dowWrap);
+      // seven short days on one even row (full names wrapped onto two uneven lines); the full name stays the label
+      evenChoices(dowWrap, DOW_SHORT.map(function (d) { return d[0].toUpperCase() + d.slice(1); }));
       var times = form.appendChild(el('div', 'fields'));
       var start = el('input');
       start.type = 'time';
@@ -5350,8 +5382,9 @@
         if (meeting) {
           para(body, 'Spotkanie: ' + (meeting.type || 'zajęcia') + ' nr ' + meeting.n + ' z ' + meeting.of + ' (' + shortDate(meeting.date) + '). ' +
             'Poniżej to samo spotkanie, o tym samym numerze, w innych grupach Twojego kierunku i rocznika, od dziś do końca semestru. Udział w zajęciach innej grupy uzgodnij z prowadzącym.');
-          var all = body.appendChild(el('button', 'link', 'Pokaż wszystkie terminy przedmiotu'));
+          var all = body.appendChild(el('button', 'link tint'));
           all.type = 'button';
+          all.append(icon('search'), 'Pokaż wszystkie terminy przedmiotu');
           all.id = 'cuAll';
           all.addEventListener('click', function () { meeting = null; opts.type = ''; opts.limit = 40; draw(data); $('cuType').querySelector('[aria-pressed="true"]').focus(); });
         } else {
@@ -5394,12 +5427,12 @@
           a.setAttribute('aria-label', 'Otwórz w planie grupy ' + f.group + ': ' + shortDate(f.date) + ', ' + start);
           a.appendChild(el('span', 't', shortDate(f.date)));
           a.appendChild(el('span', 'm', start + '–' + end + (f.type ? ' · ' + f.type : '') + ' · nr ' + f.n +
-            (f.room && f.room !== '-' ? ' · ' + f.room : '')));
+            (f.room && f.room !== '-' ? ' · ' + f.room.replace(/ /g, '\u00a0') : '')));
           a.appendChild(el('span', 'x', f.group));
           var foot = li.appendChild(el('span', 'wide cu-foot'));
           foot.appendChild(el('span', f.clash ? 'tag warn' : 'tag', f.clash ? 'Masz wtedy zajęcia' : 'Możesz dołączyć'));
           var added = addedCatchup(f.group, f.date, start);
-          var btn = foot.appendChild(el('button', 'link cu-add'));
+          var btn = foot.appendChild(el('button', 'link tint cu-add'));
           btn.appendChild(icon(added ? 'x' : 'calendar-plus'));
           btn.appendChild(document.createTextNode(added ? 'Usuń z planu' : 'Dodaj do planu'));
           btn.type = 'button';
