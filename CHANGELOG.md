@@ -46,6 +46,15 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ### Naprawiono
 
+- **Przyciski i formularze na stronie grupy** (`src/group.html`): przyciski tekstowe na telefonie mają znów 32 px
+  wysokości zamiast 44 px (obszar dotyku nadal 44 px), więc nie są już dużymi owalami obok małych etykiet. „Gdzie
+  odrobić?”, „Pokaż wszystkie terminy przedmiotu” i „Dodaj do planu” to jedna mała niebieska pigułka z ikoną.
+  Przycisk pod akapitem nie przylega już do tekstu. Przełącznik widoku i „Narzędzia” stoją na jednej linii z tygodniem.
+  Dzień tygodnia w „Moich dodatkowych zajęciach” i przypomnienie w kalendarzu i sesji to jeden równy rząd
+  krótkich nazw; wybrany dzień jest teraz podświetlony (wcześniej podświetlenie zostawało na starym dniu). W sesji
+  godzina i sala stoją pod nazwą przedmiotu, a rodzaj nie powtarza się obok etykiety. Pole wyboru nie jest już
+  wcięte względem etykiet.
+
 - **WIM znów się pobiera.** Obok prawdziwego `index.html` wydział przywrócił wrześniowy szkielet `index.xml` (jeden
   prowadzący, żadnej grupy). Crawler brał pierwszą odpowiedź 200, czyli pusty XML, i każdy przebieg kończył się „no
   groups listed”. Wykaz Plansoftu bez żadnej grupy ustępuje teraz drugiemu eksportowi (`plansoft.fetch_listing`);
