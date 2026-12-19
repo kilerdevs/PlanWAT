@@ -66,6 +66,8 @@ python3 build.py && node tests/e2e/serve.js   # podgląd na http://127.0.0.1:417
 Podczas poprawiania stron albo kalendarzy uruchom zamiast tego `python3 build.py --watch` — strona przebuduje się
 sama przy każdej zmianie w `src/` lub `timetables/` (`--interval N` ustawia co ile sekund sprawdzać zmianę).
 Kod budowy sam w sobie (`build.py`, `buildcore/`) jest już wczytany, więc po jego zmianach uruchom od nowa.
+Do szybkiej iteracji nad jedną stroną dodaj `--only <GRUPA>` (albo kilka po przecinku): budowa pominie pozostałe
+grupy i zrobi indeks oraz feedy danych tylko z wybranych kalendarzy.
 
 ## Sprawdzenia przed pull requestem
 

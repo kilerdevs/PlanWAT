@@ -28,6 +28,7 @@ deploy/nginx.conf, so no tracked file is ever rewritten.
     python3 build.py --out /site --nginx deploy/nginx.conf   # inside the Docker build
     python3 build.py --base-path /PlanWAT --site-url https://kilerdevs.github.io/PlanWAT   # GitHub Pages
     python3 build.py --watch                          # rebuild on edits to src/ or the timetables
+    python3 build.py --only WCY26KY3S1                # just one group (with --watch: a fast loop)
 
 With --site-url the pages also carry a canonical URL, absolute Open Graph links and a sitemap; titles,
 descriptions and structured data (JSON-LD) are written either way.
@@ -105,10 +106,17 @@ def overlay(src, timetables):
 
 
 def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None, noindex=False, site_url='',
-          runs_path=None, skipped=(), og=False):
+          runs_path=None, skipped=(), og=False, only=()):
     files = sorted(Path(timetables).glob('*/*.ics'))
     if not files:
         raise BuildError(f'no calendars found in {timetables}/<term>/<GROUP>.ics')
+    if only:
+        # a fast preview of a few groups: the pages, the data feeds and the index cover just those
+        wanted = {str(code).strip().upper() for code in only if str(code).strip()}
+        files = [path for path in files if path.stem.upper() in wanted]
+        missing = sorted(wanted - {path.stem.upper() for path in files})
+        if missing:
+            raise BuildError(f'--only: no calendar for {", ".join(missing)}')
     by_group = {}
     for path in files:
         group, term = load_term(path)
@@ -207,10 +215,11 @@ def _today_in_warsaw():
 
 def build_once(args):
     """One build from parsed arguments; the picked {group: term}, or None when the build was refused."""
+    only = [code.strip() for chunk in (getattr(args, 'only', None) or []) for code in chunk.split(',') if code.strip()]
     try:
         skipped = overlay(args.overlay, args.timetables) if args.overlay else ()
         picked = build(args.timetables, args.out, args.today or _today_in_warsaw(), args.base_path, args.nginx, args.state, args.noindex,
-                       args.site_url, args.runs, skipped, args.og)
+                       args.site_url, args.runs, skipped, args.og, only)
     except BuildError as err:
         print(f'build failed: {err}', file=sys.stderr)
         return None
@@ -293,6 +302,9 @@ def main(argv=None):
                          'edits to the build code itself need a restart')
     ap.add_argument('--interval', type=_seconds, default=2.0, metavar='SECONDS',
                     help='--watch: seconds between change checks (default: 2)')
+    ap.add_argument('--only', action='append', metavar='GROUP',
+                    help='build only these groups (comma separated, repeatable): a fast preview of one page '
+                         'and the data feeds made from just those calendars')
     args = ap.parse_args(argv)
     if args.watch:
         if args.og:

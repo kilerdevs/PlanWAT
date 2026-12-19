@@ -15,6 +15,12 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+### Dodano
+
+- **Budowa jednej grupy** (`build.py --only`): `python3 build.py --only WCY26KY3S1` (albo kilka grup po przecinku)
+  buduje tylko wskazane strony, a indeks i feedy danych robi z samych tych kalendarzy. W połączeniu z `--watch`
+  daje szybką pętlę nad jedną stroną bez czekania na pozostałe setki grup. Nieznana grupa kończy budowę błędem.
+
 ### Naprawiono
 
 - **Karty społecznościowe grup trafiają do wdrożenia** (`buildcore/og.py`): przy budowie z względną ścieżką wyjścia

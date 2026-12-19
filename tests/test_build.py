@@ -1136,6 +1136,52 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(len(built), 2)  # the first build and the one the calendar change triggered
 
 
+class OnlyBuildTest(unittest.TestCase):
+    """--only: a fast preview of a few groups, with the index and the feeds made from just those calendars."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.tt = self.tmp / 'timetables'
+        for group, first in (('WCY26KY3S1', '2026-10-05'), ('WCY25IY1S1', '2026-10-06')):
+            (self.tt / '2026-27-zima').mkdir(parents=True, exist_ok=True)
+            (self.tt / '2026-27-zima' / f'{group}.ics').write_text(
+                calendar(group, '2026-09-28', '2027-02-22', first), encoding='utf-8', newline='')
+        self.out = self.tmp / 'site'
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def run_build(self, *extra):
+        return build.main(['--timetables', str(self.tt), '--out', str(self.out), '--today', '2026-10-14',
+                           '--state', str(self.tmp / 'none.json'), *extra])
+
+    def test_one_group_builds_only_that_page_and_the_index_lists_it(self):
+        self.assertEqual(self.run_build('--only', 'WCY26KY3S1'), 0)
+        self.assertTrue((self.out / 'WCY26KY3S1' / 'index.html').is_file())
+        self.assertFalse((self.out / 'WCY25IY1S1' / 'index.html').exists())
+        root = (self.out / 'index.html').read_text(encoding='utf-8')
+        self.assertIn('href="WCY26KY3S1/"', root)
+        self.assertNotIn('WCY25IY1S1', root)
+        self.assertEqual(json.loads((self.out / 'data' / 'groups.json').read_text(encoding='utf-8')),
+                         [['WCY26KY3S1', 'term 2026-09-28', 'WCY26']])
+
+    def test_a_comma_separated_flag_builds_every_named_group(self):
+        self.assertEqual(self.run_build('--only', 'WCY26KY3S1,WCY25IY1S1'), 0)
+        for group in ('WCY26KY3S1', 'WCY25IY1S1'):
+            self.assertTrue((self.out / group / 'index.html').is_file(), group)
+
+    def test_an_unknown_group_fails_and_says_which(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(self.run_build('--only', 'NOPE99XX1S0'), 1)
+        self.assertIn('no calendar for NOPE99XX1S0', err.getvalue())
+
+    def test_the_build_function_takes_only_too(self):
+        build.build(self.tt, self.out, today=D(2026, 10, 14), only=['WCY25IY1S1'])
+        self.assertTrue((self.out / 'WCY25IY1S1' / 'index.html').is_file())
+        self.assertFalse((self.out / 'WCY26KY3S1' / 'index.html').exists())
+
+
 class RemindersTest(unittest.TestCase):
     def test_folds_long_lines_on_character_boundaries_and_keeps_existing_alarms(self):
         long = 'Ż' * 60
