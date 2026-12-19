@@ -3816,8 +3816,10 @@
     var row = wrap.querySelector('.choices');
     row.classList.add('even');
     Array.prototype.forEach.call(row.children, function (b, i) {
-      if (short[i] === b.textContent) return;
-      b.setAttribute('aria-label', b.textContent);
+      var long = b.textContent;
+      if (short[i] === long) return;
+      // the spoken name must contain the visible text (WCAG 2.5.3): "Nd" is not in "Niedziela"
+      b.setAttribute('aria-label', long.toLowerCase().indexOf(short[i].toLowerCase()) >= 0 ? long : long + ' (' + short[i] + ')');
       b.textContent = short[i];
     });
     return wrap;
@@ -4259,7 +4261,7 @@
       h3(body, 'Pobierz plik .ics');
       para(body, 'Jednorazowy import do dowolnego kalendarza. Plik zawiera przedmioty widoczne w planie (ukryte są pominięte) i wybrane przypomnienie. Subskrypcja powyżej ma stałe przypomnienie 15 min.', 'muted');
       body.appendChild(evenChoices(choices('Przypomnienie w pobranym pliku', 'calFileRemind',
-        [[0, 'Bez przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
+        [[0, 'Brak przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
         function (v) {
           remind = Number(v);
         }), ['Brak', '15 min', '30 min', '1 h', '1 dzień']));
@@ -4342,7 +4344,7 @@
         h3(body, 'Kalendarz');
         para(body, 'Pobierz tylko egzaminy i zaliczenia — bez zwykłych zajęć. Plik jest jednorazowy; wybierz przypomnienie.', 'muted');
         body.appendChild(evenChoices(choices('Przypomnienie', 'sessionRemind',
-          [[0, 'Bez przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
+          [[0, 'Brak przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
           function (v) {
             remind = Number(v);
           }), ['Brak', '15 min', '30 min', '1 h', '1 dzień']));
