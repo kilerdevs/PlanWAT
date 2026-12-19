@@ -51,5 +51,6 @@ def qr_svg(url):
     # white under the whole code (it prints and shows on dark screens as scanned) and a white margin round the logo
     back = f'<rect width="{n}" height="{n}" fill="#fff"/>'
     pad = f'<rect x="{at - 1:g}" y="{at - 1:g}" width="{side + 2}" height="{side + 2}" rx="2" fill="#fff"/>'
+    svg = svg.replace(' />', '/>')  # ElementTree's empty-tag spacing differs between Python versions; the golden file must not
     head, rest = svg.split('<path', 1)
     return head + back + '<path' + rest.replace('</svg>', pad + logo + '</svg>')
