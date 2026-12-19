@@ -1022,6 +1022,64 @@ class DataFeedsTest(unittest.TestCase):
             self.assertLess(start, end)
 
 
+class WatchTest(unittest.TestCase):
+    """--watch: the change detection sees every file the build reads, rebuilds on a change and
+    stops quietly on Ctrl-C."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.tt = self.tmp / 'timetables'
+        (self.tt / '2026-27-zima').mkdir(parents=True)
+        self.ics = self.tt / '2026-27-zima' / 'WCY26KY3S1.ics'
+        self.ics.write_text(calendar('WCY26KY3S1', '2026-09-28', '2027-02-22', '2026-10-05'),
+                            encoding='utf-8', newline='')
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_the_snapshot_covers_the_sources_the_calendars_and_the_state(self):
+        stamps = build._watch_stamps(types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json'))
+        self.assertIn(build.SRC / 'group.html', stamps)
+        self.assertIn(self.ics, stamps)
+        self.assertNotIn(self.tmp / 'refresh-state.json', stamps)  # not there yet
+        (self.tmp / 'refresh-state.json').write_text('{}', encoding='utf-8')
+        stamps = build._watch_stamps(types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json'))
+        self.assertIn(self.tmp / 'refresh-state.json', stamps)
+        self.assertNotIn(self.tmp / 'refresh-runs.json', stamps)  # the runs file next to it, once it exists
+        (self.tmp / 'refresh-runs.json').write_text('[]', encoding='utf-8')
+        stamps = build._watch_stamps(types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json'))
+        self.assertIn(self.tmp / 'refresh-runs.json', stamps)
+
+    def test_a_rewritten_file_changes_the_snapshot(self):
+        args = types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json')
+        before = build._watch_stamps(args)
+        self.ics.write_text(self.ics.read_text(encoding='utf-8'), encoding='utf-8', newline='')  # same bytes, new mtime
+        self.assertNotEqual(before, build._watch_stamps(args))
+
+    def test_watch_builds_first_rebuilds_on_change_and_stops_on_ctrl_c(self):
+        args = types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json', interval=0.01)
+        built = []
+        real_once, real_time = build.build_once, build.time
+
+        def fake_build_once(parsed):
+            built.append(parsed)
+            return {'WCY26KY3S1': '2026-27-zima'}
+
+        def fake_sleep(seconds):
+            if len(built) >= 2:
+                raise KeyboardInterrupt  # the session ends after the rebuild the change triggered
+            self.ics.write_text(self.ics.read_text(encoding='utf-8'), encoding='utf-8', newline='')
+
+        build.build_once = fake_build_once
+        build.time = types.SimpleNamespace(sleep=fake_sleep)
+        try:
+            code = build.watch(args)
+        finally:
+            build.build_once, build.time = real_once, real_time
+        self.assertEqual(code, 0)
+        self.assertEqual(len(built), 2)  # the first build and the one the calendar change triggered
+
+
 class RemindersTest(unittest.TestCase):
     def test_folds_long_lines_on_character_boundaries_and_keeps_existing_alarms(self):
         long = 'Ż' * 60

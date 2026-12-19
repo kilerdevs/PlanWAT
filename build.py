@@ -27,6 +27,7 @@ deploy/nginx.conf, so no tracked file is ever rewritten.
     python3 build.py --base-path /PlanWAT --today 2026-10-15
     python3 build.py --out /site --nginx deploy/nginx.conf   # inside the Docker build
     python3 build.py --base-path /PlanWAT --site-url https://kilerdevs.github.io/PlanWAT   # GitHub Pages
+    python3 build.py --watch                          # rebuild on edits to src/ or the timetables
 
 With --site-url the pages also carry a canonical URL, absolute Open Graph links and a sitemap; titles,
 descriptions and structured data (JSON-LD) are written either way.
@@ -37,6 +38,7 @@ import json
 import re
 import shutil
 import sys
+import time
 from pathlib import Path
 
 import profiles  # noqa: F401  (re-exported: the old build.py exposed it, buildcore.data uses it)
@@ -203,6 +205,70 @@ def _today_in_warsaw():
         return dt.datetime.now(dt.timezone.utc).date()
 
 
+def build_once(args):
+    """One build from parsed arguments; the picked {group: term}, or None when the build was refused."""
+    try:
+        skipped = overlay(args.overlay, args.timetables) if args.overlay else ()
+        picked = build(args.timetables, args.out, args.today or _today_in_warsaw(), args.base_path, args.nginx, args.state, args.noindex,
+                       args.site_url, args.runs, skipped, args.og)
+    except BuildError as err:
+        print(f'build failed: {err}', file=sys.stderr)
+        return None
+    for group, term_id in sorted(picked.items()):
+        print(f'{group}: {term_id}')
+    print(f'built {len(picked)} group page(s) into {args.out}')
+    return picked
+
+
+def _seconds(text):
+    """--interval: a positive number of seconds."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f'{text!r} is not a number') from None
+    if not value > 0:
+        raise argparse.ArgumentTypeError('must be positive')
+    return value
+
+
+def _watch_stamps(args):
+    """(mtime, size) of every file the build reads: the page sources, the calendars and the refresh state.
+    The output directory is not among them — a rebuild changes it and would chase itself."""
+    state = args.state or ROOT / 'refresh-state.json'
+    stamps = {}
+    for root in (SRC, Path(args.timetables), state, state.with_name(RUNS_FILE)):
+        if root.is_dir():
+            for path in sorted(root.rglob('*')):
+                if path.is_file():
+                    stat = path.stat()
+                    stamps[path] = (stat.st_mtime_ns, stat.st_size)
+        elif root.is_file():
+            stat = root.stat()
+            stamps[root] = (stat.st_mtime_ns, stat.st_size)
+    return stamps
+
+
+def watch(args):
+    """Build now, then rebuild whenever a watched file changes. A refused build (a broken calendar)
+    is reported and the watching continues: fixing that file is the next rebuild's trigger."""
+    print(f'watching {SRC.relative_to(ROOT)}/ and {args.timetables}/ every {args.interval:g}s; Ctrl-C stops')
+    stamps = _watch_stamps(args)
+    try:
+        build_once(args)
+        while True:
+            time.sleep(args.interval)
+            now = _watch_stamps(args)
+            if now == stamps:
+                continue
+            changed = [p for p in set(now) | set(stamps) if now.get(p) != stamps.get(p)]
+            stamps = now
+            names = sorted(str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p) for p in changed)
+            print(f'\nchanged {len(names)} file(s): ' + ', '.join(names[:5]) + (f' (+{len(names) - 5} more)' if len(names) > 5 else ''))
+            build_once(args)
+    except KeyboardInterrupt:
+        return 0  # Ctrl-C ends the watch session
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--timetables', default=ROOT / 'timetables', type=Path)
@@ -221,18 +287,15 @@ def main(argv=None):
     ap.add_argument('--og', action='store_true',
                     help="render each group's social card (og.png) with Playwright; needs npm ci and "
                          '`npx playwright install chromium` in the repository (the site build does)')
+    ap.add_argument('--watch', action='store_true',
+                    help='rebuild whenever a file under src/ or the timetables changes (Ctrl-C stops); '
+                         'edits to the build code itself need a restart')
+    ap.add_argument('--interval', type=_seconds, default=2.0, metavar='SECONDS',
+                    help='--watch: seconds between change checks (default: 2)')
     args = ap.parse_args(argv)
-    try:
-        skipped = overlay(args.overlay, args.timetables) if args.overlay else ()
-        picked = build(args.timetables, args.out, args.today or _today_in_warsaw(), args.base_path, args.nginx, args.state, args.noindex,
-                       args.site_url, args.runs, skipped, args.og)
-    except BuildError as err:
-        print(f'build failed: {err}', file=sys.stderr)
-        return 1
-    for group, term_id in sorted(picked.items()):
-        print(f'{group}: {term_id}')
-    print(f'built {len(picked)} group page(s) into {args.out}')
-    return 0
+    if args.watch:
+        return watch(args)
+    return 0 if build_once(args) is not None else 1
 
 
 if __name__ == '__main__':

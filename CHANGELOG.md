@@ -105,6 +105,10 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   `vendor/`), a zakładka Plan narzędzi dostaje „Kod QR”: kod w oknie, do zeskanowania telefonem albo do pobrania
   i wydruku. W budowie lokalnej (bez `--site-url`) przycisku nie ma — kod zawsze wskazuje na publiczny adres,
   nigdy na podgląd z komputera.
+- **Tryb obserwacji budowy** (`build.py`, `--watch`): przy poprawianiu stron albo kalendarzy strona przebudowuje
+  się sama przy każdej zmianie w `src/` lub `timetables/` (`--interval` ustawia co ile sekund sprawdzać zmianę,
+  domyślnie 2). Odrzucona budowa (zły kalendarz) jest zgłaszana, a obserwacja trwa dalej — poprawka pliku
+  wyzwala kolejną budowę. Zmiany w samym kodzie budowy (`build.py`, `buildcore/`) wymagają restartu.
 - **Dokumentacja feedów danych** ([docs/OPEN-DATA.md](docs/OPEN-DATA.md)): pliki JSON, na których działają narzędzia
   stron („Porównaj grupy”, „Odrabianie”, „Wolne sale”, „Mapa planów”), mają opisany kształt — `groups.json`,
   `rooms.json`, `profiles.json` i roczne `year/<rok>.json`, razem z regułami (dni od 2000-01-01, minuty od północy,
