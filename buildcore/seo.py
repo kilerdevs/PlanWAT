@@ -141,9 +141,10 @@ def write_app(out, groups, assets=()):
     (out / 'manifest.webmanifest').write_text(manifest('PlanWAT', 'PlanWAT', './', '', [
         ('Wszystkie plany', './'), ('Mapa kampusu', f'{MAP_DIR}/')]), encoding='utf-8')
     for group in groups:
-        # the app opens at the group; its scope is the whole site so the map and the front page stay inside it
+        # the app opens at the group; its scope is the whole site so the map and the front page stay inside it.
+        # "Następne zajęcia" carries #nastepne, which the group page spends on a jump to the next class.
         (out / group / 'manifest.webmanifest').write_text(manifest(f'PlanWAT · {group}', group, '../', '../', [
-            ('Mój plan', './'), ('Mapa kampusu', f'../{MAP_DIR}/')]), encoding='utf-8')
+            ('Mój plan', './'), ('Następne zajęcia', './#nastepne'), ('Mapa kampusu', f'../{MAP_DIR}/')]), encoding='utf-8')
     digest = hashlib.sha256()
     # .well-known/security.txt changes its expiry date daily; it must not reset everyone's offline copy
     for f in sorted(p for p in out.rglob('*') if p.is_file() and p.relative_to(out).parts[0] != '.well-known'):

@@ -442,10 +442,10 @@ class BuildRealSiteTest(unittest.TestCase):
 
         group_dir = root_dir / 'WCY26KY3S1'
         group = json.loads((group_dir / 'manifest.webmanifest').read_text(encoding='utf-8'))
-        self.assertEqual([s['name'] for s in group['shortcuts']], ['Mój plan', 'Mapa kampusu'])
-        self.assertEqual([s['url'] for s in group['shortcuts']], ['./', '../mapa/'])
+        self.assertEqual([s['name'] for s in group['shortcuts']], ['Mój plan', 'Następne zajęcia', 'Mapa kampusu'])
+        self.assertEqual([s['url'] for s in group['shortcuts']], ['./', './#nastepne', '../mapa/'])
         for shortcut in group['shortcuts']:
-            self.assertTrue((group_dir / shortcut['url']).resolve().is_dir(), shortcut['url'])
+            self.assertTrue((group_dir / shortcut['url'].split('#')[0]).resolve().is_dir(), shortcut['url'])
             for icon in shortcut['icons']:
                 self.assertTrue(icon['src'].startswith('../icons/'), icon['src'])
                 self.assertTrue((group_dir / icon['src']).resolve().is_file(), icon['src'])
