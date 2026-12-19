@@ -255,7 +255,8 @@ test('the address bar follows the week and a week link reopens it', async ({ pag
   await expect.poll(() => page.evaluate(() => location.hash)).toBe('#d=2026-10-19');
   await expect(weekLabel(page)).toHaveText('19.10–24.10');
   await page.locator('#prevBtn').click();
-  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#d=2026-10-12');
+  // back on the current week the address goes clean, so a later reload opens "now"
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
   await expect(weekLabel(page)).toHaveText(current);
   expect(await page.evaluate(() => history.length)).toBe(hist);
 

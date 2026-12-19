@@ -26,20 +26,26 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   postępu przedmiotów ani statystyk.
 - **Link do tygodnia w pasku adresu** (`src/group.html`): przełączanie tygodni wpisuje do adresu `#d=<data>` (bez
   zapełniania historii przeglądarki), więc możesz wysłać komuś dokładnie ten tydzień, który oglądasz, albo odświeżyć
-  stronę i wrócić do niego. „Kopiuj link do tygodnia” w panelu wyboru tygodnia kopiuje taki link. Otwarcie strony z
+  stronę i wrócić do niego. Powrót do bieżącego tygodnia czyści adres, więc odświeżenie po kilku dniach pokazuje
+  „teraz”, a nie stary tydzień. „Kopiuj link do tygodnia” w panelu wyboru tygodnia kopiuje taki link. Otwarcie strony z
   hashem daty pokazuje ten tydzień (data spoza semestru jest ignorowana), a hash `#nastepne` skacze do najbliższych
   zajęć — dziś najpierw te, które jeszcze przed nami, potem kolejne dni — i po użyciu adres jest czysty.
+- **Oglądany tydzień na pasku postępu semestru** (`src/group.html`): gdy przechodzisz do innego tygodnia niż bieżący,
+  pasek „Postęp semestru” pokazuje go jako spokojny odcinek, który przesuwa się w przód i w tył razem z tygodniem;
+  na bieżącym tygodniu znacznik znika.
 - **Skrót „Następne zajęcia” w aplikacji grupy** (`buildcore/seo.py`): zainstalowany na ekranie telefonu plan grupy
   dostaje w swoim menu skrót, który otwiera jej stronę i skacze do najbliższych zajęć (adres `#nastepne`). Aplikacja
   z listy grup zostaje bez tego skrótu: jej stroną startową jest lista, a nie plan.
 - **Kod QR grupy** (`buildcore/qr.py`, `vendor/qrcode/`, `src/group.html`): budowa z `--site-url` rysuje dla każdej
-  grupy kod QR jej publicznego adresu (`<grupa>/qr.svg`; enkoder python-qrcode, BSD-3-Clause, dostarczony w
-  `vendor/`), a zakładka Plan narzędzi dostaje „Kod QR”: kod w oknie, do zeskanowania telefonem albo do pobrania
-  i wydruku. W budowie lokalnej (bez `--site-url`) przycisku nie ma — kod zawsze wskazuje na publiczny adres,
-  nigdy na podgląd z komputera.
+  grupy kod QR jej publicznego adresu (`<grupa>/qr.svg`, na białym tle, z logo PlanWAT w środku — najwyższa korekcja
+  błędów, więc logo nie przeszkadza w skanowaniu; enkoder python-qrcode, BSD-3-Clause, dostarczony w `vendor/`).
+  Zakładka Plan narzędzi dostaje „Kod QR”: kod na białej karcie z kodem grupy i adresem, „Pobierz kod” (SVG, ostry
+  w każdym rozmiarze wydruku) i „Kopiuj link”. W budowie lokalnej (bez `--site-url`) przycisku nie ma — kod zawsze
+  wskazuje na publiczny adres, nigdy na podgląd z komputera.
 - **Karta społecznościowa grupy** (`buildcore/og.py`, `.github/workflows/pages.yml`): publikowana strona
   (budowa z `--site-url` i `--og`) dostaje dla każdej grupy własną kartę — ciemny obraz 1200×630 z kodem grupy,
-  wydziałem i semestrem, strzelany Playwrightem z szablonu składanego przy budowie. Link do planu grupy
+  wydziałem, semestrem z datami oraz liczbą przedmiotów, zajęć i godzin w semestrze, strzelany Playwrightem (jedna przeglądarka na wszystkie karty) z szablonu składanego
+  przy budowie. Nieudane strzelanie nigdy nie zatrzymuje wdrożenia — grupy bez karty zostają przy logo. Link do planu grupy
   wysłany w komunikatorze czy na profil społecznościowy pokazuje kod grupy zamiast ogólnego logo; strony bez
   karty (lista grup, mapa, /stan/) dalej mają logo. Budowy lokalne kart nie strzelają — nie mają publicznego
   adresu, do którego odnosiłaby się karta.
@@ -84,13 +90,18 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ### Naprawiono
 
+- **Przełączanie tygodni przy przewiniętym planie** (`src/group.html`): przełącznik widoku i „Narzędzia” nie znikają
+  już na moment pod przyklejonym paskiem tygodnia, a miejsce, w którym czytasz plan, zostaje przy zmianie tygodnia.
+  Krótszy tydzień przewija stronę tylko tyle, ile trzeba, żeby kończył się u dołu ekranu, a pusty pokazuje się od
+  początku, tuż pod paskiem — bez skoku strony i rozciągniętej animacji (plan ma co najmniej wysokość ekranu).
 - **Kalendarz z uszkodzoną regułą powtarzania nie zatrzymuje już całej budowy** (`build.py`, `src/ics.js`): oba
   czytniki kalendarzy mają teraz testy fuzzingowe z powtarzalnym ziarnem — obcięte i niedomknięte pliki, błędne
   kodowanie, linie bez dwukropka, bajty NUL, psute reguły `RRULE` i `DURATION`. Testy złapały prawdziwe awarie:
   nieczytelny `INTERVAL` w regule, `COUNT`, który wygląda jak liczba, a nią nie jest (jak `²`), i absurdalne
-  `DURATION`, potrafiące wyjść poza datę. Takie wartości liczą się teraz jako pojedyncze wystąpienie albo
-  pomijają tylko wadliwy przedmiot — zdrowe przedmioty tego samego kalendarza wczytują się dalej, a `build.py`
-  wciąż odrzuca do publikacji każdy kalendarz, który powinien.
+  `DURATION`, potrafiące wyjść poza datę. Teraz nieczytelny `INTERVAL` liczy się jako 1, nieczytelny `COUNT` jako
+  brak limitu (reguła trwa do `UNTIL` albo końca semestru), a absurdalne `DURATION` pomija tylko wadliwy przedmiot —
+  zdrowe przedmioty tego samego kalendarza wczytują się dalej, a `build.py` wciąż odrzuca do publikacji każdy
+  kalendarz, który powinien.
 - **Przyciski i formularze na stronie grupy** (`src/group.html`): przyciski tekstowe na telefonie mają znów 32 px
   wysokości zamiast 44 px (obszar dotyku nadal 44 px), więc nie są już dużymi owalami obok małych etykiet. „Gdzie
   odrobić?”, „Pokaż wszystkie terminy przedmiotu” i „Dodaj do planu” to jedna mała niebieska pigułka z ikoną.

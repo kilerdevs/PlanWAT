@@ -71,7 +71,9 @@ jobs:
         run: npm run typecheck
       - name: Ruff
         run: |
-          python -m pip install --disable-pip-version-check ruff==0.17.8
+          # pinned by hash like the actions are by SHA: the manylinux x86_64 wheel this runner installs
+          echo 'ruff==0.17.8 --hash=sha256:c7bd5ecaa7d7546b337e0219be60a935b1bb9ef390fa337c7879b691bc022824' > "$RUNNER_TEMP/ruff.txt"
+          python -m pip install --disable-pip-version-check --require-hashes -r "$RUNNER_TEMP/ruff.txt"
           ruff check .
 
   # build.py validates every calendar, picks each group's current term and

@@ -556,7 +556,8 @@ def _expand(start, rule, until_limit):
     if freq not in ('DAILY', 'WEEKLY'):
         return [start]
     # A broken converter could leave a rule the reader cannot expand: junk, a Unicode digit ('²'.isdigit()
-    # is True, int() disagrees) or an interval no datetime survives. Treat it as a single occurrence.
+    # is True, int() disagrees) or an interval no datetime survives. An unreadable INTERVAL counts as 1 and an
+    # unreadable COUNT as no count (the rule runs to UNTIL or the term's end); a huge INTERVAL is capped at 1000.
     try:
         interval = min(max(1, int(parts.get('INTERVAL', '1') or 1)), 1000)
     except ValueError:

@@ -63,7 +63,7 @@ export default [
     },
   },
   {
-    files: ['tests/**/*.js', 'playwright.config.js'],
+    files: ['tests/**/*.js', 'playwright.config.js', 'buildcore/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'commonjs',

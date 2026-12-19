@@ -198,6 +198,8 @@ jobs:
           cache: npm
           cache-dependency-path: prod/package-lock.json
       - name: Install the card shooter
+        # without a shooter the build still deploys: groups keep the logo card
+        continue-on-error: true
         working-directory: prod
         run: |
           npm ci

@@ -236,7 +236,8 @@ def _watch_stamps(args):
     The output directory is not among them — a rebuild changes it and would chase itself."""
     state = args.state or ROOT / 'refresh-state.json'
     stamps = {}
-    for root in (SRC, Path(args.timetables), state, state.with_name(RUNS_FILE)):
+    runs = getattr(args, 'runs', None) or state.with_name(RUNS_FILE)  # the file the build reads (--runs wins)
+    for root in (SRC, Path(args.timetables), state, runs):
         if root.is_dir():
             for path in sorted(root.rglob('*')):
                 if path.is_file():
@@ -294,6 +295,8 @@ def main(argv=None):
                     help='--watch: seconds between change checks (default: 2)')
     args = ap.parse_args(argv)
     if args.watch:
+        if args.og:
+            ap.error('--og is not for --watch: it would shoot every card on each change')
         return watch(args)
     return 0 if build_once(args) is not None else 1
 

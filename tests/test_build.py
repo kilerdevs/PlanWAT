@@ -3,9 +3,11 @@
 Run: python3 -m unittest discover -s tests -v
 """
 import base64
+import contextlib
 import datetime as dt
 import hashlib
 import html
+import io
 import json
 import re
 import shutil
@@ -935,6 +937,31 @@ class SearchEngineTest(unittest.TestCase):
         self.assertNotIn('{{', card)
         self.assertIn('* { margin: 0', card)  # the rule right after the faces survives
 
+    def test_the_card_counts_subjects_classes_and_hours(self):
+        d = dt.date(2026, 10, 5)
+        lessons = [(d, 480, 570, 'Matematyka', 'Wykład', ''), (d, 600, 690, 'Matematyka', 'Ćwiczenia', ''),
+                   (d, 720, 810, 'Fizyka', 'Wykład', '')]
+        self.assertEqual(build.card_stats(lessons), ((2, 'przedmioty'), (3, 'zajęcia'), (4, 'godziny')))
+        self.assertEqual(build.card_stats([]), ())
+        card = build.card_html({'group': 'ZZZ26X1'}, '<svg></svg>', '', build.card_stats(lessons))
+        self.assertIn('<div><b>3</b><span>zajęcia</span></div>', card)
+
+    def test_a_failing_shooter_never_stops_the_build(self):
+        from buildcore import og
+
+        def broken(cards, out):
+            raise build.BuildError('og: no browser')
+
+        real, og.shoot = og.shoot, broken
+        try:
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                out = self.make(site_url=self.SITE, og=True)
+        finally:
+            og.shoot = real
+        self.assertIn('keep the logo', err.getvalue())
+        html = (out / 'WCY26KY3S1' / 'index.html').read_text(encoding='utf-8')
+        self.assertIn(f'<meta property="og:image" content="{self.SITE}/icons/icon-512.png">', html)
+
     def test_a_group_with_a_shot_card_advertises_it_instead_of_the_logo(self):
         # the real shooter needs node and chromium (pages.yml runs it); the wiring is what this checks
         real = build.make_og_cards
@@ -1036,6 +1063,16 @@ class WatchTest(unittest.TestCase):
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
+
+    def test_the_snapshot_follows_runs_when_given(self):
+        runs = self.tmp / 'elsewhere-runs.json'
+        runs.write_text('[]', encoding='utf-8')
+        args = types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json', runs=runs)
+        self.assertIn(runs, build._watch_stamps(args))
+
+    def test_watch_refuses_og(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            build.main(['--watch', '--og', '--timetables', str(self.tt)])
 
     def test_the_snapshot_covers_the_sources_the_calendars_and_the_state(self):
         stamps = build._watch_stamps(types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json'))

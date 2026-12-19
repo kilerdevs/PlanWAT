@@ -257,7 +257,20 @@
     margin-bottom: var(--sp-2);
   }
   .semprog-top .num { font-size: var(--fs-17); }
-  .semprog .track { height: 8px; }
+  .semprog .track { position: relative; height: 8px; }
+  /* the week on screen, when it is not this one: a quiet segment of the bar that slides as the weeks change */
+  .semprog .wk {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--wl, 0) * 1%);
+    width: max(6px, calc(var(--ww, 0) * 1%));
+    border-radius: var(--r-pill);
+    background: var(--t1);
+    opacity: 0;
+    transition: left 360ms var(--ease-out), opacity var(--dur-fast);
+  }
+  .semprog .wk.on { opacity: 0.9; }
   .semdates { margin: 6px 0 0; font-size: var(--fs-13); color: var(--t3); }
   .semdates dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .semdates dd { margin: 0; font-variant-numeric: tabular-nums; }
@@ -433,6 +446,8 @@
   :root[data-vt] .bar { view-transition-name: bar; }
   :root[data-vt] .bar.stuck::before { background: var(--glass-solid); }
   :root[data-vt] .todaypill { view-transition-name: todaypill; }
+  /* the view switch and Narzędzia ride on their own layer above the stuck week bar, or its solid fill hides them mid-switch */
+  :root[data-vt] .viewbar { view-transition-name: viewbar; }
   .bar::before {
     content: '';
     position: absolute;
@@ -511,6 +526,8 @@
     padding-bottom: var(--sp-6);
     touch-action: pan-y;
     view-transition-name: week;
+    /* at least a screen tall, so the bar can stay stuck over a short (empty) week: switching to one never jumps the page */
+    min-height: 100dvh;
   }
   .week.is-leaving { opacity: 0; transform: translateX(calc(var(--vt-x, 0px) * -1)); transition: opacity var(--dur-fast) var(--ease-in), transform var(--dur-fast) var(--ease-in); }
   .week.is-entering { animation: week-in 420ms var(--ease-out); }
@@ -1051,17 +1068,22 @@
   }
   .tools .dl:hover, .tools .dl:active { transform: none; background: var(--s3); }
   .toolpanel > * + * { border-top: 1px solid var(--line); }
-  /* the QR dialog's code: black modules need a light card to scan against, on any theme */
-  img.qr {
-    display: block;
-    width: 100%;
-    max-width: 280px;
-    height: auto;
-    margin: 0 auto;
-    padding: 12px;
-    border-radius: 14px;
+  /* the QR dialog: the code on a white card (it scans against white on any theme), the group and its address under it */
+  .qr-card {
+    display: grid;
+    justify-items: center;
+    max-width: 296px;
+    margin: var(--sp-4) auto 0;
+    padding: var(--sp-2) var(--sp-2) var(--sp-4);
+    border-radius: 22px;
     background: #fff;
+    box-shadow: 0 0 0 1px var(--line);  /* the edge of a white card on the light theme's white sheet */
+    color: #1d1d1f;
+    text-align: center;
   }
+  .qr-card img { display: block; width: 100%; height: auto; }
+  .qr-card b { margin-top: calc(-1 * var(--sp-2)); font-size: var(--fs-20); font-weight: 700; letter-spacing: 0.01em; }
+  .qr-card span { margin-top: 2px; padding: 0 var(--sp-3); font-size: var(--fs-13); color: #6e6e73; }
   #installRow:not([hidden]) { display: grid; gap: var(--sp-1); padding-bottom: var(--sp-3); }
   #installHint:not(:empty) { padding: 0 var(--sp-4); font-size: var(--fs-13); }
   .scrim {
@@ -1980,6 +2002,7 @@
     .tm-ptile-on, .tm-chips, .tm-chip-pick, .tm-res, .tm-chipbtn, .tm-bubble, .tm-printer, .tm-paper { animation: none; }
     .tm-chips, .tm-res, .tm-bubble { opacity: 1; }
     .tm-paper { transform: none; }
+    .semprog .wk { transition: opacity var(--dur-fast); }
     .tm-ptile-on { box-shadow: var(--edge), 0 0 0 2px var(--accent); }
     .tm-tool, .tm-list, .tm-found { opacity: 1; }
     .tm-list span:nth-child(2) { background: rgba(var(--hl), 0.1); color: var(--t1); font-weight: 600; }
@@ -2040,6 +2063,7 @@
       /* stretch, not start: every block in a start-time row takes the row height, so blocks
          of the same slot line up across days instead of sizing to their own text */
       align-items: stretch;
+      align-content: start;  /* the screen-tall minimum is room below, never taller rows */
       padding-top: var(--sp-3);
     }
     .week .day, .week .group { display: contents; }
@@ -2155,7 +2179,11 @@
   :root { view-transition-name: none; }
   ::view-transition-old(bar), ::view-transition-old(todaypill) { display: none; }
   ::view-transition-new(bar), ::view-transition-new(todaypill) { animation: none; }
-  ::view-transition-group(week) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
+  ::view-transition-old(viewbar) { display: none; }
+  ::view-transition-new(viewbar) { animation: none; }
+  ::view-transition-group(viewbar) { z-index: 1; }
+  /* the week never morphs its box: a tall week into an empty one stretched and slid; the slide-and-fade is the motion */
+  ::view-transition-group(week) { animation: none; }
   ::view-transition-old(week) { animation: vt-out 180ms var(--ease-in) both; }
   ::view-transition-new(week) { animation: vt-in 420ms var(--ease-out) both; }
   ::view-transition-old(weeklabel) { animation: vt-label-out 160ms var(--ease-in) both; }
@@ -2209,6 +2237,7 @@
   /* ---------- print / "Zapisz jako PDF": the shown week as a plain A4 sheet ---------- */
   @page { size: A4; margin: 0; } /* no margin box, so the browser prints no URL/date header; the body pads instead */
   @media print {
+    .week { min-height: 0; }
     :root:root:root {
       --hl: 0, 0, 0; --bg: #fff; --s1: #fff; --s2: #fff; --s2-hover: #fff; --s3: #f2f2f2; --s4: #e5e5e5;
       --t1: #111; --t2: #444; --t3: #555; --past-1: #111; --past-2: #444; --line: #ddd; --accent-text: #0a5ec0;
@@ -2324,7 +2353,7 @@
         @@TERM_SWITCH@@
         <div class="semprog enter d2" id="semProg">
           <div class="semprog-top"><span>Postęp semestru</span><span class="num" id="semPct">0%</span></div>
-          <div class="track" role="progressbar" aria-label="Postęp semestru" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="semTrack"><div class="fill" id="semFill"></div></div>
+          <div class="track" role="progressbar" aria-label="Postęp semestru" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="semTrack"><div class="fill" id="semFill"></div><span class="wk" id="semWeek" aria-hidden="true"></span></div>
           <dl class="semdates"><div id="factSemester"><dt>Semestr</dt><dd>@@SEMESTER@@</dd></div></dl>
         </div>
         <dl class="facts enter d3">
@@ -2952,6 +2981,7 @@
     var first = !state.booted;
 
     $('weekLabel').textContent = week.label;
+    markSemWeek();
 
     var meta = $('weekMeta');
     meta.replaceChildren();
@@ -3248,10 +3278,23 @@
     });
   }
 
-  function renderSemester() {
+  /* the term on the progress bar: from the first Monday to the last week's Sunday, in ms */
+  function semBounds() {
     var weeks = state.data.weeks;
-    var start = isoToLocalDate(weeks[0].monday).getTime();
-    var end = addDays(isoToLocalDate(weeks[weeks.length - 1].monday), 6).getTime();
+    return [isoToLocalDate(weeks[0].monday).getTime(), addDays(isoToLocalDate(weeks[weeks.length - 1].monday), 6).getTime()];
+  }
+  /* marks the week on screen on the semester bar, forwards or back; the current week needs no mark (the fill ends there) */
+  function markSemWeek() {
+    var wk = $('semWeek');
+    if (!wk) return;
+    var b = semBounds(), span = b[1] - b[0];
+    var from = isoToLocalDate(state.data.weeks[state.weekIndex].monday).getTime();
+    wk.style.setProperty('--wl', String(Math.max(0, (from - b[0]) / span * 100)));
+    wk.style.setProperty('--ww', String(Math.min(100, 7 * 864e5 / span * 100)));
+    wk.classList.toggle('on', state.weekIndex !== state.currentIndex);
+  }
+  function renderSemester() {
+    var bounds = semBounds(), start = bounds[0], end = bounds[1];
     var pct = Math.round(Math.max(0, Math.min(1, (Date.now() - start) / (end - start))) * 100);
     var label = $('semPct');
     $('semTrack').setAttribute('aria-valuenow', String(pct));
@@ -3323,6 +3366,8 @@
      noise), so the link can be copied or reloaded. Programmatic jumps (a link being consumed, a reset) mute it. */
   var suppressHash = false;
   function writeWeekHash(i) {
+    /* back on the current week, the address goes clean: a reload days later must open "now", not a stale week */
+    if (i === state.currentIndex) { if (location.hash) history.replaceState(null, '', location.pathname + location.search); return; }
     var m = /^#d=(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
     if (m && weekIndexOf(m[1]) === i) return;  /* the hash already points into this week */
     history.replaceState(null, '', '#d=' + state.data.weeks[i].monday);
@@ -3333,7 +3378,21 @@
     state.dir = dir != null ? dir : (i > state.weekIndex ? 1 : -1);
     var body = $('weekBody');
     var sync = !suppressHash;
-    var apply = function () { state.weekIndex = i; render(); if (sync) writeWeekHash(i); };
+    var apply = function () {
+      state.weekIndex = i;
+      render();
+      /* the reading position stays; only a shorter week that would end mid-screen pulls the page up, just far enough
+         to end at the screen's foot (never above the week's start, under the stuck bar) */
+      var top = docTop(body) - $('nav').offsetHeight;
+      if (window.scrollY > top) {
+        /* the week's real end: its lowest box (the desktop days are display: contents, so no child stands for it) */
+        var end = -Infinity, all = body.querySelectorAll('*');
+        for (var k = 0; k < all.length; k++) { var r = all[k].getBoundingClientRect(); if (r.height) end = Math.max(end, r.bottom); }
+        var gap = end === -Infinity ? 0 : window.innerHeight - end - 24;
+        if (gap > 0) window.scrollTo({ top: Math.max(top, window.scrollY - gap), behavior: 'auto' });
+      }
+      if (sync) writeWeekHash(i);
+    };
     if (state.pending) {
       clearTimeout(state.pending);
       state.pending = null;
@@ -4350,17 +4409,33 @@
 
   /* ---------- QR code: the page's public address, drawn at build time (published builds only) ---------- */
   function openQr() {
+    var canon = document.querySelector('link[rel="canonical"]');
+    var url = canon ? canon.href : location.href.split('#')[0];  /* the code holds the public address, not this copy's */
     openTool('Kod QR', function (body) {
-      var img = el('img', 'qr');
+      para(body, 'Zeskanuj telefonem, żeby otworzyć plan tej grupy. Kod możesz też pobrać i wydrukować — na tablicę roku albo drzwi pokoju.', 'muted');
+      var card = body.appendChild(el('figure', 'qr-card'));
+      var img = card.appendChild(el('img'));
       img.src = 'qr.svg';
       img.alt = 'Kod QR z linkiem do planu grupy ' + groupCode();
-      img.width = 290;
-      img.height = 290;
-      body.appendChild(img);
-      para(body, 'Zeskanuj kod telefonem, żeby otworzyć plan tej grupy — albo pobierz kod i wydrukuj go.', 'muted');
-      var dl = body.appendChild(el('a', 'dl', 'Pobierz kod (SVG)'));
+      img.width = 280;
+      img.height = 280;
+      card.appendChild(el('b', null, groupCode()));
+      var addr = card.appendChild(el('span'));
+      /* the address breaks only after a slash, never inside the group's code */
+      url.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/').forEach(function (part, k) {
+        if (k) addr.append('/', el('wbr'));
+        addr.append(part);
+      });
+      var actions = body.appendChild(el('div', 'share-grid'));
+      var dl = actions.appendChild(el('a', 'action'));
       dl.href = 'qr.svg';
       dl.download = 'plan-' + groupCode() + '-qr.svg';
+      dl.append(icon('download'), 'Pobierz kod');
+      dl.title = 'Plik SVG: ostry w każdym rozmiarze wydruku';
+      var copy = actions.appendChild(el('button', 'action'));
+      copy.type = 'button';
+      copy.append(icon('copy'), 'Kopiuj link');
+      copy.addEventListener('click', function () { copyText(url, 'Skopiowano link do planu'); });
     });
   }
 
