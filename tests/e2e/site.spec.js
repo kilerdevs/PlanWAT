@@ -1068,6 +1068,92 @@ test('a plan that changed since the last visit says what changed', async ({ page
   await expect(page.locator('#changeNotice')).toBeHidden();
 });
 
+test('tool links open the sheet their address describes, keep it current and can be copied', async ({ page }) => {
+  let base = '';
+  const mockClipboard = async () => page.evaluate(() => {
+    window.__copied = null;
+    navigator.clipboard.writeText = function (/** @type {string} */ t) { window.__copied = t; return Promise.resolve(); };
+  });
+  const closeSheet = async () => {
+    await page.locator('#toolClose').click();
+    await expect(tool(page)).toBeHidden();
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
+  };
+  const copyLink = async (id, hash) => {
+    await page.locator(id).click();
+    await expect(page.locator('#toast')).toContainText('Skopiowano link do narzędzia');
+    expect(await page.evaluate(() => window.__copied)).toBe(base + hash);
+  };
+
+  const problems = await openGroup(page, { path: GROUP + '#sesja=kind=exam&past=1&remind=30' });
+  base = await page.evaluate(() => location.origin + '/WCY26KY3S1/');
+  await expect(tool(page)).toBeVisible();
+  await expect(page.locator('#toolTitle')).toHaveText('Sesja egzaminacyjna');
+  await expect(page.locator('#sessionKind .choice[data-value="exam"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#sessionPast')).toBeChecked();
+  await expect(page.locator('#sessionRemind .choice[data-value="30"]')).toHaveAttribute('aria-pressed', 'true');
+  await mockClipboard();
+  await copyLink('#sessionCopyLink', '#sesja=kind=exam&past=1&remind=30');
+  await page.locator('#sessionKind .choice[data-value="credit"]').click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#sesja=kind=credit&past=1&remind=30');
+  await closeSheet();
+
+  await page.goto(GROUP + '#wolne=date=2026-10-16&time=10:30&dur=90&later=1&q=3');
+  await expect(tool(page)).toBeVisible();
+  await expect(page.locator('#toolTitle')).toHaveText('Wolne sale');
+  await expect(page.locator('#frDate')).toHaveValue('2026-10-16');
+  await expect(page.locator('#frTime')).toHaveValue('10:30');
+  await expect(page.locator('#frLater')).toBeChecked();
+  await expect(page.locator('#frQuery')).toHaveValue('3');
+  await expect(page.locator('#frDur .choice[data-value="90"]')).toHaveAttribute('aria-pressed', 'true');
+  await mockClipboard();
+  await copyLink('#roomsCopyLink', '#wolne=date=2026-10-16&time=10:30&dur=90&q=3&later=1');
+  await page.locator('#frQuery').fill('308');
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#wolne=date=2026-10-16&time=10:30&dur=90&q=308&later=1');
+  await closeSheet();
+
+  await page.goto(GROUP + '#porownaj=groups=WCY26KY1S1&week=2026-10-19');
+  await expect(tool(page)).toBeVisible();
+  await expect(page.locator('#toolTitle')).toHaveText('Porównaj grupy');
+  await expect(page.locator('.gchips .chip')).toHaveCount(2);
+  await expect(page.locator('.gchips .chip')).toHaveText(['WCY26KY3S1 (ta grupa)', 'WCY26KY1S1']);
+  await expect(page.locator('#cmpWeek')).toHaveText('19.10–24.10');
+  await mockClipboard();
+  await copyLink('#compareCopyLink', '#porownaj=groups=WCY26KY1S1&week=2026-10-19');
+  await tool(page).getByRole('button', { name: 'Następny tydzień' }).click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#porownaj=groups=WCY26KY1S1&week=2026-10-26');
+  await closeSheet();
+
+  await page.goto(GROUP + '#odrab=subject=Matematyka%20II&type=%C4%86wiczenia&free=0');
+  await expect(tool(page)).toBeVisible();
+  await expect(page.locator('#toolTitle')).toHaveText('Gdzie odrobić: Matematyka II');
+  await expect(page.locator('#cuType .choice[data-value="Ćwiczenia"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#cuFree')).not.toBeChecked();
+  await mockClipboard();
+  await copyLink('#catchupCopyLink', '#odrab=subject=Matematyka%20II&type=%C4%86wiczenia&free=0');
+  await page.locator('#cuType .choice[data-value=""]').click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#odrab=subject=Matematyka%20II&free=0');
+  await closeSheet();
+
+  await page.goto(GROUP + '#mapa=tab=like&mode=lighter');
+  await expect(tool(page)).toBeVisible();
+  await expect(page.locator('#toolTitle')).toHaveText('Mapa planów');
+  await expect(page.locator('#pmt-like')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#pmMode .choice[data-value="lighter"]')).toHaveAttribute('aria-pressed', 'true');
+  await mockClipboard();
+  await copyLink('#mapCopyLink', '#mapa=tab=like&mode=lighter');
+  await page.locator('#pmt-map').click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#mapa=tab=map&mode=lighter');
+  await closeSheet();
+
+  // an unknown or malformed address is ignored, and the week/class links still work around the new tools
+  await page.goto(GROUP + '#nieznane=1');
+  await expect(page.locator('.lesson').first()).toBeVisible();
+  await expect(page.locator('#toolSheet')).toBeHidden();
+  expect(problems).toEqual([]);
+  await noCsp(page);
+});
+
 test('the plan history tool stays hidden without a feed and renders documented changes when opened', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const problems = await openGroup(page);

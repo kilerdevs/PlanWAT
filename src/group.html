@@ -3899,6 +3899,22 @@
   }
 
   /* ---------- the tool sheet ---------- */
+  /* the public address of this page: canonical on the published site, this copy's URL elsewhere */
+  function pageBaseUrl() {
+    var canon = document.querySelector('link[rel="canonical"]');
+    return canon ? canon.href.split('#')[0] : location.href.split('#')[0];
+  }
+  function copyToolLink(body, id, link) {
+    var row = body.appendChild(el('div', 'session-actions'));
+    var b = row.appendChild(el('button', 'link tint'));
+    b.type = 'button';
+    b.id = id;
+    b.append(icon('copy'), 'Kopiuj link');
+    b.addEventListener('click', function () {
+      copyText(pageBaseUrl() + link(), 'Skopiowano link do narzędzia');
+    });
+    return b;
+  }
   var tool = null, toolOpener = null;
   function openTool(title, build) {
     $('toolTitle').textContent = title;
@@ -3915,6 +3931,8 @@
   function initTool() {
     tool = $('toolSheet');
     initDialog(tool, $('toolHead'), $('toolClose'), function () {
+      var hash = parseHash(location.hash);
+      if (hash && hash.kind === 'tool') writeWeekHash(state.weekIndex);  /* the sheet is closed: its link goes away */
       if (toolOpener && document.body.contains(toolOpener)) toolOpener.focus({ preventScroll: true });
       toolOpener = null;
     });
@@ -4494,17 +4512,28 @@
   }
 
   /* ---------- exam session: individual exams and credits, not the whole "Sesja ..." blocks ---------- */
-  function openSession() {
-    var kind = 'all', past = false, remind = 15;
+  function openSession(link) {
+    if (!link || link.kind !== 'tool' || link.tool !== 'sesja') link = null;
+    var p = (link && link.params) || {};
+    var kind = ['all', 'exam', 'credit'].indexOf(p.kind) >= 0 ? p.kind : 'all';
+    var past = p.past === '1';
+    var remind = [0, 15, 30, 60, 1440].indexOf(Number(p.remind)) >= 0 ? Number(p.remind) : 15;
     var today = todayIso();
     var semesterStart = (state.official.meta && state.official.meta.semesterStart) || state.official.weeks[0].monday;
     var all = PI.session(state.official, today, { from: semesterStart });
+    function sessionParams() {
+      var out = { kind: kind };
+      if (past) out.past = '1';
+      out.remind = String(remind);
+      return out;
+    }
     function refocus(id) {
       var row = $(id);
       var on = row && row.querySelector('[aria-pressed="true"]');
       if (on) on.focus({ preventScroll: true });
     }
     function draw() {
+      replaceToolHash('sesja', sessionParams());
       openTool('Sesja egzaminacyjna', function (body) {
         if (state.sessionRanges.length) {
           var ranges = state.sessionRanges.map(function (r) {
@@ -4513,6 +4542,7 @@
           para(body, 'Sesja w planie: ' + ranges.join(' · ') + '.', 'muted');
         }
         para(body, 'Terminy egzaminów i zaliczeń pochodzą z planu. Terminy dodatkowe, poprawkowe i ustne mogą być podane tylko w e-dziekanacie — sprawdź je przed sesją.');
+        copyToolLink(body, 'sessionCopyLink', function () { return toolHash('sesja', sessionParams()); });
         body.appendChild(choices('Rodzaj', 'sessionKind',
           [['all', 'Wszystkie'], ['exam', 'Egzaminy'], ['credit', 'Zaliczenia']], kind,
           function (v) { kind = v; draw(); refocus('sessionKind'); }));
@@ -4564,6 +4594,7 @@
           [[0, 'Brak przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
           function (v) {
             remind = Number(v);
+            replaceToolHash('sesja', sessionParams());
           }), ['Brak', '15 min', '30 min', '1 h', '1 dzień']));
         var future = all.filter(function (x) {
           return x.date >= today && (kind === 'all' || x.kind === kind);
@@ -5458,24 +5489,52 @@
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
       .then(function (buf) { return PI.byDate(window.PlanICS.toPlan(window.PlanICS.parse(window.PlanICS.decode(buf)))); });
   }
-  function openCompare() {
+  function openCompare(link) {
+    if (!link || link.kind !== 'tool' || link.tool !== 'porownaj') link = null;
     var me = groupCode();
+    var p = (link && link.params) || {};
     if (!cmp) {
       cmp = { groups: store.get('compare:' + me, []).slice(0, MAX_COMPARE), plans: {}, week: state.weekIndex, all: null };
-      cmp.plans[me] = state.officialByDate;
     }
-    cmp.week = state.weekIndex;
+    cmp.plans[me] = state.officialByDate;
+    if (link) {
+      var seen = {}, want = [];
+      String(p.groups || '').split(',').forEach(function (g) {
+        g = g.trim().toUpperCase();
+        if (!/^[A-Z0-9][A-Z0-9._-]{1,19}$/.test(g) || g === me || seen[g] || want.length >= MAX_COMPARE) return;
+        seen[g] = 1;
+        want.push(g);
+      });
+      cmp.groups = want;
+      var week = state.weekIndex, monday = String(p.week || '');
+      for (var i = 0; i < state.data.weeks.length; i++) {
+        if (state.data.weeks[i].monday === monday) { week = i; break; }
+      }
+      cmp.week = week;
+    } else {
+      cmp.week = state.weekIndex;
+    }
+    replaceToolHash('porownaj', compareParams());
     var render = function () { openTool('Porównaj grupy', drawCompare); };
     openTool('Porównaj grupy', function (body) { skeleton(body, 'rows', 'Wczytywanie planów…'); });
-    getJSON('data/groups.json').then(function (list) { cmp.all = list.map(function (g) { return g[0]; }); }, noop).then(function () {
+    getJSON('data/groups.json').then(function (list) {
+      cmp.all = list.map(function (g) { return g[0]; });
+      if (link) cmp.groups = cmp.groups.filter(function (g) { return cmp.all.indexOf(g) >= 0; });
+      replaceToolHash('porownaj', compareParams());
+    }, noop).then(function () {
       return Promise.all(cmp.groups.map(function (g) {
         return cmp.plans[g] ? null : loadPlan(g).then(function (p) { cmp.plans[g] = p; }, function () { cmp.plans[g] = {}; });
       }));
     }).then(render);
   }
+  function compareParams() {
+    return { groups: cmp.groups.join(','), week: state.data.weeks[cmp.week].monday };
+  }
   function drawCompare(body) {
     var me = groupCode();
+    replaceToolHash('porownaj', compareParams());
     para(body, 'Plany kilku grup obok siebie i godziny, w których wszystkie są wolne (8:00–20:00, od 30 minut). Wybór zapamiętuje ta przeglądarka.');
+    copyToolLink(body, 'compareCopyLink', function () { return toolHash('porownaj', compareParams()); });
     var add = body.appendChild(el('div', 'row-add'));
     var input = el('input');
     input.id = 'cmpInput';
@@ -5593,14 +5652,52 @@
     openCatchUp(ev.subject_full, Object.keys(types), o ? { type: ev.type_full || '', n: o.n, of: o.of, date: ev.date } : null);
   }
 
-  function openCatchUp(subject, types, meeting) {
+  /* the subject's catch-up-able types, for a deep link that carries no list of its own */
+  function catchUpTypes(subject) {
+    var seen = {}, out = [];
+    PI.lessons(state.official).forEach(function (l) {
+      if (l.subject_full === subject && PI.canCatchUp(l.type_full) && !seen[l.type_full]) { seen[l.type_full] = 1; out.push(l.type_full); }
+    });
+    return out;
+  }
+  function openCatchUpFromHash(hash) {
+    var p = hash.params || {}, subject = p.subject;
+    if (!subject) return;
+    var types = catchUpTypes(subject), meeting = null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p.date || '') && /^\d+$/.test(p.n || '') && /^\d+$/.test(p.of || '')) {
+      meeting = { type: p.type || '', n: Number(p.n), of: Number(p.of), date: p.date };
+    }
+    var wantType = meeting ? meeting.type : (types.indexOf(p.type || '') >= 0 ? p.type : '');
+    openCatchUp(subject, types, meeting, { type: wantType, free: p.free !== '0' });
+  }
+
+  function openCatchUp(subject, types, meeting, initial) {
     var me = groupCode(), year = PI.yearOf(me);
     var opts = { type: meeting ? meeting.type : '', free: true, limit: 40 };
+    if (initial) {
+      if (!meeting && (initial.type === '' || (types || []).indexOf(initial.type) >= 0)) opts.type = initial.type;
+      if (initial.free === false) opts.free = false;
+    }
+    function catchUpParams() {
+      var out = { subject: subject };
+      if (meeting) {
+        if (meeting.type) out.type = meeting.type;
+        out.n = String(meeting.n);
+        out.of = String(meeting.of);
+        out.date = meeting.date;
+      } else if (opts.type) {
+        out.type = opts.type;
+      }
+      if (!opts.free) out.free = '0';
+      return out;
+    }
     var draw = function (data) {
+      replaceToolHash('odrab', catchUpParams());
       openTool('Gdzie odrobić: ' + subject, function (body) {
         if (meeting) {
           para(body, 'Spotkanie: ' + (meeting.type || 'zajęcia') + ' nr ' + meeting.n + ' z ' + meeting.of + ' (' + shortDate(meeting.date) + '). ' +
             'Poniżej to samo spotkanie, o tym samym numerze, w innych grupach Twojego kierunku i rocznika, od dziś do końca semestru. Udział w zajęciach innej grupy uzgodnij z prowadzącym.');
+          copyToolLink(body, 'catchupCopyLink', function () { return toolHash('odrab', catchUpParams()); });
           var all = body.appendChild(el('button', 'link tint'));
           all.type = 'button';
           all.append(icon('search'), 'Pokaż wszystkie terminy przedmiotu');
@@ -5608,6 +5705,7 @@
           all.addEventListener('click', function () { meeting = null; opts.type = ''; opts.limit = 40; draw(data); $('cuType').querySelector('[aria-pressed="true"]').focus(); });
         } else {
           para(body, 'Te same zajęcia, o tym samym numerze w semestrze, w innych grupach Twojego kierunku i rocznika, od dziś do końca semestru. Numer (nr) musi się zgadzać: drugie ćwiczenia odrabiasz na drugich ćwiczeniach. Udział w zajęciach innej grupy uzgodnij z prowadzącym.');
+          copyToolLink(body, 'catchupCopyLink', function () { return toolHash('odrab', catchUpParams()); });
           var kinds = [['', 'Wszystkie']].concat(types.filter(function (t) { return t !== 'Inne'; }).map(function (t) { return [t, t]; }));
           body.appendChild(choices('Rodzaj zajęć', 'cuType', kinds, opts.type, function (v) {
             opts.type = v; opts.limit = 40; draw(data);
@@ -5741,13 +5839,13 @@
     $('qrBtn').addEventListener('click', openQr);
     $('shareBtn').addEventListener('click', openShare);
     $('statsBtn').addEventListener('click', openStats);
-    $('sessionBtn').addEventListener('click', openSession);
+    $('sessionBtn').addEventListener('click', function () { openSession(); });
     $('historyBtn').addEventListener('click', openHistory);
     $('subjectsBtn').addEventListener('click', openSubjects);
     $('extrasBtn').addEventListener('click', openExtras);
     $('hiddenEdit').addEventListener('click', openSubjects);
     initHidden();
-    $('compareBtn').addEventListener('click', openCompare);
+    $('compareBtn').addEventListener('click', function () { openCompare(); });
     $('printBtn').addEventListener('click', function () { window.print(); });
     var seg = $('viewSeg').querySelectorAll('button');
     for (var i = 0; i < seg.length; i++) {
@@ -5871,35 +5969,94 @@
     openLinkedClass();
     window.addEventListener('hashchange', openLinkedClass);
   }
-  /* a link to one class (from another group's "Gdzie odrobić?"): its week, the class flashed; a reload goes to now.
-     #d=<date> alone opens that week and keeps the hash (a shareable week); #nastepne — the home-screen shortcut —
-     jumps to the next class and leaves a clean address bar. */
+  /* ---------- links in the address bar ----------
+     One small grammar, parsed here and nowhere else:
+       #d=<monday>                   a week, kept so the link can be copied or reloaded
+       #d=<date>&s=<hh:mm>           one class in another group: its week, the class flashed, then spent
+       #nastepne                     the home-screen shortcut: the next class, then a clean address bar
+       #wolne=<query>                the five analysis sheets below, with the state they were showing
+       #porownaj=<query>
+       #odrab=<query>
+       #sesja=<query>
+       #mapa=<query>
+     A tool query is key=value parts joined by &, each value percent-encoded (`:` and `,` stay readable).
+     Tool sheets rewrite the address with replaceState as their state changes and drop the link when closed. */
+  var HASH_TOOLS = { wolne: 1, porownaj: 1, odrab: 1, sesja: 1, mapa: 1 };
+  function decodeParam(text) {
+    try { return decodeURIComponent(text); } catch (e) { return null; }
+  }
+  function parseHash(hash) {
+    hash = hash || '';
+    if (hash === '#nastepne') return { kind: 'next' };
+    var link = /^#d=(\d{4}-\d{2}-\d{2})&s=((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(hash);
+    if (link) return { kind: 'class', date: link[1], start: link[2] };
+    var week = /^#d=(\d{4}-\d{2}-\d{2})$/.exec(hash);
+    if (week) return { kind: 'week', date: week[1] };
+    var tool = /^#([a-z]+)=(.*)$/.exec(hash);
+    if (!tool || !HASH_TOOLS[tool[1]]) return null;
+    var params = {};
+    if (tool[2]) {
+      tool[2].split('&').forEach(function (part) {
+        if (!part) return;
+        var eq = part.indexOf('=');
+        var key = decodeParam(eq < 0 ? part : part.slice(0, eq));
+        var value = eq < 0 ? '' : decodeParam(part.slice(eq + 1));
+        if (key && value !== null) params[key] = value;
+      });
+    }
+    return { kind: 'tool', tool: tool[1], params: params };
+  }
+  function hashValue(value) {
+    return encodeURIComponent(String(value)).replace(/%3A/gi, ':').replace(/%2C/gi, ',');
+  }
+  function toolHash(tool, params) {
+    var parts = [];
+    Object.keys(params).forEach(function (key) {
+      var value = params[key];
+      if (value === undefined || value === null || value === '') return;
+      parts.push(key + '=' + hashValue(value));
+    });
+    return '#' + tool + '=' + parts.join('&');
+  }
+  function replaceToolHash(tool, params) {
+    var hash = toolHash(tool, params);
+    if (location.hash === hash) return;
+    history.replaceState(null, '', location.pathname + location.search + hash);
+  }
+  /* the one door the address bar uses, both on load and on hashchange */
   function openLinkedClass() {
-    var link = /^#d=(\d{4}-\d{2}-\d{2})&s=((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(location.hash);
-    if (link) {
-      if (weekIndexOf(link[1]) < 0) return;
+    var hash = parseHash(location.hash);
+    if (!hash) return;
+    if (hash.kind === 'class') {
+      if (weekIndexOf(hash.date) < 0) return;
       history.replaceState(null, '', location.pathname + location.search);
       toWeekView();
       suppressHash = true;  /* the class link is spent: a reload still goes to now */
-      goToLesson({ date: link[1], start: link[2] });
+      goToLesson({ date: hash.date, start: hash.start });
       suppressHash = false;
       return;
     }
-    var week = /^#d=(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
-    if (week) {
-      if (weekIndexOf(week[1]) < 0) return;  /* a date outside this term: the address bar stays as it is */
+    if (hash.kind === 'week') {
+      if (weekIndexOf(hash.date) < 0) return;  /* a date outside this term: the address bar stays as it is */
       toWeekView();
-      setWeek(weekIndexOf(week[1]));
+      setWeek(weekIndexOf(hash.date));
       return;
     }
-    if (location.hash !== '#nastepne') return;
-    history.replaceState(null, '', location.pathname + location.search);
-    var next = nextTarget();
-    if (!next) { toast('Brak nadchodzących zajęć w tym semestrze'); return; }
-    toWeekView();
-    suppressHash = true;  /* an action, not a state: the address bar stays clean */
-    goToLesson(next);
-    suppressHash = false;
+    if (hash.kind === 'next') {
+      history.replaceState(null, '', location.pathname + location.search);
+      var next = nextTarget();
+      if (!next) { toast('Brak nadchodzących zajęć w tym semestrze'); return; }
+      toWeekView();
+      suppressHash = true;  /* an action, not a state: the address bar stays clean */
+      goToLesson(next);
+      suppressHash = false;
+      return;
+    }
+    if (hash.tool === 'wolne') openRooms(hash);
+    else if (hash.tool === 'porownaj') openCompare(hash);
+    else if (hash.tool === 'odrab') openCatchUpFromHash(hash);
+    else if (hash.tool === 'sesja') openSession(hash);
+    else if (hash.tool === 'mapa') openProfile(hash);
   }
   function toWeekView() {
     if (state.view !== 'week') { var pref = state.view; setView('week', true); store.set('view', pref); }  /* a visit, not a new habit */
@@ -5942,10 +6099,29 @@
   }
 
   /* ---------- free rooms ---------- */
-  function openRooms() {
+  function openRooms(link) {
+    if (!link || link.kind !== 'tool' || link.tool !== 'wolne') link = null;
+    var DURS = [[30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1,5 h'], [120, '2 h'], [180, '3 h']];
+    var p = (link && link.params) || {};
     var nowTime = function () { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes() - d.getMinutes() % 5); };
     var opts = { date: todayIso(), time: nowTime(), dur: 60, bld: '', q: '', later: false, shown: 36 };
-    var DURS = [[30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1,5 h'], [120, '2 h'], [180, '3 h']];
+    if (link) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(p.date || '')) opts.date = p.date;
+      if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(p.time || '')) opts.time = p.time;
+      var wantDur = Number(p.dur);
+      for (var i = 0; i < DURS.length; i++) if (DURS[i][0] === wantDur) { opts.dur = wantDur; break; }
+      if (/^[A-Za-z0-9?_-]{1,10}$/.test(p.bld || '')) opts.bld = p.bld;
+      opts.q = String(p.q || '').slice(0, 60);
+      if (p.later === '1') opts.later = true;
+    }
+    function roomParams() {
+      var out = { date: opts.date, time: opts.time, dur: String(opts.dur) };
+      if (opts.bld) out.bld = opts.bld;
+      if (opts.q) out.q = opts.q;
+      if (opts.later) out.later = '1';
+      return out;
+    }
+    function syncRoomsHash() { replaceToolHash('wolne', roomParams()); }
     var STEP = 36, TL_FROM = 7 * 60, TL_TO = 21 * 60;
     var data = null, out = null, dateIn = null, timeIn = null, bldRow = null, durRow = null;
     var span = TL_TO - TL_FROM;
@@ -5989,7 +6165,7 @@
     }
     /* buildings as chips, not a <select>: a native menu draws with inline styles, which the page's CSP forbids */
     function fillBuildings(counts) {
-      if (opts.bld && !counts[opts.bld]) opts.bld = '';
+      if (opts.bld && !counts[opts.bld]) { opts.bld = ''; syncRoomsHash(); }
       var refocus = bldRow.contains(document.activeElement);
       var total = 0;
       Object.keys(counts).forEach(function (k) { total += counts[k]; });
@@ -6015,6 +6191,7 @@
       refreshEdge(bldRow);
     }
     function render() {
+      syncRoomsHash();
       out.replaceChildren();
       if (!data) { skeleton(out, 'cards', 'Wczytywanie rezerwacji sal…'); return; }
       if (data.error) { para(out, 'Nie udało się wczytać danych o salach. Spróbuj ponownie później.', 'muted'); return; }
@@ -6054,6 +6231,7 @@
     var update = function () { opts.shown = STEP; render(); };
     openTool('Wolne sale', function (body) {
       para(body, 'Kiedy sala nie ma zapisanych zajęć: przy ustalaniu terminu odrabiania, egzaminu, konsultacji albo projektu zespołowego. To nie jest rezerwacja: o salę i tak umawiasz się z prowadzącym lub dziekanatem.', 'muted');
+      copyToolLink(body, 'roomsCopyLink', function () { return toolHash('wolne', roomParams()); });
       var fields = body.appendChild(el('div', 'fields'));
       dateIn = el('input');
       dateIn.type = 'date';
@@ -6069,6 +6247,7 @@
       q.id = 'frQuery';
       q.placeholder = 'np. 308';
       q.autocomplete = 'off';
+      q.value = opts.q;
       fields.appendChild(field('Dzień', dateIn));
       fields.appendChild(field('Od godziny', timeIn));
       fields.appendChild(field('Sala', q));
@@ -6135,6 +6314,7 @@
       var later = el('input');
       later.type = 'checkbox';
       later.id = 'frLater';
+      later.checked = opts.later;
       laterLabel.appendChild(later);
       laterLabel.appendChild(el('span', null, 'Pokaż też sale wolne później tego dnia'));
       later.addEventListener('change', function () { opts.later = later.checked; update(); });
@@ -6158,7 +6338,7 @@
       if (out) render();
     }, function () { data = { error: true }; if (out) render(); });
   }
-  $('roomsBtn').addEventListener('click', openRooms);
+  $('roomsBtn').addEventListener('click', function () { openRooms(); });
 
   /* ---------- tabs ---------- */
   /* Wires a tab bar that already exists: each [role=tab] names its panel in aria-controls and its key in data-tab.
@@ -6195,11 +6375,24 @@
 
   /* ---------- plan map ---------- */
   var COEF_NAME = 'Współczynnik przejebania™';  /* what the load score is called on the page */
-  function openProfile() {
+  function openProfile(link) {
+    if (!link || link.kind !== 'tool' || link.tool !== 'mapa') link = null;
     var code = groupCode();
-    var data = null, me = null, view = null, picked = null, mode = 'near', focusArch = -1, ix = {};
+    var p = (link && link.params) || {};
+    var data = null, me = null, view = null, picked = null, ix = {};
+    var mode = ['near', 'lighter', 'gaps', 'short', 'late'].indexOf(p.mode) >= 0 ? p.mode : 'near';
+    var focusArch = /^\d+$/.test(p.arch || '') ? Number(p.arch) : -1;
+    var activeTab = ['you', 'map', 'like', 'how'].indexOf(p.tab) >= 0 ? p.tab : 'you';
+    var wantGroup = /^[A-Za-z0-9][A-Za-z0-9._-]{1,19}$/.test(p.group || '') ? p.group : '';
     var canvas = null, cardBox = null, listBox = null, panels = {}, legendBox = null, modeRow = null, showTab = null;
     var VIEW_ALL = { x: 500, y: 500, r: 560 };
+    function mapParams() {
+      var out = { tab: activeTab, mode: mode };
+      if (focusArch >= 0) out.arch = String(focusArch);
+      if (picked) out.group = picked[0];
+      return out;
+    }
+    function syncMapHash() { if (data) replaceToolHash('mapa', mapParams()); }
     function hue(pct) {  /* light (blue) through grey to heavy (red) */
       var a = [10, 132, 255], m = [142, 142, 147], b = [255, 69, 58];
       var t = Math.max(0, Math.min(100, pct)) / 100, from = t < 0.5 ? a : m, to = t < 0.5 ? m : b, k = t < 0.5 ? t * 2 : (t - 0.5) * 2;
@@ -6361,6 +6554,7 @@
         t.appendChild(el('span', null, a.n + ' ' + PI.plural(a.n, 'grupa', 'grupy', 'grup') + ' · ' + PI.fmtTypical(a.typical)));
         b.addEventListener('click', function () {
           focusArch = focusArch === i ? -1 : i;
+          syncMapHash();
           renderLegend();
           drawLater();
         });
@@ -6447,6 +6641,7 @@
         var x = view.x + (e.clientX - box.left - box.width / 2) / s, y = view.y + (e.clientY - box.top - box.height / 2) / s;
         picked = PI.hitDot(data, x, y, 16 / s);
         showCard();
+        syncMapHash();
         drawLater();
       });
     }
@@ -6478,6 +6673,7 @@
     }
 
     openTool('Mapa planów', function (body) {
+      copyToolLink(body, 'mapCopyLink', function () { return toolHash('mapa', mapParams()); });
       var wrap = body.appendChild(el('div', 'pm-tabwrap'));
       var bar = wrap.appendChild(el('div', 'tabs pm-tabs'));
       bar.setAttribute('role', 'tablist');
@@ -6499,15 +6695,19 @@
         panels[t[0]] = p;
       });
       showTab = wireTabs(bar, function (key) {
+        activeTab = key;
+        syncMapHash();
         $('toolBody').scrollTop = 0;
         if (key === 'map') drawLater();
       });
       skeleton(panels.you, 'hero', 'Wczytywanie planów…');
       buildMapPanel(panels.map);
+      showTab(activeTab);
       panels.like.appendChild(el('h3', null, 'Znajdź plan pod swój rytm'));
       modeRow = choices('Szukam planu', 'pmMode', [['near', 'Najbardziej podobnego'], ['lighter', 'Lżejszego'], ['gaps', 'Z mniejszą liczbą okienek'],
         ['short', 'Z krótszymi dniami'], ['late', 'Z późniejszymi startami']], mode, function (v) {
           mode = v;
+          syncMapHash();
           Array.prototype.forEach.call(modeRow.querySelectorAll('.choice'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-value') === v)); });
           if (data && me) renderList();
         });
@@ -6525,18 +6725,21 @@
         panels.you.replaceChildren(el('p', 'muted', 'Za mało zajęć w planie ' + code + ', żeby go porównać z innymi.'));
         return;
       }
+      if (focusArch >= 0 && focusArch >= data.archetypes.length) focusArch = -1;
+      if (wantGroup) { var want = PI.profileRow(d, wantGroup); if (want) picked = want; }
       attachMap();
       renderYou();
       renderLegend();
       renderList();
       renderHow();
       showCard();
+      syncMapHash();
       setView(VIEW_ALL);
     }, function () {
       panels.you.replaceChildren(el('p', 'muted', 'Nie udało się wczytać planów do porównania. Spróbuj ponownie później.'));
     });
   }
-  $('profileBtn').addEventListener('click', openProfile);
+  $('profileBtn').addEventListener('click', function () { openProfile(); });
 
   /* the tools row: three tabs, the last one used is remembered on this device */
   (function () {

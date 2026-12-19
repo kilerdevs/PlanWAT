@@ -29,6 +29,11 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   kalendarza z historii gałęzi `data`. Każda zmiana to nowa wersja pliku `.ics`; commity zmieniające tylko metadane są
   pomijane, a wersje z nazwiskami kadry nigdy nie trafiają do feedu `zmiany.json`. Bez historii (zwykła budowa lokalna)
   przycisk jest ukryty.
+- **Linki do narzędzi** (`src/group.html`): każdy arkusz „Wolne sale”, „Porównaj grupy”, „Gdzie odrobić?”, „Sesja
+  egzaminacyjna” i „Mapa planów” ma przycisk „Kopiuj link”; adres `#<narzędzie>=…` otwiera ten sam arkusz z tymi samymi
+  ustawieniami po odświeżeniu lub udostępnieniu. Zmiana ustawienia w arkuszu podmienia hash bez zapełniania historii
+  przeglądarki, a zamknięcie arkusza czyści adres. Linki tygodnia (`#d=…`), zajęć (`#d=…&s=…`) i skrót `#nastepne`
+  działają jak dotąd.
 
 ### Naprawiono
 
