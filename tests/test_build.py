@@ -962,6 +962,66 @@ class SearchEngineTest(unittest.TestCase):
         self.assertEqual(build._json_ld({'name': '</script><script>x'}), '{"name":"\\u003c/script>\\u003cscript>x"}')
 
 
+class DataFeedsTest(unittest.TestCase):
+    """The JSON feeds in site/data/ keep the shape docs/OPEN-DATA.md describes: the keys, the flat
+    arrays of the documented width, indices inside their pools."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.tt = self.tmp / 'timetables'
+        term = self.tt / '2026-27-zima'
+        term.mkdir(parents=True)
+        # two groups of one year; one has rooms, so rooms.json has bookings to check
+        (term / 'WCY26KY3S1.ics').write_text(
+            calendar('WCY26KY3S1', '2026-09-28', '2027-02-22', '2026-10-05',
+                     'CATEGORIES:Wykład\r\nLOCATION:1.16/ 16\\;1.17/16'),
+            encoding='utf-8', newline='')
+        (term / 'WCY26KY1S1.ics').write_text(
+            calendar('WCY26KY1S1', '2026-09-28', '2027-02-22', '2026-10-05'), encoding='utf-8', newline='')
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def feeds(self):
+        out = self.tmp / 'site'
+        build.build(self.tt, out, today=D(2026, 10, 15), nginx_conf=None, state_path=self.tmp / 'no-state.json')
+        data = out / 'data'
+        return {p.relative_to(data).as_posix(): json.loads(p.read_text(encoding='utf-8'))
+                for p in sorted(data.rglob('*.json'))}
+
+    def test_groups_json_is_a_list_of_triples(self):
+        self.assertEqual(self.feeds()['groups.json'], [['WCY26KY1S1', 'term 2026-09-28', 'WCY26'],
+                                                       ['WCY26KY3S1', 'term 2026-09-28', 'WCY26']])
+
+    def test_rooms_json_has_its_bookings_flat_in_fours(self):
+        rooms = self.feeds()['rooms.json']
+        self.assertEqual(set(rooms), {'epoch', 'asof', 'groups', 'rooms', 'b'})
+        self.assertEqual(rooms['epoch'], '2000-01-01')
+        self.assertIsNone(rooms['asof'])  # a build without a refresh state claims no check date
+        self.assertEqual(rooms['groups'], 2)
+        self.assertEqual(rooms['rooms'], ['1.16/16', '1.17/16'])  # sorted, whitespace normalised
+        self.assertEqual(len(rooms['b']) % 4, 0)  # [room, day, start, end] per booking
+        for room, day, start, end in zip(*(rooms['b'][i::4] for i in range(4))):
+            self.assertLess(room, len(rooms['rooms']))
+            self.assertGreater(day, 0)  # days counted from 2000-01-01
+            self.assertLess(start, end)
+
+    def test_profiles_json_needs_enough_plans_to_compare(self):
+        self.assertNotIn('profiles.json', self.feeds())  # two plans: "Mapa planów" has too little to say
+
+    def test_year_files_hold_flat_septuples_pointing_at_the_name_pool(self):
+        year = self.feeds()['year/WCY26.json']
+        self.assertEqual(set(year), {'epoch', 'groups', 'names', 'e'})
+        self.assertEqual(year['epoch'], '2000-01-01')
+        self.assertEqual(year['groups'], ['WCY26KY1S1', 'WCY26KY3S1'])
+        self.assertEqual(len(year['e']) % 7, 0)
+        for group, subject, category, room, day, start, end in zip(*(year['e'][i::7] for i in range(7))):
+            self.assertLess(group, len(year['groups']))
+            for pool in (subject, category, room):
+                self.assertLess(pool, len(year['names']))
+            self.assertLess(start, end)
+
+
 class RemindersTest(unittest.TestCase):
     def test_folds_long_lines_on_character_boundaries_and_keeps_existing_alarms(self):
         long = 'Ż' * 60

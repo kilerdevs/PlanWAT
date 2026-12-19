@@ -345,6 +345,7 @@ Jak przenieść własną domenę na Pages i jak odtworzyć nagłówki, których 
 | [PRODUCT.md](PRODUCT.md) | Użytkownicy, cel produktu, ograniczenia i zasady |
 | [DESIGN.md](DESIGN.md) | System wizualny: kolory, typografia, komponenty, ruch |
 | [docs/ICS-FORMAT.md](docs/ICS-FORMAT.md) | Format kalendarza, który czyta PlanWAT |
+| [docs/OPEN-DATA.md](docs/OPEN-DATA.md) | Pliki JSON na stronie (`site/data/`): kształty feedów dla chętnych |
 | [docs/REFRESH.md](docs/REFRESH.md) | Automatyczna aktualizacja planów i model zagrożeń runnera |
 | [docs/EGRESS.md](docs/EGRESS.md) | Proxy wyjściowe runnera |
 | [docs/WOLONTARIUSZE.md](docs/WOLONTARIUSZE.md) | Crawlery wolontariuszy: dołączanie, uruchomienie, zasady, model zaufania |

@@ -105,6 +105,11 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   `vendor/`), a zakładka Plan narzędzi dostaje „Kod QR”: kod w oknie, do zeskanowania telefonem albo do pobrania
   i wydruku. W budowie lokalnej (bez `--site-url`) przycisku nie ma — kod zawsze wskazuje na publiczny adres,
   nigdy na podgląd z komputera.
+- **Dokumentacja feedów danych** ([docs/OPEN-DATA.md](docs/OPEN-DATA.md)): pliki JSON, na których działają narzędzia
+  stron („Porównaj grupy”, „Odrabianie”, „Wolne sale”, „Mapa planów”), mają opisany kształt — `groups.json`,
+  `rooms.json`, `profiles.json` i roczne `year/<rok>.json`, razem z regułami (dni od 2000-01-01, minuty od północy,
+  zerowe indeksy). Testy pilnują, by build nie zmienił tego kształtu po cichu; stabilnym interfejsem zostaje
+  `plan.ics`.
 - **Karta społecznościowa grupy** (`buildcore/og.py`, `.github/workflows/pages.yml`): publikowana strona
   (budowa z `--site-url` i `--og`) dostaje dla każdej grupy własną kartę — ciemny obraz 1200×630 z kodem grupy,
   wydziałem i semestrem, strzelany Playwrightem z szablonu składanego przy budowie. Link do planu grupy
