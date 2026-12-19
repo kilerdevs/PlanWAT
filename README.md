@@ -431,6 +431,7 @@ timetables/               <semestr>/<GRUPA>.ics: dane
 tools/refresh/            crawler, konwertery i sterowniki wydziałów
 tools/egress/             proxy wyjściowe runnera
 tools/places/             generator src/places.js
+tools/plan_diff.py        bot PR-ów: zmiany w planach grup (plan-diff.yml)
 tests/                    Node, Python i Playwright (e2e/)
 deploy/nginx.conf         szablon nginx dla obrazu Docker
 docs/                     dokumentacja i diagramy

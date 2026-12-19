@@ -116,6 +116,8 @@ Potem dodaj ten sam klucz publiczny na GitHubie w **Settings → SSH and GPG key
 
 - Rozgałęziaj od `dev` i otwieraj PR do **`dev`**. Wydania to PR-y z `dev` do `master`, który wdraża.
 - Jeden temat na PR i wypełniony szablon.
+- PR-y dotykające `timetables/` dostają automatyczne komentarze o zmianach w planach grup (bot `plan-diff`):
+  dodane, usunięte i przeniesione zajęcia oraz kontrolę, czy w plikach nie ma danych kadry.
 - Dodaj wiersz w **Unreleased** w [CHANGELOG.md](CHANGELOG.md) dla wszystkiego, co użytkownik zauważy.
 - Komunikaty commitów: krótkie podsumowanie w trybie rozkazującym, opcjonalnie z prefiksem obszaru (`Reader: …`, `Build: …`,
   `CI: …`, `Timetable: …`).

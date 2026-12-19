@@ -49,6 +49,12 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   „Pobierz plan (.ics)” zapisuje połączony kalendarz z przypomnieniem 15 minut przed zajęciami. Grupy z innego
   semestru strona pomija z ostrzeżeniem. Wszystko liczy się w przeglądarce — nic nie wychodzi na serwer. Z listy
   grup prowadzi do niego link „Mój plan”.
+- **Bot różnic planów w pull requestach** (`tools/plan_diff.py`, `.github/workflows/plan-diff.yml`): PR, który
+  zmienia pliki w `timetables/`, dostaje komentarz dla każdej grupy — dodane i usunięte zajęcia, te, które tylko się
+  przeniosły (nowa sala albo godzina), tygodnie zmian i kontrolę, czy nowa wersja nie zawiera danych kadry (takie
+  pliki odrzuca budowa, więc bot mówi o tym, zanim powie CI). Komentarze przy kolejnych pushach aktualizują się na
+  miejscu; podsumowanie wymienia wszystkie grupy. Porównanie zna te same klucze zajęć co narzędzia strony — zajęcia
+  poza semestrem są przycinane, więc bot nie raportuje zmian, których strona i tak nie pokaże.
 
 ### Naprawiono
 

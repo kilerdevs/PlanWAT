@@ -1,0 +1,57 @@
+name: Plan diff bot
+
+# Comments a pull request that touches timetables/ with what changed in each group's plan: the
+# lessons added and removed, the ones that only moved, the weeks they touch and a check that the
+# new version keeps staff data out (tools/plan_diff.py, the same lesson keys the site's tools use).
+# Every comment starts with a marker, so pushing to the same pull request updates the comments
+# in place instead of stacking new ones.
+
+on:
+  pull_request:
+    paths:
+      - 'timetables/**'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  diff:
+    name: diff the timetables
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Third-party actions are pinned to commit SHAs, not moving tags (the repository's rule).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history: the script diffs the pull request's base and head commits, and both
+          # have to be reachable for that.
+          fetch-depth: 0
+      - name: Compute the diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 tools/plan_diff.py --base "$BASE" --head "$HEAD" --out plan-diff
+      - name: Comment each group on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -eu
+          shopt -s nullglob  # a pull request touching nothing under timetables/ as .ics gets no comments
+          for f in plan-diff/*.md; do
+            marker=$(head -1 "$f")
+            id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+                  --jq ".[] | select(.body | startswith(\"$marker\")) | .id" 2>/dev/null | head -1 || true)
+            python3 -c 'import json, sys; print(json.dumps({"body": open(sys.argv[1]).read()}))' "$f" > body.json
+            if [ -n "$id" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --input body.json > /dev/null
+            else
+              gh pr comment "$PR" --body-file "$f" > /dev/null
+            fi
+            echo "posted $f (comment ${id:-new})"
+          done
