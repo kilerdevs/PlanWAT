@@ -1356,7 +1356,9 @@ test('tapping a class finds where to make up that very meeting', async ({ page }
   // only the room text is the map link: the pin next to it belongs to the class like everything else
   await lesson.locator('.room svg').click();
   await expect(tool(page)).toBeVisible();
-  await expect(page).toHaveURL(/\/WCY26KY3S1\/$/);
+  // the pin opened the catch-up tool for this meeting: still this group's page, now carrying the tool's link
+  await expect(page).toHaveURL(new RegExp('/WCY26KY3S1/#odrab=subject=Matematyka%20II&type='
+    + encodeURIComponent(type[1]) + '&n=' + type[2] + '&of=' + type[3]));
   await page.keyboard.press('Escape');
   await expect(tool(page)).toBeHidden();
   await lesson.locator('button.subj').focus();
