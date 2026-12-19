@@ -36,9 +36,36 @@ test('the manifest and the worker are served from the site', async ({ request })
   const sw = await request.get('/sw.js');
   expect(sw.headers()['content-type']).toMatch(/javascript/);
   expect(await sw.text()).toMatch(/var VERSION = '[0-9a-f]{16}';/);
+  expect(await sw.text()).toMatch(/save-offline/);  // the worker takes the "save on the device" request
   expect((await request.get('/robots.txt')).ok()).toBe(true);
   expect(await (await request.get('/.well-known/security.txt')).text()).toContain('Contact: ');
   expect((await request.get('/prywatnosc/')).ok()).toBe(true);
+});
+
+test('the save button asks the worker for the plan now and reports when it is saved', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'service workers are tested in Chromium');
+  await page.clock.setFixedTime(THURSDAY_1030);
+  await page.goto('/WCY26KY3S1/');
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  // the button shows up once the worker is registered; it sits in the Plan tab of the tools
+  const tools = page.locator('#toolsBtn');  // on desktop the tools sit in a side panel
+  if (await tools.isVisible()) await tools.click();
+  await expect(page.locator('#saveBtn')).toBeVisible();
+  await page.locator('#saveBtn').click();
+  await expect(page.locator('#toast')).toContainText('Plan zapisany na urządzeniu');
+  await expect(page.locator('#saveBtnText')).toHaveText('Zapisano');
+  // the worker really saved the page, the plan and the manifest in its cache
+  const saved = await page.evaluate(async () => {
+    const found = {};
+    for (const key of await window.caches.keys()) {
+      const cache = await window.caches.open(key);
+      for (const rel of ['', 'plan.ics', 'manifest.webmanifest']) {
+        if (await cache.match(rel)) found[rel] = true;
+      }
+    }
+    return Object.keys(found).sort();
+  });
+  expect(saved).toEqual(['', 'manifest.webmanifest', 'plan.ics']);
 });
 
 test('Chromium finds nothing that stops the front page, a group and the map from being installed', async ({ page, context, browserName }) => {

@@ -488,6 +488,9 @@ class BuildRealSiteTest(unittest.TestCase):
         page = self.page_code('WCY26KY3S1/index.html')
         self.assertIn('<link rel="manifest" href="manifest.webmanifest">', page)
         self.assertIn("navigator.serviceWorker.register('../sw.js', { scope: '../' })", page)
+        # the Plan tab offers to save the page, the plan and the manifest through the worker ("save-offline")
+        self.assertIn('id="saveBtn"', page)
+        self.assertIn("type: 'save-offline'", page)
         index = self.page_code('index.html')
         self.assertIn("navigator.serviceWorker.register('sw.js', { scope: './' })", index)
 

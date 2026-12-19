@@ -2380,6 +2380,7 @@
         <button class="dl" id="extrasBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-calendar-plus"/></svg>Moje dodatkowe zajęcia</button>
         <button class="dl" id="tourBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-help"/></svg>Jak korzystać</button>
         <button class="dl" id="qrBtn" type="button" aria-haspopup="dialog"@@QR@@><svg class="i" aria-hidden="true" focusable="false"><use href="#i-qr"/></svg>Kod QR</button>
+        <button class="dl" id="saveBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span id="saveBtnText">Zapisz na urządzeniu</span></button>
         <span id="installRow" hidden><button class="dl" id="installBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Zainstaluj aplikację</button><span id="installHint" class="muted"></span></span>
       </div>
       <div class="toolpanel" id="tp-export" role="tabpanel" aria-labelledby="tt-export" hidden>
@@ -6802,8 +6803,10 @@
       if (wide.addEventListener) wide.addEventListener('change', function () { set(false); });
     }
   })();
-  /* offline: the service worker keeps the last copy of this page and its plan; say that it is a saved copy */
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
+  /* offline: the service worker keeps the last copy of this page and its plan; say that it is a saved copy.
+     Once the worker is registered, the Plan tab offers to save the plan on the device right away. */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' })
+    .then(saveOffline, function () {});
   /* installing the site as an app: Chrome/Edge/Android offer a prompt we can trigger; iOS Safari has only the share menu */
   (function () {
     var btn = document.getElementById('installBtn'), hint = document.getElementById('installHint');
@@ -6857,6 +6860,50 @@
   window.addEventListener('online', showOffline);
   window.addEventListener('offline', showOffline);
   showOffline();
+
+  /* "Zapisz na urządzeniu": ask the worker to save this page, the plan and the manifest now, so the plan
+     opens without internet even on a first offline visit. The worker answers over a MessageChannel port;
+     a hung worker must not leave the button spinning, so the whole round trip has a deadline. */
+  function saveOffline() {
+    var btn = $('saveBtn'), text = $('saveBtnText');
+    if (!btn) return;
+    btn.hidden = false;
+    function fail() {
+      btn.disabled = false;
+      text.textContent = 'Zapisz na urządzeniu';
+      toast('Nie udało się zapisać planu na urządzeniu');
+    }
+    btn.addEventListener('click', function () {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      text.textContent = 'Zapisywanie…';
+      var timer = setTimeout(fail, 20000);
+      navigator.serviceWorker.ready.then(function (reg) {
+        if (!reg.active) throw new Error('worker not active');
+        return new Promise(function (resolve, reject) {
+          var channel = new MessageChannel();
+          channel.port1.onmessage = function (e) {
+            var d = e.data || {};
+            if (d.type === 'saved') resolve(d);
+            else reject(new Error(d.error || 'save-failed'));
+          };
+          var base = location.href.split('#')[0];
+          reg.active.postMessage({
+            type: 'save-offline',
+            urls: [base, new URL(planFile, base).href, new URL('manifest.webmanifest', base).href]
+          }, [channel.port2]);
+        });
+      }).then(function () {
+        clearTimeout(timer);
+        btn.disabled = false;
+        text.textContent = 'Zapisano';
+        toast('Plan zapisany na urządzeniu — działa też bez internetu');
+      }, function () {
+        clearTimeout(timer);
+        fail();
+      });
+    });
+  }
 
   try {
     fetch(planFile, { credentials: 'same-origin' })

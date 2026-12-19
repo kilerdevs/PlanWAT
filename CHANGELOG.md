@@ -38,6 +38,11 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   semestru — im ciemniejsze pole, tym więcej godzin dydaktycznych, a kropki oznaczają zaliczenia i egzaminy. Kliknięcie
   pola otwiera ten tydzień planu i wpisuje w pasek adresu link `#d=<data>`, więc tygodniem można podzielić się tak jak
   wcześniej. Tabela „Pokaż dane liczbowe” liczy teraz też egzaminy i zaliczenia w każdym tygodniu.
+- **Zapis planu na urządzeniu** (`src/sw.js`, `src/group.html`): w zakładce Plan panelu narzędzi jest przycisk
+  „Zapisz na urządzeniu”. Prosi on usługę (service workera) o zapamiętanie strony grupy, planu i manifestu w pamięci
+  przeglądarki, więc plan otwiera się też bez internetu — nawet przy pierwszej wizycie offline. Po zapisie przycisk
+  pokazuje „Zapisano”, a gdy się nie uda, toast informuje o problemie. Zapis działa tylko po rejestracji usługi i na
+  adresach tej samej strony.
 
 ### Naprawiono
 
