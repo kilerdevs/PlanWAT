@@ -34,6 +34,10 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   ustawieniami po odświeżeniu lub udostępnieniu. Zmiana ustawienia w arkuszu podmienia hash bez zapełniania historii
   przeglądarki, a zamknięcie arkusza czyści adres. Linki tygodnia (`#d=…`), zajęć (`#d=…&s=…`) i skrót `#nastepne`
   działają jak dotąd.
+- **Mapa semestru w statystykach** (`src/insights.js`, `src/group.html`): „Statystyki planu” mają siatkę 22 tygodni
+  semestru — im ciemniejsze pole, tym więcej godzin dydaktycznych, a kropki oznaczają zaliczenia i egzaminy. Kliknięcie
+  pola otwiera ten tydzień planu i wpisuje w pasek adresu link `#d=<data>`, więc tygodniem można podzielić się tak jak
+  wcześniej. Tabela „Pokaż dane liczbowe” liczy teraz też egzaminy i zaliczenia w każdym tygodniu.
 
 ### Naprawiono
 

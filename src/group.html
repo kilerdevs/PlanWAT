@@ -1442,13 +1442,17 @@
   .bar-track, .bar-fill { display: block; }
   .bar-track { height: 10px; border-radius: 4px; background: var(--s3); overflow: hidden; }
   .bar-fill { height: 100%; width: calc(var(--w, 0) * 1%); border-radius: 4px; background: var(--t3); transform-origin: left; animation: grow-x var(--dur-slow) var(--ease-out) backwards; }
-  .cols { display: flex; align-items: flex-end; gap: 2px; height: 120px; margin-top: var(--sp-2); padding-bottom: 1px; border-bottom: 1px solid var(--line-2); }
-  .cols span { flex: 1; min-height: 1px; height: calc(var(--h, 0) * 1%); border-radius: 4px 4px 0 0; background: var(--t3); transform-origin: bottom; animation: grow-y var(--dur-slow) var(--ease-out) backwards; }
+  /* the semester heatmap: one cell per week, darker with more teaching hours; a tap opens that week */
+  .heat { display: grid; grid-template-columns: repeat(auto-fit, minmax(26px, 1fr)); gap: 4px; margin-top: var(--sp-2); }
+  .heat button { position: relative; min-width: 0; min-height: 28px; padding: 0; border: 1px solid var(--line-2); border-radius: 5px; background: var(--s3); cursor: pointer; overflow: hidden; }
+  .heat .fill { position: absolute; inset: 0; background: var(--accent); opacity: calc(var(--w, 0) * 0.0075); }
+  .heat button.is-cur { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .heat .mark { position: absolute; bottom: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--t1); }
+  .heat .exam { right: 3px; }
+  .heat .credit { left: 3px; background: var(--free); }
+  .heat-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-12); color: var(--t3); font-variant-numeric: tabular-nums; }
   /* the charts grow from their baseline when they are drawn */
   @keyframes grow-x { from { transform: scaleX(0); } }
-  @keyframes grow-y { from { transform: scaleY(0); } }
-  .cols span.is-cur { background: var(--accent); }
-  .cols-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-12); color: var(--t3); font-variant-numeric: tabular-nums; }
   .facts-list { display: grid; gap: 6px; margin: 0; }
   .facts-list div { display: flex; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-13); }
   .facts-list dt { color: var(--t2); }
@@ -2229,7 +2233,7 @@
     .weekbtn .i, .legend summary .i, .mysub-toggle .i { transition: none; }
     dialog.sheet, .legend::details-content { transition: none; }
     .month[data-dir] { --vt-x: 0px; }
-    .view-in, .month-grid.is-entering, .month-head h2.is-entering, .bar-fill, .cols span { animation: none; }
+    .view-in, .month-grid.is-entering, .month-head h2.is-entering, .bar-fill { animation: none; }
     .notice, .toolpanel, .pm-panel, .field, table.data, .mysub-parts, .seg.has-pill::before, .tabs.has-pill::before { transition: none; }
     .hero, .tools, .tools.toggled, .tools.open, .scrim, .scrim.open { transition: none; }
     ::view-transition-group(*) { animation-duration: 0s; }
@@ -5384,6 +5388,7 @@
   function openStats() {
     var st = PI.stats(teachingPlan(state.official));
     var all = PI.stats(state.official);
+    var weeks = PI.weekStats(state.official);
     var hours = function (min) { return PI.fmtDuration(min); };
     openTool('Statystyki planu', function (body) {
       para(body, 'Liczby dotyczą zajęć dydaktycznych. Rezerwacje sal, przerwy i bloki sesji pokazujemy osobno, żeby nie zawyżały godzin.', 'muted');
@@ -5422,34 +5427,53 @@
         return { label: DOW_PL[DAY_ORDER[i]], value: m, text: m ? hours(m) : '—' };
       }).filter(function (r, i) { return i < 5 || r.value; }));
 
-      h3(body, 'Godziny w kolejnych tygodniach');
-      var max = Math.max.apply(null, st.weekly.map(function (w) { return w.minutes; }).concat([1]));
-      var cols = body.appendChild(el('div', 'cols'));
-      cols.setAttribute('role', 'img');
-      cols.setAttribute('aria-label', 'Wykres godzin zajęć w ' + st.weekly.length + ' tygodniach; dane liczbowe w tabeli poniżej.');
-      st.weekly.forEach(function (w, i) {
-        var c = el('span', i === state.currentIndex ? 'is-cur' : null);
-        c.style.setProperty('--h', String(Math.round(w.minutes / max * 100)));
-        c.title = 'Tydzień ' + (i + 1) + ' (' + w.label + '): ' + (w.minutes ? hours(w.minutes) : 'brak zajęć');
-        cols.appendChild(c);
-      });
-      var axis = body.appendChild(el('div', 'cols-axis'));
-      axis.appendChild(el('span', null, st.weekly[0].label.split('–')[0]));
-      axis.appendChild(el('span', null, 'niebieski: bieżący tydzień'));
-      axis.appendChild(el('span', null, st.weekly[st.weekly.length - 1].label.split('–')[0]));
+      h3(body, 'Semestr tydzień po tygodniu');
+      if (!weeks.length) {
+        para(body, 'Ten plan nie ma tygodni do pokazania.', 'muted');
+      } else {
+        var maxHeat = Math.max.apply(null, weeks.map(function (w) { return w.teachingMinutes; }).concat([1]));
+        var heat = body.appendChild(el('div', 'heat'));
+        heat.setAttribute('role', 'group');
+        heat.setAttribute('aria-label', weeks.length + ' tygodni semestru; kliknięcie pola otwiera ten tydzień planu');
+        weeks.forEach(function (w, i) {
+          var marks = [];
+          if (w.exams) marks.push(w.exams + ' ' + PI.plural(w.exams, 'egzamin', 'egzaminy', 'egzaminów'));
+          if (w.credits) marks.push(w.credits + ' ' + PI.plural(w.credits, 'zaliczenie', 'zaliczenia', 'zaliczeń'));
+          var current = i === state.currentIndex;
+          var label = 'Tydzień ' + (i + 1) + ' (' + w.label + '): ' +
+            (w.teachingMinutes ? hours(w.teachingMinutes) + ' godzin dydaktycznych' : 'brak zajęć dydaktycznych') +
+            (marks.length ? ', ' + marks.join(', ') : '') + (current ? ', bieżący tydzień' : '') + '. Otwórz tydzień.';
+          var cell = heat.appendChild(el('button', current ? 'is-cur' : null));
+          cell.type = 'button';
+          cell.title = label;
+          cell.setAttribute('aria-label', label);
+          if (current) cell.setAttribute('aria-current', 'date');
+          cell.style.setProperty('--w', String(Math.round(w.teachingMinutes / maxHeat * 100)));
+          cell.appendChild(el('span', 'fill')).setAttribute('aria-hidden', 'true');
+          if (w.credits) cell.appendChild(el('span', 'mark credit')).setAttribute('aria-hidden', 'true');
+          if (w.exams) cell.appendChild(el('span', 'mark exam')).setAttribute('aria-hidden', 'true');
+          cell.addEventListener('click', function () { sheetOut(tool); setWeek(i); });
+        });
+        var axis = body.appendChild(el('div', 'heat-axis'));
+        axis.appendChild(el('span', null, weeks[0].label.split('–')[0]));
+        axis.appendChild(el('span', null, weeks[weeks.length - 1].label.split('–')[0]));
+        para(body, 'Im ciemniejsze pole, tym więcej godzin dydaktycznych. Lewa kropka oznacza zaliczenia, prawa egzaminy.', 'muted');
+      }
       var tgl = body.appendChild(el('button', 'link', 'Pokaż dane liczbowe'));
       tgl.type = 'button';
       tgl.setAttribute('aria-expanded', 'false');
       var table = el('table', 'data');
       table.hidden = true;
       var thead = table.appendChild(el('thead')).appendChild(el('tr'));
-      ['Tydzień', 'Daty', 'Godziny'].forEach(function (t) { thead.appendChild(el('th', null, t)); });
+      ['Tydzień', 'Daty', 'Godziny dydaktyczne', 'Egzaminy', 'Zaliczenia'].forEach(function (t) { thead.appendChild(el('th', null, t)); });
       var tb = table.appendChild(el('tbody'));
-      st.weekly.forEach(function (w, i) {
+      weeks.forEach(function (w, i) {
         var tr = tb.appendChild(el('tr'));
         tr.appendChild(el('td', null, String(i + 1)));
         tr.appendChild(el('td', null, w.label));
-        tr.appendChild(el('td', null, w.minutes ? hours(w.minutes) : '—'));
+        tr.appendChild(el('td', null, w.teachingMinutes ? hours(w.teachingMinutes) : '—'));
+        tr.appendChild(el('td', null, w.exams ? String(w.exams) : '—'));
+        tr.appendChild(el('td', null, w.credits ? String(w.credits) : '—'));
       });
       body.appendChild(table);
       tgl.addEventListener('click', function () {

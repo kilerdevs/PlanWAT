@@ -710,15 +710,24 @@ test('a class found in "Gdzie odrobić?" opens in its group plan and can be adde
   await noCsp(page);
 });
 
-test('statistics sum up the semester', async ({ page }) => {
+test('statistics sum up the semester and its heatmap opens a week', async ({ page }) => {
   await openGroup(page);
   await pressTool(page, '#statsBtn');
   await expect(page.locator('#toolTitle')).toHaveText('Statystyki planu');
   await expect(tool(page).locator('.tile b').first()).toHaveText('216');
-  await expect(tool(page).locator('.cols span')).toHaveCount(22);
-  await expect(tool(page).locator('.cols span.is-cur')).toHaveCount(1);
+  await expect(tool(page).locator('.heat button')).toHaveCount(22);
+  await expect(tool(page).locator('.heat button.is-cur')).toHaveCount(1);
+  await expect(tool(page).locator('.heat button[aria-current="date"]')).toHaveCount(1);
+  await expect(tool(page).locator('.heat .mark.credit')).toHaveCount(1);
+  await expect(tool(page).locator('.heat .mark.exam')).toHaveCount(0);
   await tool(page).getByRole('button', { name: 'Pokaż dane liczbowe' }).click();
+  await expect(tool(page).locator('table.data thead th')).toHaveCount(5);
   await expect(tool(page).locator('table.data tbody tr')).toHaveCount(22);
+  // the heatmap cell is a link to that week: it closes the sheet and writes #d=<monday>
+  await tool(page).locator('.heat button').first().click();
+  await expect(tool(page)).toBeHidden();
+  await expect(weekLabel(page)).toHaveText('28.09–03.10');
+  await expect(page).toHaveURL(/#d=2026-09-28$/);
 });
 
 test('the calendar sheet offers subscription links and the file', async ({ page }) => {
