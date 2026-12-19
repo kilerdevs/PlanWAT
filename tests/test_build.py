@@ -324,28 +324,28 @@ class StatusPageTest(unittest.TestCase):
         with self.assertRaisesRegex(build.BuildError, 'reserved'):
             build.build(tmp / 'tt', tmp / 'site', today=D(2026, 10, 15))
 
-    def test_moje_is_a_reserved_name(self):
+    def test_polacz_is_a_reserved_name(self):
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
         (tmp / 'tt' / '2026-27-zima').mkdir(parents=True)
-        (tmp / 'tt' / '2026-27-zima' / 'MOJE.ics').write_text(
-            calendar('MOJE', '2026-10-01', '2027-02-28', '2026-10-05'), encoding='utf-8')
+        (tmp / 'tt' / '2026-27-zima' / 'POLACZ.ics').write_text(
+            calendar('POLACZ', '2026-10-01', '2027-02-28', '2026-10-05'), encoding='utf-8')
         with self.assertRaisesRegex(build.BuildError, 'reserved'):
             build.build(tmp / 'tt', tmp / 'site', today=D(2026, 10, 15))
 
 
-class MojePageTest(unittest.TestCase):
-    """moje/: merging two to four groups' plans into one timetable, entirely in the browser."""
+class PolaczPageTest(unittest.TestCase):
+    """polacz/: merging two to four groups' plans into one timetable, entirely in the browser."""
 
     def render(self):
-        return build.render_moje((build.SRC / 'moje.html').read_text(encoding='utf-8'),
+        return build.render_polacz((build.SRC / 'polacz.html').read_text(encoding='utf-8'),
                                  (build.SRC / 'ics.js').read_text(encoding='utf-8'),
                                  (build.SRC / 'merge.js').read_text(encoding='utf-8'))[0]
 
     def test_the_page_is_a_shell_that_fetches_and_merges_in_the_browser(self):
         page = self.render()
         self.assertNotIn('@@', page)
-        self.assertIn('<title>' + build.MOJE_TITLE + '</title>', page)
+        self.assertIn('<title>' + build.POLACZ_TITLE + '</title>', page)
         self.assertIn('id="groupList"', page)  # the picker fills its datalist from the build's group list
         self.assertIn("'../data/groups.json'", page)
         self.assertIn("'/plan.ics'", page)  # each chosen group's calendar, fetched by the page
@@ -450,7 +450,7 @@ class BuildRealSiteTest(unittest.TestCase):
         return text
 
     def test_writes_group_page_calendar_index_and_404(self):
-        for rel in ('index.html', '404.html', 'mapa/index.html', 'moje/index.html', 'WCY26KY3S1/index.html',
+        for rel in ('index.html', '404.html', 'mapa/index.html', 'polacz/index.html', 'WCY26KY3S1/index.html',
                     'WCY26KY3S1/plan.ics'):
             self.assertTrue((self.out / rel).is_file(), rel)
 
@@ -703,7 +703,7 @@ class BuildRealSiteTest(unittest.TestCase):
 
     def test_every_page_draws_with_inter_from_the_site_itself(self):
         rels = ('index.html', 'WCY26KY3S1/index.html', 'mapa/index.html', 'prywatnosc/index.html', 'stan/index.html',
-                'moje/index.html', '404.html')
+                'polacz/index.html', '404.html')
         for rel in rels:
             html = (self.out / rel).read_text(encoding='utf-8')
             self.assertNotIn('fonts.googleapis.com', html, rel)
@@ -719,7 +719,7 @@ class BuildRealSiteTest(unittest.TestCase):
     def test_coverage_chart_counts_exactly_the_groups_the_build_publishes(self):
         published = [p.parent.name for p in self.out.glob('*/index.html')
                      if p.parent.name not in (build.MAP_DIR, build.PRIVACY_DIR, build.STATUS_DIR,
-                                              build.MOJE_DIR)]
+                                              build.POLACZ_DIR)]
         counts = {}
         for group in published:
             counts[build.faculty_of(group)] = counts.get(build.faculty_of(group), 0) + 1
@@ -767,9 +767,9 @@ class BuildRealSiteTest(unittest.TestCase):
             self.assertNotIn('manifest-src', self.meta_csp(rel), rel)
         self.assertIn("manifest-src 'self';", self.meta_csp('mapa/index.html'))
         self.assertNotIn("'self'", self.meta_csp('mapa/index.html').split('worker-src')[1].split(';')[0])
-        # /moje/ links the manifest like the map, but registers no worker of its own
-        self.assertIn("manifest-src 'self';", self.meta_csp('moje/index.html'))
-        self.assertNotIn('worker-src', self.meta_csp('moje/index.html'))
+        # /polacz/ links the manifest like the map, but registers no worker of its own
+        self.assertIn("manifest-src 'self';", self.meta_csp('polacz/index.html'))
+        self.assertNotIn('worker-src', self.meta_csp('polacz/index.html'))
 
     def test_map_engine_is_vendored_and_pinned_by_subresource_integrity(self):
         html = (self.out / 'mapa' / 'index.html').read_text(encoding='utf-8')
@@ -848,7 +848,7 @@ class BuildRealSiteTest(unittest.TestCase):
 
     def test_indexable_pages_have_their_own_title_description_and_social_card(self):
         pages = [self.out / 'index.html', self.out / build.MAP_DIR / 'index.html', self.out / build.PRIVACY_DIR / 'index.html',
-                 self.out / build.MOJE_DIR / 'index.html']
+                 self.out / build.POLACZ_DIR / 'index.html']
         pages += sorted(self.out.glob('*/plan.ics'))
         titles, descriptions = set(), set()
         for page in pages:
@@ -917,7 +917,7 @@ class SearchEngineTest(unittest.TestCase):
         self.assertEqual([i['item'] for i in ld['itemListElement']], [f'{self.SITE}/', f'{self.SITE}/WCY26KY3S1/'])
         for rel, url in (('index.html', ''), (f'{build.MAP_DIR}/index.html', f'{build.MAP_DIR}/'),
                          (f'{build.PRIVACY_DIR}/index.html', f'{build.PRIVACY_DIR}/'),
-                         (f'{build.MOJE_DIR}/index.html', f'{build.MOJE_DIR}/')):
+                         (f'{build.POLACZ_DIR}/index.html', f'{build.POLACZ_DIR}/')):
             self.assertIn(f'<link rel="canonical" href="{self.SITE}/{url}">', (out / rel).read_text(encoding='utf-8'))
         # the structured data and social cards add no executable inline code: every page keeps its pinned CSP
         for page in out.rglob('index.html'):
@@ -937,7 +937,7 @@ class SearchEngineTest(unittest.TestCase):
         sitemap = (out / 'sitemap.xml').read_text(encoding='utf-8')
         locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
         self.assertEqual(locs, [f'{self.SITE}/', f'{self.SITE}/{build.MAP_DIR}/', f'{self.SITE}/{build.PRIVACY_DIR}/',
-                                f'{self.SITE}/{build.MOJE_DIR}/',
+                                f'{self.SITE}/{build.POLACZ_DIR}/',
                                 f'{self.SITE}/ABC26X1/', f'{self.SITE}/WCY26KY3S1/'])
         self.assertIn(f'<loc>{self.SITE}/WCY26KY3S1/</loc><lastmod>2026-10-11</lastmod>', sitemap)
         self.assertIn(f'<loc>{self.SITE}/</loc><lastmod>2026-10-11</lastmod>', sitemap)

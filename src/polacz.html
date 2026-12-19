@@ -15,7 +15,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='13' y='16' width='38' height='35' rx='9' fill='none' stroke='%23f5f5f7' stroke-width='3.5'/%3E%3Cpath d='M13 27h38M24 11v9M40 11v9' stroke='%23f5f5f7' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='39.5' r='4.5' fill='%230a84ff'/%3E%3C/svg%3E">
 <link rel="manifest" href="../manifest.webmanifest">
 @@FONTS@@
-<style data-asset="moje">
+<style data-asset="polacz">
   :root {
     --bg: #000000;
     --s1: #111113;
@@ -187,7 +187,7 @@
 <body>
 <main>
   <a class="back" href="../">‹ PlanWAT</a>
-  <h1>Mój plan</h1>
+  <h1>Połącz plany</h1>
   <p class="lead">Połącz plany kilku grup z tego samego semestru w jeden: zajęcia wspólne widzą wszystkie grupy, a nakładające się w czasie dostają ostrzeżenie. Wszystko liczy się w Twojej przeglądarce — nic nie wychodzi na serwer.</p>
 
   <section class="card" aria-labelledby="pickTitle">
@@ -235,10 +235,10 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script data-asset="moje-support">
+<script data-asset="polacz-support">
 @@ICS_JS@@
 @@MERGE_JS@@</script>
-<script data-asset="moje-app">
+<script data-asset="polacz-app">
 (function () {
   'use strict';
 
@@ -410,6 +410,10 @@
     try { fromUrl = new URLSearchParams(location.search).get('g') || ''; } catch (e) { /* brak URL */ }
     var codes = fromUrl ? fromUrl.split(',') : store.get('myplan', []);
     if (!Array.isArray(codes)) codes = [];
+    /* ?dodaj=X: opened from group X's tools; X joins the saved choice (removable like any other) */
+    var add = '';
+    try { add = new URLSearchParams(location.search).get('dodaj') || ''; } catch (e) { /* brak URL */ }
+    if (add && !fromUrl) codes = [add].concat(codes);
     var out = [];
     codes.forEach(function (c) {
       c = String(c || '').trim().toUpperCase();
@@ -562,12 +566,12 @@
     var url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
     var a = el('a');
     a.href = url;
-    a.download = 'planwat-moje.ics';
+    a.download = 'planwat-polaczone.ics';
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    toast('Pobrano planwat-moje.ics');
+    toast('Pobrano planwat-polaczone.ics');
   }
 
   function shareUrl() {
@@ -609,6 +613,7 @@
   $('linkBtn').addEventListener('click', copyLink);
 
   state.selected = initialSelection();
+  if (/[?&]dodaj=/.test(location.search)) save();  // remember the added group; the address becomes ?g=…
   renderChips();
   loadGroups().then(function () {
     renderChips();

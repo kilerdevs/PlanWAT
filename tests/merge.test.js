@@ -1,4 +1,4 @@
-// Tests for src/merge.js (merging several groups' plans for /moje/).
+// Tests for src/merge.js (merging several groups' plans for /polacz/).
 // Run: node --test tests/merge.test.js
 process.env.TZ = 'Europe/Warsaw';
 

@@ -1,4 +1,4 @@
-/* Merging the timetables of several groups into one, for /moje/.
+/* Merging the timetables of several groups into one, for /polacz/.
    merge(entries) takes [{group, plan}] — plan being PlanICS.toPlan's output — and returns one model
    shaped like a plan (weeks with per-day lessons) where every lesson also knows which groups it comes
    from (groups), whether several groups share it (shared) and whether another group's lesson collides

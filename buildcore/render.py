@@ -5,10 +5,10 @@ import html
 import re
 
 from buildcore.assets import APP_CSP, MAP_APP_CSP, MAP_CSP, finish, merge_csp
-from buildcore.common import FACULTIES, MAP_DIR, MOJE_DIR, PRIVACY_DIR, SITE_NAME, _date, _stamp, faculty_of, plural_grup
+from buildcore.common import FACULTIES, MAP_DIR, POLACZ_DIR, PRIVACY_DIR, SITE_NAME, _date, _stamp, faculty_of, plural_grup
 from buildcore.seo import _json_ld, group_seo, index_seo, seo_head
 
-__all__ = ['INTAKE_RE', 'MAP_DESCRIPTION', 'MAP_TITLE', 'MOJE_DESCRIPTION', 'MOJE_TITLE', 'PRIVACY_DESCRIPTION', 'PRIVACY_TITLE', 'STAR_SVG', 'plural_wydzial', 'render_404', 'render_group', 'render_index', 'render_map', 'render_moje', 'render_privacy', 'term_label', 'term_switch']
+__all__ = ['INTAKE_RE', 'MAP_DESCRIPTION', 'MAP_TITLE', 'POLACZ_DESCRIPTION', 'POLACZ_TITLE', 'PRIVACY_DESCRIPTION', 'PRIVACY_TITLE', 'STAR_SVG', 'plural_wydzial', 'render_404', 'render_group', 'render_index', 'render_map', 'render_polacz', 'render_privacy', 'term_label', 'term_switch']
 
 
 def term_label(term_id):
@@ -155,8 +155,8 @@ MAP_TITLE = f'Mapa kampusu WAT – budynki, wydziały i sale | {SITE_NAME}'
 MAP_DESCRIPTION = ('Mapa kampusu Wojskowej Akademii Technicznej: budynki, wydziały i sale z Twojego planu zajęć, '
                    'a wokół przystanki, akademiki, jedzenie i parkingi.')
 
-MOJE_TITLE = f'Mój plan – łączenie planów grup WAT | {SITE_NAME}'
-MOJE_DESCRIPTION = ('Połącz plany do czterech grup z tego samego semestru w jeden: zajęcia wspólne i kolizje, '
+POLACZ_TITLE = f'Połącz plany grup WAT | {SITE_NAME}'
+POLACZ_DESCRIPTION = ('Połącz plany do czterech grup z tego samego semestru w jeden: zajęcia wspólne i kolizje, '
                     'tygodnie semestru i eksport do kalendarza. Wszystko w Twojej przeglądarce, bez logowania.')
 
 
@@ -171,12 +171,12 @@ def render_map(template, ics_js, campus_js, places_js, assets=None, site_url='')
     return finish(page, connect=True, extra=merge_csp(MAP_APP_CSP, MAP_CSP), assets=assets, asset_prefix='../')
 
 
-def render_moje(template, ics_js, merge_js, assets=None, site_url=''):
+def render_polacz(template, ics_js, merge_js, assets=None, site_url=''):
     # the merged timetable lives entirely in the browser: the page fetches the groups' plan.ics files
     # and merges them there, so like the group pages it may connect to its own origin
     page = template.replace('@@ICS_JS@@', ics_js).replace('@@MERGE_JS@@', merge_js)
-    page = page.replace('@@SEO@@', seo_head(site_url, f'{MOJE_DIR}/', MOJE_TITLE, MOJE_DESCRIPTION))
-    page = page.replace('@@TITLE@@', html.escape(MOJE_TITLE)).replace('@@DESCRIPTION@@', html.escape(MOJE_DESCRIPTION, quote=True))
+    page = page.replace('@@SEO@@', seo_head(site_url, f'{POLACZ_DIR}/', POLACZ_TITLE, POLACZ_DESCRIPTION))
+    page = page.replace('@@TITLE@@', html.escape(POLACZ_TITLE)).replace('@@DESCRIPTION@@', html.escape(POLACZ_DESCRIPTION, quote=True))
     return finish(page, connect=True, extra=MAP_APP_CSP, assets=assets, asset_prefix='../')
 
 

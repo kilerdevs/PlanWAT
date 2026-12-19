@@ -42,12 +42,12 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   przeglądarki, więc plan otwiera się też bez internetu — nawet przy pierwszej wizycie offline. Po zapisie przycisk
   pokazuje „Zapisano”, a gdy się nie uda, toast informuje o problemie. Zapis działa tylko po rejestracji usługi i na
   adresach tej samej strony.
-- **Łączenie planów grup — strona `/moje/`** (`src/moje.html`, `src/merge.js`): nowa strona łączy plany od 2 do 4
+- **Połącz plany — strona `/polacz/`** (`src/polacz.html`, `src/merge.js`): nowa strona łączy plany od 2 do 4
   grup z tego samego semestru w jeden: zajęcia wspólne widzą wszystkie grupy, a zajęcia nakładające się w czasie
   dostają znacznik „kolizja”. Wybór grup zostaje w przeglądarce i podróżuje jako link `?g=…` („Kopiuj link”), a
   „Pobierz plan (.ics)” zapisuje połączony kalendarz z przypomnieniem 15 minut przed zajęciami. Grupy z innego
-  semestru strona pomija z ostrzeżeniem. Wszystko liczy się w przeglądarce — nic nie wychodzi na serwer. Z listy
-  grup prowadzi do niego link „Mój plan”.
+  semestru strona pomija z ostrzeżeniem. Wszystko liczy się w przeglądarce — nic nie wychodzi na serwer. Otwiera się
+  przyciskiem „Połącz plany” w Narzędziach grupy, z tą grupą już dodaną (można ją usunąć).
 - **Bot różnic planów w pull requestach** (`tools/plan_diff.py`, `.github/workflows/plan-diff.yml`): PR, który
   zmienia pliki w `timetables/`, dostaje komentarz dla każdej grupy — dodane i usunięte zajęcia, te, które tylko się
   przeniosły (nowa sala albo godzina), tygodnie zmian i kontrolę, czy nowa wersja nie zawiera danych kadry (takie

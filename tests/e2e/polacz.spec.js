@@ -1,4 +1,4 @@
-// End-to-end checks of /moje/, the page that merges a few groups' plans into one timetable
+// End-to-end checks of /polacz/, the page that merges a few groups' plans into one timetable
 // in the browser. The browser clock is frozen at Thursday 15 Oct 2026, 10:30, Europe/Warsaw.
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
@@ -7,8 +7,8 @@ const THURSDAY_1030 = new Date('2026-10-15T10:30:00+02:00');
 // two groups of one term the build always publishes: they share some classes and clash in others
 const PAIR = ['WCY26KY3S1', 'WCY26KY1S1'];
 
-/* Open /moje/ at a frozen time; collect uncaught errors and console errors. */
-async function openMoje(page, path = '/moje/') {
+/* Open /polacz/ at a frozen time; collect uncaught errors and console errors. */
+async function openPolacz(page, path = '/polacz/') {
   const problems = [];
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
@@ -40,8 +40,8 @@ async function scanWeeks(page) {
 }
 
 test('the merge page starts empty, merges two groups and exports the result', async ({ page }) => {
-  const problems = await openMoje(page);
-  await expect(page.locator('h1')).toHaveText('Mój plan');
+  const problems = await openPolacz(page);
+  await expect(page.locator('h1')).toHaveText('Połącz plany');
   await expect(page.locator('#planSect')).toBeHidden();
   await expect(page.locator('#pickHint')).toContainText('2 do 4');
 
@@ -74,10 +74,10 @@ test('the merge page starts empty, merges two groups and exports the result', as
   await page.locator('#linkBtn').click();
   await expect(page.locator('#toast')).toContainText('Skopiowano link');
   expect(await page.evaluate(() => window.__copied))
-    .toBe(await page.evaluate((g) => location.origin + '/moje/?g=' + g, PAIR.join(',')));
+    .toBe(await page.evaluate((g) => location.origin + '/polacz/?g=' + g, PAIR.join(',')));
 
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#dlBtn').click()]);
-  expect(download.suggestedFilename()).toBe('planwat-moje.ics');
+  expect(download.suggestedFilename()).toBe('planwat-polaczone.ics');
   const stream = await download.createReadStream();
   let text = '';
   for await (const chunk of stream) text += chunk;
@@ -95,15 +95,29 @@ test('the merge page starts empty, merges two groups and exports the result', as
   await expect(page.locator('.chip')).toHaveCount(2);
 
   const page2 = await page.context().newPage();
-  await openMoje(page2, '/moje/?g=' + PAIR.join(','));
+  await openPolacz(page2, '/polacz/?g=' + PAIR.join(','));
   await expect(page2.locator('.chip')).toHaveCount(2);
   await expect(page2.locator('#planSect')).toBeVisible();
 
   expect(problems).toEqual([]);
 });
 
+test('a group page\'s "Połącz plany" opens the merge with that group added to the saved ones, and it can be removed', async ({ page }) => {
+  await page.addInitScript((g) => { if (!localStorage.getItem('planwat:myplan')) localStorage.setItem('planwat:myplan', JSON.stringify([g])); }, PAIR[1]);
+  await page.clock.setFixedTime(THURSDAY_1030);
+  await page.goto('/' + PAIR[0] + '/');
+  await page.click('#tt-plan');
+  await page.click('#mergeLink');
+  await expect(page).toHaveURL(/\/polacz\//);
+  await expect(page.locator('.chip')).toHaveCount(2);
+  await expect(page.locator(`.chip:has-text("${PAIR[0]}")`)).toBeVisible();
+  await page.click(`button[aria-label="Usuń grupę ${PAIR[0]}"]`);
+  await expect(page.locator('.chip')).toHaveCount(1);
+  await expect(page).toHaveURL(new RegExp('\\?g=' + PAIR[1] + '$'));
+});
+
 test('a group of another term is skipped with a warning, and a bad code is refused', async ({ page }) => {
-  const problems = await openMoje(page);
+  const problems = await openPolacz(page);
 
   // a code that is not a group code never reaches the network
   await page.fill('#groupInput', 'to nie grupa!');
