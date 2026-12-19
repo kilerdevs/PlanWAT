@@ -673,7 +673,10 @@ def _duration(value):
     if not m:
         return None
     w, d, h, mi, s = (int(g or 0) for g in m.groups())
-    return dt.timedelta(weeks=w, days=d, hours=h, minutes=mi, seconds=s)
+    try:
+        return dt.timedelta(weeks=w, days=d, hours=h, minutes=mi, seconds=s)
+    except OverflowError:  # a duration no datetime could ever be given
+        return None
 
 
 _BYDAY = {'MO': 0, 'TU': 1, 'WE': 2, 'TH': 3, 'FR': 4, 'SA': 5, 'SU': 6}
@@ -685,8 +688,16 @@ def _expand(start, rule, until_limit):
     freq = parts.get('FREQ', '').upper()
     if freq not in ('DAILY', 'WEEKLY'):
         return [start]
-    interval = max(1, int(parts.get('INTERVAL', '1') or 1))
-    count = int(parts['COUNT']) if parts.get('COUNT', '').isdigit() else None
+    # A broken converter could leave a rule the reader cannot expand: junk, a Unicode digit ('²'.isdigit()
+    # is True, int() disagrees) or an interval no datetime survives. Treat it as a single occurrence.
+    try:
+        interval = min(max(1, int(parts.get('INTERVAL', '1') or 1)), 1000)
+    except ValueError:
+        interval = 1
+    try:
+        count = int(parts['COUNT']) if parts.get('COUNT', '').isdigit() else None
+    except ValueError:
+        count = None
     until = _ymd(parts.get('UNTIL', '')) or until_limit
     days = sorted({_BYDAY[d[-2:].upper()] for d in parts.get('BYDAY', '').split(',') if d[-2:].upper() in _BYDAY})
     out, step = [], 0
@@ -741,7 +752,10 @@ def _event_lessons(ev, tz, limit):
     end = _local_dt(ev['DTEND'][1], ev['DTEND'][0], tz) if 'DTEND' in ev else None
     if not end and 'DURATION' in ev:
         dur = _duration(ev['DURATION'][1])
-        end = start + dur if dur else None
+        try:
+            end = start + dur if dur else None
+        except OverflowError:  # the duration fits timedelta but not any calendar
+            end = None
     if not end or end <= start:
         return []
     length = end - start

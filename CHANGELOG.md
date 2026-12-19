@@ -46,6 +46,13 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ### Naprawiono
 
+- **Kalendarz z uszkodzoną regułą powtarzania nie zatrzymuje już całej budowy** (`build.py`, `src/ics.js`): oba
+  czytniki kalendarzy mają teraz testy fuzzingowe z powtarzalnym ziarnem — obcięte i niedomknięte pliki, błędne
+  kodowanie, linie bez dwukropka, bajty NUL, psute reguły `RRULE` i `DURATION`. Testy złapały prawdziwe awarie:
+  nieczytelny `INTERVAL` w regule, `COUNT`, który wygląda jak liczba, a nią nie jest (jak `²`), i absurdalne
+  `DURATION`, potrafiące wyjść poza datę. Takie wartości liczą się teraz jako pojedyncze wystąpienie albo
+  pomijają tylko wadliwy przedmiot — zdrowe przedmioty tego samego kalendarza wczytują się dalej, a `build.py`
+  wciąż odrzuca do publikacji każdy kalendarz, który powinien.
 - **Przyciski i formularze na stronie grupy** (`src/group.html`): przyciski tekstowe na telefonie mają znów 32 px
   wysokości zamiast 44 px (obszar dotyku nadal 44 px), więc nie są już dużymi owalami obok małych etykiet. „Gdzie
   odrobić?”, „Pokaż wszystkie terminy przedmiotu” i „Dodaj do planu” to jedna mała niebieska pigułka z ikoną.
