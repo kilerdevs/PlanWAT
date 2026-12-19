@@ -265,8 +265,7 @@ statystyki, postęp, zmiany planu, wspólny wolny czas i zajęcia do odrobienia,
 ## Pokrycie wydziałów
 
 Plany ze stron wydziałów są odświeżane automatycznie. Wykres powstaje przy każdej publikacji strony, więc pokazuje
-liczbę udostępnionych grup na bieżąco. Liczbę grup każdego wydziału i czas ostatniego sprawdzenia pokazuje strona
-[PlanWAT /pokrycie/](https://kilerdevs.github.io/PlanWAT/pokrycie/).
+liczbę udostępnionych grup na bieżąco.
 
 <img src="https://kilerdevs.github.io/PlanWAT/pokrycie-wydzialow.svg" alt="Wykres słupkowy liczby udostępnionych grup według wydziału." width="760">
 

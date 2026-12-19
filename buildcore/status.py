@@ -7,10 +7,10 @@ import json
 import re
 
 from buildcore.assets import finish
-from buildcore.common import FACULTIES, MONTHS_SHORT, POKRYCIE_DIR, REPO_URL, SITE_NAME, STATUS_DIR, _ago, _day_label, _local, _stamp, _tz, count, faculty_of, plural, plural_grup, plural_wydzialy
+from buildcore.common import FACULTIES, MONTHS_SHORT, REPO_URL, SITE_NAME, STATUS_DIR, _ago, _day_label, _local, _tz, count, faculty_of, plural, plural_grup, plural_wydzialy
 from buildcore.seo import seo_head
 
-__all__ = ['CHANGE_DAYS', 'CHEVRON', 'COVERAGE_COLORS', 'COVERAGE_DAYS', 'FRESH_BUCKETS', 'FRESH_NONE', 'FRESH_NOPLAN', 'GRAPH_LEGEND', 'LIST_LEN', 'POKRYCIE_DESCRIPTION', 'POKRYCIE_TITLE', 'RUN_CAUSES', 'RUN_EVENTS', 'RUN_RESULTS', 'SERVER_TONE', 'STATUS_DESCRIPTION', 'STATUS_TITLE', 'TONE_RANK', '_bar_rects', '_changes_label', '_coverage_chart', '_fac_node', '_facs', '_faculties_done', '_group_list', '_state_groups', '_status_faculties', '_status_graph', '_status_link', '_status_parts', '_status_section', '_status_servers', '_strs', '_swatch', '_valid_run', 'count_up', 'count_up_rules', 'crawl_skipped', 'faculty_notes', 'latest_label', 'load_coverage', 'load_refresh_state', 'load_runs', 'minutes_label', 'plan_stats', 'render_coverage', 'render_plan_stats', 'render_pokrycie', 'render_skipped', 'render_status', 'render_status_runs', 'run_event', 'run_explanation', 'run_minutes', 'run_result_label', 'run_servers', 'run_tone', 'run_when', 'runner_role', 'runner_share', 'runner_state', 'share_parts', 'utc_moment']
+__all__ = ['CHANGE_DAYS', 'CHEVRON', 'COVERAGE_COLORS', 'COVERAGE_DAYS', 'FRESH_BUCKETS', 'FRESH_NONE', 'FRESH_NOPLAN', 'GRAPH_LEGEND', 'LIST_LEN', 'RUN_CAUSES', 'RUN_EVENTS', 'RUN_RESULTS', 'SERVER_TONE', 'STATUS_DESCRIPTION', 'STATUS_TITLE', 'TONE_RANK', '_bar_rects', '_changes_label', '_coverage_chart', '_fac_node', '_facs', '_faculties_done', '_group_list', '_state_groups', '_status_faculties', '_status_graph', '_status_link', '_status_parts', '_status_section', '_status_servers', '_strs', '_swatch', '_valid_run', 'count_up', 'count_up_rules', 'crawl_skipped', 'faculty_notes', 'latest_label', 'load_coverage', 'load_refresh_state', 'load_runs', 'minutes_label', 'plan_stats', 'render_coverage', 'render_plan_stats', 'render_skipped', 'render_status', 'render_status_runs', 'run_event', 'run_explanation', 'run_minutes', 'run_result_label', 'run_servers', 'run_tone', 'run_when', 'runner_role', 'runner_share', 'runner_state', 'share_parts', 'utc_moment']
 
 
 def _state_groups(path):
@@ -46,9 +46,6 @@ def load_refresh_state(path):
 STATUS_TITLE = f'Odświeżanie planów · {SITE_NAME}'
 STATUS_DESCRIPTION = ('Ostatnie przebiegi pobierania planów ze stron wydziałów: kiedy, na których serwerach '
                       'i co się zmieniło.')
-POKRYCIE_TITLE = f'Pokrycie wydziałów · {SITE_NAME}'
-POKRYCIE_DESCRIPTION = ('Które wydziały WAT mają plany zajęć na stronie, ile grup każdy opublikował i kiedy plany '
-                        'były ostatnio sprawdzane. Jak zgłosić brakujący plan.')
 
 
 RUN_RESULTS = ('ok', 'changed', 'degraded', 'incomplete', 'blocked', 'idle')
@@ -802,96 +799,6 @@ def render_status(template, runs, site_url='', assets=None, current=None, refres
     history = f'{REPO_URL}/blob/data/README.md' if runs else f'{REPO_URL}/actions/workflows/refresh.yml'
     page = page.replace('@@LATEST@@', latest).replace('@@RUNS@@', rows).replace('@@HISTORY_URL@@', history)
     page = page.replace('/*@@COUNTERS@@*/', count_up_rules(page))
-    return finish(page.replace('@@THEME_HEAD@@' + chr(10), ''), connect=False, assets=assets, asset_prefix='../')
-
-
-def render_pokrycie(template, current, refreshed, runs=(), site_url='', assets=None):
-    """The /pokrycie/ page: which faculties publish plans, how many groups each has and when they were last
-    checked, plus the latest pass and the way to ask for a missing plan. Like /stan/ it runs no script, and
-    every age is written against the last pass (or check), so rebuilding without new data says the same."""
-    e = lambda v: html.escape(str(v), quote=True)  # noqa: E731
-    refreshed = refreshed or {}
-    stats = plan_stats(current, refreshed, runs)
-    stamps = {}
-    for group in sorted(current):
-        entry = refreshed.get(group) if isinstance(refreshed.get(group), dict) else {}
-        if isinstance(entry.get('gone'), dict):
-            continue  # the faculty took the page down: a last check cannot make it fresh again
-        stamps[group] = utc_moment(entry.get('checked')) if isinstance(entry.get('checked'), str) else None
-    ref = utc_moment(runs[0]['ended']) if runs and runs[0].get('ended') else None
-    ref = ref or max((c for c in stamps.values() if c), default=None)
-    counts, latest = {}, {}
-    for group in sorted(current):
-        code = faculty_of(group)
-        counts[code] = counts.get(code, 0) + 1
-        moment = stamps.get(group)
-        if moment and (code not in latest or moment > latest[code]):
-            latest[code] = moment
-    fresh = ({code: row['fr1'] + stats['asked'].get(code, 0) for code, row in stats['faculties']}
-             if stats else {})
-    names = dict(FACULTIES)
-    codes = [code for code, _ in FACULTIES] + (['OTHER'] if counts.get('OTHER') else [])
-    top = max(counts.values(), default=0) or 1
-    rows = []
-    for code in codes:
-        n = counts.get(code, 0)
-        label = 'Pozostałe' if code == 'OTHER' else code
-        name = names.get(code, 'Pozostałe grupy')
-        code_html = (f'<a class="fcode" href="../?w={e(code)}">{e(label)}</a>' if n
-                     else f'<span class="fcode off">{e(label)}</span>')
-        bar = (f'<svg class="fbar" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" '
-               f'aria-label="{e(label)}: {plural_grup(n)}">'
-               f'<rect x="0" y="0" width="{100 * n / top:.2f}" height="10"></rect></svg>')
-        bits = []
-        if not n:
-            bits.append('brak opublikowanych planów')
-        else:
-            last = latest.get(code)
-            if last:
-                bits.append('ostatnio sprawdzono ' + _stamp(last.isoformat(), with_time=True))
-                if ref and ref >= last:
-                    bits.append(_ago(last, ref) + ' temu')
-            else:
-                bits.append('brak danych o sprawdzeniu')
-            if code in fresh:
-                bits.append(f'w ostatnich 6 h: {fresh[code]} z {n}')
-        rows.append(
-            f'<li class="covrow{"" if n else " empty"}">{code_html}<span class="fname">{e(name)}</span>'
-            f'<span class="fval">{plural_grup(n)}</span>{bar if n else ""}'
-            f'<span class="clast">{e(" · ".join(bits))}</span></li>')
-    faculties = '<ul class="cov">' + ''.join(rows) + '</ul>'
-    total = len(current)
-    with_plans = sum(1 for code, _ in FACULTIES if counts.get(code)) + (1 if counts.get('OTHER') else 0)
-    tiles = [('Grupy na stronie', str(total)), ('Wydziały z planami', str(with_plans)),
-             ('Sprawdzone w ostatnich 6 h', f"{stats['fresh']} z {stats['total']}" if stats else '—')]
-    summary = ('<dl class="stats" aria-label="Podsumowanie">'
-               + ''.join(f'<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>' for k, v in tiles) + '</dl>')
-    if stats and ref:
-        asof = f'<p class="asof">Stan na koniec ostatniego przebiegu: {e(run_when(ref.isoformat()))}.</p>'
-    elif ref:
-        asof = f'<p class="asof">Stan na podstawie ostatniego sprawdzenia: {e(run_when(ref.isoformat()))}.</p>'
-    else:
-        asof = '<p class="asof">Jeszcze nie sprawdzono planów — godziny pojawią się po pierwszym przebiegu odświeżania.</p>'
-    if runs:
-        last = runs[0]
-        refresh = ('<section class="card" aria-labelledby="passTitle">'
-                   '<h2 class="sub" id="passTitle">Ostatnie odświeżanie</h2>'
-                   f'<p class="passtime"><span class="dot {run_tone(last)}" aria-hidden="true"></span>'
-                   f'Ostatni przebieg · {e(run_when(last["planned"]))}</p>'
-                   f'<p class="passres">{e(run_result_label(last))}</p>'
-                   f'<p class="why">{e(run_explanation(last))}</p>'
-                   '<p class="morelink"><a href="../stan/">Przebiegi odświeżania, serwery i statystyki planów</a></p>'
-                   '</section>')
-    else:
-        refresh = ('<section class="card" aria-labelledby="passTitle">'
-                   '<h2 class="sub" id="passTitle">Odświeżanie planów</h2>'
-                   '<p class="why">Brak zapisanej historii przebiegów. Plany są sprawdzane automatycznie kilka razy '
-                   'na dobę; po pierwszym przebiegu pojawi się tu jego data i wynik.</p>'
-                   '<p class="morelink"><a href="../stan/">Historia odświeżania planów</a></p></section>')
-    page = template.replace('@@ASOF@@', asof).replace('@@SUMMARY@@', summary)
-    page = page.replace('@@FACULTIES@@', faculties).replace('@@REFRESH@@', refresh)
-    page = page.replace('@@SEO@@', seo_head(site_url, f'{POKRYCIE_DIR}/', POKRYCIE_TITLE, POKRYCIE_DESCRIPTION))
-    page = page.replace('@@TITLE@@', html.escape(POKRYCIE_TITLE)).replace('@@DESCRIPTION@@', html.escape(POKRYCIE_DESCRIPTION, quote=True))
     return finish(page.replace('@@THEME_HEAD@@' + chr(10), ''), connect=False, assets=assets, asset_prefix='../')
 
 

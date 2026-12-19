@@ -425,7 +425,7 @@ def looks_like_person(full):
 
 # Academic and military titles only. The wider TITLE_WORDS also holds words like "st" and "wat",
 # which open real room names ("ST.nr 1(PWC2)"), so they cannot decide whether a room is a person.
-ROOM_TITLES = {"dr", "hab", "prof", "inż", "inz", "mgr", "lic", "płk", "ppłk", "mjr", "kpt", "por",
+ROOM_TITLES = {"dr", "dra", "drem", "hab", "prof", "inż", "inz", "mgr", "lic", "płk", "ppłk", "mjr", "kpt", "por",
                "ppor", "gen", "bryg", "rez", "ucz"}
 
 

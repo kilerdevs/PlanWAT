@@ -337,7 +337,8 @@ def _unfold(source):
 
 
 # Academic and military titles. A room part that is such a title followed by a capitalised name is a person.
-_TITLES = {'dr', 'hab', 'prof', 'inż', 'inz', 'mgr', 'lic', 'płk', 'ppłk', 'plk', 'pplk', 'mjr', 'kpt', 'por', 'ppor', 'gen', 'bryg', 'rez', 'ucz'}
+# 'dra'/'drem': dr declined, as in a note 'tylko podgrupa dra Kowalskiego'
+_TITLES = {'dr', 'dra', 'drem', 'hab', 'prof', 'inż', 'inz', 'mgr', 'lic', 'płk', 'ppłk', 'plk', 'pplk', 'mjr', 'kpt', 'por', 'ppor', 'gen', 'bryg', 'rez', 'ucz'}
 
 
 # A lecturer alias left in the room: initial(s) glued to a capitalised surname ('AKowalski'). Real rooms never have

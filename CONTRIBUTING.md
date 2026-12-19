@@ -119,6 +119,8 @@ Potem dodaj ten sam klucz publiczny na GitHubie w **Settings → SSH and GPG key
 - PR-y dotykające `timetables/` dostają automatyczne komentarze o zmianach w planach grup (bot `plan-diff`):
   dodane, usunięte i przeniesione zajęcia oraz kontrolę, czy w plikach nie ma danych kadry.
 - Dodaj wiersz w **Unreleased** w [CHANGELOG.md](CHANGELOG.md) dla wszystkiego, co użytkownik zauważy.
+- Większą nowość dla użytkowników pokaż w „Co nowego” (`#newsSheet` w `src/group.html`): zamień slajdy na nowe i podnieś
+  `data-version` do numeru wydania — arkusz otworzy się raz każdemu, kto już widział przewodnik.
 - Komunikaty commitów: krótkie podsumowanie w trybie rozkazującym, opcjonalnie z prefiksem obszaru (`Reader: …`, `Build: …`,
   `CI: …`, `Timetable: …`).
 

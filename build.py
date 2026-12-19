@@ -9,7 +9,6 @@ Output (default: site/):
     mapa/index.html       campus map: MapLibre, OpenFreeMap's style, tiles, glyphs and sprites, all vendored in src/map/
     prywatnosc/index.html privacy notice and terms of use
     stan/index.html       the last refresh passes (refresh-runs.json next to --state), without a line of script
-    pokrycie/index.html   which faculties publish plans, their group counts and last check, without a line of script
     moje/index.html       one timetable out of two to four groups of the same term, merged in the browser
     assets/               the styles and scripts the pages share (each name carries a hash of its bytes)
     pokrycie-wydzialow.svg  faculty coverage chart for README.md, drawn from the groups of this build
@@ -83,7 +82,7 @@ def update_nginx(conf_path, scripts, styles):
 
 
 def reserved_names():
-    return (DATA_DIR, MAP_DIR, ICONS_DIR, POKRYCIE_DIR, PRIVACY_DIR, STATUS_DIR, MOJE_DIR, ASSETS_DIR)
+    return (DATA_DIR, MAP_DIR, ICONS_DIR, PRIVACY_DIR, STATUS_DIR, MOJE_DIR, ASSETS_DIR)
 
 
 def overlay(src, timetables):
@@ -198,8 +197,6 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
     write(f'{STATUS_DIR}/index.html', render_status((SRC / 'stan.html').read_text(encoding='utf-8'), runs, site_url, assets,
                                                     current, refreshed, coverage,
                                                     list(skipped) + crawl_skipped(refreshed, current)))
-    write(f'{POKRYCIE_DIR}/index.html', render_pokrycie((SRC / 'pokrycie.html').read_text(encoding='utf-8'),
-                                                        current, refreshed, runs, site_url, assets))
     write(f'{MOJE_DIR}/index.html', render_moje((SRC / 'moje.html').read_text(encoding='utf-8'),
                                                 ics_js, merge_js, assets=assets, site_url=site_url))
     (out / 'robots.txt').write_text(robots_txt(base_path, noindex, site_url), encoding='utf-8')

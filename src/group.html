@@ -746,25 +746,6 @@
   .session-banner b { color: var(--t1); font-weight: 600; }
   .session-banner span { max-width: 42ch; }
 
-  /* breaks and exam periods come from the faculty calendar as "-" blocks: they are not classes */
-  .week-notes { display: grid; gap: var(--sp-2); }
-  .week-note {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-3) var(--sp-4);
-    border-radius: var(--r-card);
-    background: var(--s2);
-    box-shadow: var(--edge), 0 0 0 1px var(--line-2);
-    color: var(--t2);
-    font-size: var(--fs-13);
-  }
-  .week-note .i { flex: none; width: 20px; height: 20px; color: var(--t3); }
-  .week-note .week-note-text { display: grid; gap: 1px; min-width: 0; }
-  .week-note b { color: var(--t1); font-weight: 600; }
-  .week-note.session { background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent-ring); }
-  .week-note.session .i { color: var(--accent); }
-  .week-note .link { margin-left: auto; flex: none; }
   .week-empty { margin: var(--sp-2) 0 0; font-size: var(--fs-13); color: var(--t2); }
   .day-note { padding: 1px 8px; border-radius: var(--r-pill); background: var(--s3); color: var(--t2); font-size: var(--fs-12); font-weight: 600; }
 
@@ -1150,10 +1131,9 @@
   .notice-actions { display: flex; gap: var(--sp-2); }
 
   /* ================= notifications: one stack above the plan ================= */
-  /* the page's notices, a load error and the week's breaks and exam periods, in one card style, most important
-     first; toasts come out of the same place (just under the bar) */
+  /* the page's notices and a load error, in one card style, most important first; toasts come out of the same place (just under the bar) */
   .notices { display: grid; gap: var(--sp-2); }
-  .notices:has(> .notice:not([hidden]), > #weekNotes:not(:empty)) { padding-block: var(--sp-2) var(--sp-3); }
+  .notices:has(> .notice:not([hidden])) { padding-block: var(--sp-2) var(--sp-3); }
   .notices .notice { margin-top: 0; }
   .notices .session-banner {
     display: flex;
@@ -1169,7 +1149,6 @@
   }
   .notices .session-banner .i { flex: none; width: 20px; height: 20px; color: var(--warn); }
   .notices .session-banner span { max-width: none; }
-  #weekNotes:empty, body[data-view="list"] #weekNotes, body[data-view="month"] #weekNotes { display: none; }
   .link {
     min-height: 32px;
     padding: 4px 10px;
@@ -1442,15 +1421,15 @@
   .bar-track, .bar-fill { display: block; }
   .bar-track { height: 10px; border-radius: 4px; background: var(--s3); overflow: hidden; }
   .bar-fill { height: 100%; width: calc(var(--w, 0) * 1%); border-radius: 4px; background: var(--t3); transform-origin: left; animation: grow-x var(--dur-slow) var(--ease-out) backwards; }
-  /* the semester heatmap: one cell per week, darker with more teaching hours; a tap opens that week */
-  .heat { display: grid; grid-template-columns: repeat(auto-fit, minmax(26px, 1fr)); gap: 4px; margin-top: var(--sp-2); }
-  .heat button { position: relative; min-width: 0; min-height: 28px; padding: 0; border: 1px solid var(--line-2); border-radius: 5px; background: var(--s3); cursor: pointer; overflow: hidden; }
-  .heat .fill { position: absolute; inset: 0; background: var(--accent); opacity: calc(var(--w, 0) * 0.0075); }
-  .heat button.is-cur { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .heat .mark { position: absolute; bottom: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--t1); }
-  .heat .exam { right: 3px; }
-  .heat .credit { left: 3px; background: var(--free); }
-  .heat-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-12); color: var(--t3); font-variant-numeric: tabular-nums; }
+  /* hours per week, one column each; a column opens its week */
+  .cols { display: flex; align-items: flex-end; gap: 2px; height: 120px; margin-top: var(--sp-2); padding-bottom: 1px; border-bottom: 1px solid var(--line-2); }
+  .cols button { flex: 1; display: flex; align-items: flex-end; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 4px 4px 0 0; background: none; cursor: pointer; }
+  .cols button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cols span { width: 100%; min-height: 1px; height: calc(var(--h, 0) * 1%); border-radius: 4px 4px 0 0; background: var(--t3); transform-origin: bottom; animation: grow-y var(--dur-slow) var(--ease-out) backwards; }
+  @media (hover: hover) { .cols button:hover span { background: var(--t2); } }
+  @keyframes grow-y { from { transform: scaleY(0); } }
+  .cols button.is-cur span { background: var(--accent); }
+  .cols-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-12); color: var(--t3); font-variant-numeric: tabular-nums; }
   /* the charts grow from their baseline when they are drawn */
   @keyframes grow-x { from { transform: scaleX(0); } }
   .facts-list { display: grid; gap: 6px; margin: 0; }
@@ -2000,11 +1979,48 @@
   .tm-tool:nth-child(3) { animation-delay: 0.24s; }
   .tm-tool span { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; background: var(--s2); box-shadow: var(--edge); color: var(--accent-text); }
   .tm-tool .i { width: 24px; height: 24px; }
+  /* "Co nowego" demos: a tool button pressed, two groups sliding into one plan */
+  .tm-btn { flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; font-size: var(--fs-15); font-weight: 600; color: var(--t1); }
+  .tm-btn::before { content: none; }
+  .tm-btn .i { width: 20px; height: 20px; color: var(--accent-text); }
+  .tm-merge { position: absolute; top: 44px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; }
+  .tm-merge span { padding: 8px 14px; border-radius: 99px; background: var(--s2); box-shadow: var(--edge); font-size: var(--fs-13); font-weight: 600; color: var(--t1); animation: tm-merge-l 5s var(--ease-out) infinite; }
+  .tm-merge span + span { animation-name: tm-merge-r; }
+  @keyframes tm-merge-l { 0%, 12% { transform: translateX(-28px); opacity: 0.5; } 32%, 100% { transform: none; opacity: 1; } }
+  @keyframes tm-merge-r { 0%, 12% { transform: translateX(28px); opacity: 0.5; } 32%, 100% { transform: none; opacity: 1; } }
+  /* the result pill of a tapped button, in step with .tm-tap */
+  .tm-res-tap { animation: tm-list 4.2s var(--ease-out) infinite; }
+  /* a QR code draws in row by row, a viewfinder snaps on, a scan line sweeps, the corners turn green, the plan opens */
+  .tm-qr { position: absolute; left: 50%; top: 24px; width: 104px; height: 104px; margin-left: -52px; padding: 9px; border-radius: 14px; background: #fff; box-shadow: var(--edge), 0 8px 24px rgb(0 0 0 / 0.25); animation: tm-qr-in 5s var(--ease-out) infinite; }
+  .tm-qr svg { display: block; width: 100%; height: 100%; fill: #1d1d1f; animation: tm-qr-draw 5s infinite; }
+  .tm-qr-scan { position: absolute; left: 4px; right: 4px; top: 6px; height: 3px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 12px 3px color-mix(in srgb, var(--accent) 60%, transparent); opacity: 0; animation: tm-qr-scan 5s var(--ease-out) infinite; }
+  .tm-qr-c {
+    position: absolute; width: 20px; height: 20px; border: 3px solid var(--accent); opacity: 0;
+    top: calc(50% - 10px + var(--dy) * 58px); left: calc(50% - 10px + var(--dx) * 58px);
+    border-radius: 2px; animation: tm-qr-frame 5s var(--ease-out) infinite;
+  }
+  .tm-qr-c.tl { --dx: -1; --dy: -1; border-right: 0; border-bottom: 0; }
+  .tm-qr-c.tr { --dx: 1; --dy: -1; border-left: 0; border-bottom: 0; }
+  .tm-qr-c.bl { --dx: -1; --dy: 1; border-right: 0; border-top: 0; }
+  .tm-qr-c.br { --dx: 1; --dy: 1; border-left: 0; border-top: 0; }
+  .tm-res-qr { animation: tm-qr-pill 5s var(--ease-out) infinite; }
+  @keyframes tm-qr-in { 0% { opacity: 0; transform: scale(0.9); } 6%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(0.96); } }
+  @keyframes tm-qr-draw { 0%, 6% { clip-path: inset(0 0 100% 0); animation-timing-function: steps(21, end); } 30%, 100% { clip-path: inset(0); } }
+  @keyframes tm-qr-frame {
+    0%, 32% { opacity: 0; transform: translate(calc(var(--dx) * 8px), calc(var(--dy) * 8px)); }
+    40%, 62% { opacity: 1; transform: none; border-color: var(--accent); }
+    68%, 90% { opacity: 1; transform: none; border-color: var(--free); }
+    97%, 100% { opacity: 0; transform: none; border-color: var(--free); }
+  }
+  @keyframes tm-qr-scan { 0%, 38% { opacity: 0; transform: none; } 42% { opacity: 1; transform: none; } 62% { opacity: 1; transform: translateY(89px); } 66%, 100% { opacity: 0; transform: translateY(89px); } }
+  @keyframes tm-qr-pill { 0%, 64% { opacity: 0; transform: translateY(10px) scale(0.97); } 72%, 90% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateY(10px) scale(0.97); } }
   @keyframes tm-pop { from { opacity: 0; transform: translateY(10px) scale(0.9); } to { opacity: 1; transform: none; } }
 
   @media (prefers-reduced-motion: reduce) {
     .tm-rail, .tm-finger, .tm-pill, .tm-list, .tm-tap, .tm-pick, .tm-found, .tm-tool, .tm-mapbtn, .tm-roomlink, .tm-mini, .tm-pin, .tm-tap2, .tm-free, .tm-bars i, .tm-frchips .on, .tm-frbar .f, .tm-swap > span, .tm-list span, .tm-found span, .tm-facts span,
-    .tm-ptile-on, .tm-chips, .tm-chip-pick, .tm-res, .tm-chipbtn, .tm-bubble, .tm-printer, .tm-paper { animation: none; }
+    .tm-ptile-on, .tm-chips, .tm-chip-pick, .tm-res, .tm-chipbtn, .tm-bubble, .tm-printer, .tm-paper, .tm-merge span, .tm-res-tap, .tm-qr, .tm-qr svg, .tm-qr-scan, .tm-qr-c, .tm-res-qr { animation: none; }
+    .tm-qr-c, .tm-res-qr, .tm-res-tap { opacity: 1; }
+    .tm-qr-scan { display: none; }
     .tm-chips, .tm-res, .tm-bubble { opacity: 1; }
     .tm-paper { transform: none; }
     .semprog .wk { transition: opacity var(--dur-fast); }
@@ -2076,7 +2092,6 @@
     .week .skel { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 12px; }
     .week .skel-col + .skel-col { display: block; }
     .week .session-banner { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--sp-3); }
-    .week-note { padding: 10px var(--sp-4); }
     .week .colbg {
       display: block;
       grid-column: var(--col);
@@ -2101,7 +2116,9 @@
       padding: var(--sp-3) var(--sp-2) var(--sp-2);
     }
     .week .dow { min-width: 0; font-size: var(--fs-17); }
-    .week .dsub { order: 1; flex: 1 0 100%; display: flex; gap: var(--sp-2); align-items: baseline; }
+    /* six or seven narrow columns: the parts wrap whole ("24 gru", "Przerwa"), never inside a word */
+    .week .dsub { order: 1; flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px var(--sp-2); align-items: baseline; }
+    .week .dsub > * { white-space: nowrap; }
     .week .date { font-size: var(--fs-13); }
     .week .count, .week .empty-day { margin-left: 0; font-size: var(--fs-13); }
     .week .daymap { margin-left: auto; padding: 2px 6px; }
@@ -2120,6 +2137,7 @@
       grid-row: calc(var(--row, 1) + 1 + var(--off, 0));
       grid-template-columns: 4px minmax(0, 1fr);
       grid-template-areas: "cap time" "cap info";
+      grid-template-rows: auto 1fr;  /* a card stretched to its row's tallest keeps its text together at the top */
       gap: 6px var(--sp-3);
       padding: 14px var(--sp-4) var(--sp-4) 14px;
       border-radius: var(--r-card);
@@ -2134,6 +2152,10 @@
     .week .lesson .time .end { display: inline; }
     .week .lesson .time .end::before { content: '–'; }
     .week .lesson .time .dur { display: inline; margin: 0 0 0 auto; padding-left: var(--sp-2); }
+    /* six or seven columns: a card too narrow for "08:00–09:35  95 min" on one line drops the length (the end time
+       says it) instead of wrapping it under the time */
+    .week .lesson { container-type: inline-size; }
+    @container (max-width: 200px) { .week .lesson .time .dur { display: none; } }
     .week .lesson .tick { margin: 0 0 0 6px; align-self: center; }
     .week .lesson .info { grid-area: info; }
     .week .lesson .subj { font-size: var(--fs-15); }
@@ -2233,7 +2255,7 @@
     .weekbtn .i, .legend summary .i, .mysub-toggle .i { transition: none; }
     dialog.sheet, .legend::details-content { transition: none; }
     .month[data-dir] { --vt-x: 0px; }
-    .view-in, .month-grid.is-entering, .month-head h2.is-entering, .bar-fill { animation: none; }
+    .view-in, .month-grid.is-entering, .month-head h2.is-entering, .bar-fill, .cols span { animation: none; }
     .notice, .toolpanel, .pm-panel, .field, table.data, .mysub-parts, .seg.has-pill::before, .tabs.has-pill::before { transition: none; }
     .hero, .tools, .tools.toggled, .tools.open, .scrim, .scrim.open { transition: none; }
     ::view-transition-group(*) { animation-duration: 0s; }
@@ -2330,6 +2352,8 @@
   <symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
   <symbol id="i-calendar-x" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m14 14-4 4"/><path d="m10 14 4 4"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol>
   <symbol id="i-calendar-plus" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M3 10h18"/><path d="M16 19h6"/><path d="M19 16v6"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></symbol>
@@ -2380,8 +2404,8 @@
         <button class="dl" id="extrasBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-calendar-plus"/></svg>Moje dodatkowe zajęcia</button>
         <button class="dl" id="tourBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-help"/></svg>Jak korzystać</button>
         <button class="dl" id="qrBtn" type="button" aria-haspopup="dialog"@@QR@@><svg class="i" aria-hidden="true" focusable="false"><use href="#i-qr"/></svg>Kod QR</button>
-        <button class="dl" id="saveBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span id="saveBtnText">Zapisz na urządzeniu</span></button>
-        <span id="installRow" hidden><button class="dl" id="installBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Zainstaluj aplikację</button><span id="installHint" class="muted"></span></span>
+        <button class="dl" id="saveBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-wifi-off"/></svg><span id="saveBtnText">Zapisz na urządzeniu</span></button>
+        <span id="installRow" hidden><button class="dl" id="installBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-smartphone"/></svg>Zainstaluj aplikację</button><span id="installHint" class="muted"></span></span>
       </div>
       <div class="toolpanel" id="tp-export" role="tabpanel" aria-labelledby="tt-export" hidden>
         <a class="dl" id="icsLink" href="plan.ics" download="plan-@@GROUP@@.ics"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Pobierz plan (.ics)</a>
@@ -2457,7 +2481,6 @@
       <span class="notice-text" id="hiddenText"></span>
       <span class="notice-actions"><button class="link" id="hiddenEdit" type="button">Zmień</button></span>
     </div>
-    <div class="week-notes" id="weekNotes"></div>
   </section>
 
   <section class="week wrap" id="weekBody" aria-label="Zajęcia w wybranym tygodniu">
@@ -2643,7 +2666,7 @@
         <div class="tm-tools">
           <div class="tm-tool"><span><svg class="i" focusable="false"><use href="#i-calendar-plus"/></svg></span>Kalendarz</div>
           <div class="tm-tool"><span><svg class="i" focusable="false"><use href="#i-user"/></svg></span>Moje przedmioty</div>
-          <div class="tm-tool"><span><svg class="i" focusable="false"><use href="#i-download"/></svg></span>Aplikacja</div>
+          <div class="tm-tool"><span><svg class="i" focusable="false"><use href="#i-smartphone"/></svg></span>Aplikacja</div>
         </div>
       </div>
       <h3>Plan na Twoich zasadach</h3>
@@ -2656,6 +2679,58 @@
     <div class="tour-actions">
       <button class="tour-skip" id="tourSkip" type="button">Pomiń</button>
       <button class="tour-next" id="tourNext" type="button">Dalej</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- "Co nowego": once per release, for visitors who have seen the tour. A release with new slides bumps data-version. -->
+<dialog class="sheet tour" id="newsSheet" data-version="2.2.0" aria-labelledby="newsTitle">
+  <div class="sheet-head" id="newsHead">
+    <span class="grab" aria-hidden="true"></span>
+    <h2 id="newsTitle">Co nowego w PlanWAT</h2>
+    <button class="round round-sm" id="newsClose" type="button" aria-label="Zamknij"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="tour-track" id="newsTrack" tabindex="0" aria-label="Nowości, przesuwaj w bok">
+    <section class="tour-slide" aria-label="Nowość 1 z 4">
+      <div class="tour-art" aria-hidden="true">
+        <div class="tm-card tm-pick tm-btn"><svg class="i" focusable="false"><use href="#i-rotate-ccw"/></svg>Historia zmian</div>
+        <span class="tm-tap"></span>
+        <div class="tm-found"><b>Zmiana planu, 19.12</b><span><em>+ Obrona powietrzna</em>wt 22.12 · 11:40</span><span><em>− Obrona powietrzna</em>wt 22.12 · 13:30</span></div>
+      </div>
+      <h3>Historia zmian planu</h3>
+      <p>Co się zmieniło w planie Twojej grupy w ostatnich 30 dniach: dodane, usunięte i przeniesione zajęcia. Znajdziesz ją w Narzędziach, w zakładce Analiza.</p>
+    </section>
+    <section class="tour-slide" aria-label="Nowość 2 z 4">
+      <div class="tour-art" aria-hidden="true">
+        <div class="tm-merge"><span>WCY26KY3S1</span><span>WCY26KY2S1</span></div>
+        <div class="tm-res"><b>Mój plan</b>wspólne · kolizje</div>
+      </div>
+      <h3>Kilka grup w jednym planie</h3>
+      <p>„Mój plan” łączy plany 2–4 grup z tego samego semestru: wspólne zajęcia są oznaczone, a nakładające się w czasie dostają znacznik „kolizja”. Link do niego jest na stronie głównej.</p>
+    </section>
+    <section class="tour-slide" aria-label="Nowość 3 z 4">
+      <div class="tour-art" aria-hidden="true">
+        <div class="tm-qr"><svg viewBox="0 0 21 21" focusable="false"><path d="M0 0h7v1h-7zM8 0h1v1h-1zM10 0h3v1h-3zM14 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h2v1h-2zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM11 2h1v1h-1zM14 2h1v1h-1zM16 2h3v1h-3zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h3v1h-3zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM11 4h1v1h-1zM14 4h1v1h-1zM16 4h3v1h-3zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h4v1h-4zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h7v1h-7zM11 7h2v1h-2zM0 8h4v1h-4zM6 8h1v1h-1zM8 8h6v1h-6zM16 8h3v1h-3zM20 8h1v1h-1zM2 9h4v1h-4zM7 9h1v1h-1zM10 9h6v1h-6zM17 9h1v1h-1zM20 9h1v1h-1zM2 10h3v1h-3zM6 10h1v1h-1zM11 10h1v1h-1zM17 10h1v1h-1zM19 10h2v1h-2zM1 11h2v1h-2zM4 11h1v1h-1zM7 11h1v1h-1zM11 11h1v1h-1zM14 11h1v1h-1zM16 11h2v1h-2zM19 11h1v1h-1zM0 12h2v1h-2zM4 12h3v1h-3zM8 12h2v1h-2zM12 12h1v1h-1zM8 13h1v1h-1zM10 13h2v1h-2zM14 13h2v1h-2zM17 13h1v1h-1zM19 13h2v1h-2zM0 14h7v1h-7zM9 14h1v1h-1zM11 14h2v1h-2zM15 14h3v1h-3zM0 15h1v1h-1zM6 15h1v1h-1zM10 15h1v1h-1zM17 15h4v1h-4zM0 16h1v1h-1zM2 16h3v1h-3zM6 16h1v1h-1zM10 16h1v1h-1zM12 16h3v1h-3zM17 16h4v1h-4zM0 17h1v1h-1zM2 17h3v1h-3zM6 17h1v1h-1zM8 17h1v1h-1zM10 17h2v1h-2zM14 17h1v1h-1zM16 17h4v1h-4zM0 18h1v1h-1zM2 18h3v1h-3zM6 18h1v1h-1zM8 18h2v1h-2zM12 18h1v1h-1zM14 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h3v1h-3zM13 19h1v1h-1zM15 19h2v1h-2zM20 19h1v1h-1zM0 20h7v1h-7zM8 20h3v1h-3zM13 20h1v1h-1zM15 20h3v1h-3z"/></svg><span class="tm-qr-scan"></span><i class="tm-qr-c tl"></i><i class="tm-qr-c tr"></i><i class="tm-qr-c bl"></i><i class="tm-qr-c br"></i></div>
+        <div class="tm-res tm-res-qr"><b>Zeskanowano</b>Otwieram plan WCY26KY3S1</div>
+      </div>
+      <h3>Kod QR planu</h3>
+      <p>„Kod QR” w Narzędziach pokazuje kod z adresem planu Twojej grupy. Pokaż go znajomym albo pobierz i wydrukuj — po zeskanowaniu plan otworzy się od razu.</p>
+    </section>
+    <section class="tour-slide" aria-label="Nowość 4 z 4">
+      <div class="tour-art" aria-hidden="true">
+        <div class="tm-card tm-pick tm-btn"><svg class="i" focusable="false"><use href="#i-calendar-plus"/></svg>Dodaj do planu</div>
+        <span class="tm-tap"></span>
+        <div class="tm-res tm-res-tap"><b>Odrabianie</b>Ćw. nr 4 · WCY26KY2S1 · śr 09:50</div>
+      </div>
+      <h3>Odrabianie w Twoim planie</h3>
+      <p>Znalazłeś w „Gdzie odrobić?” zajęcia innej grupy? „Dodaj do planu” wpisze je do Twojego planu. Dotknięcie wiersza otwiera je w planie tamtej grupy, a dodane zajęcia usuniesz jednym dotknięciem.</p>
+    </section>
+  </div>
+  <div class="tour-foot">
+    <div class="tour-dots" id="newsDots"></div>
+    <div class="tour-actions">
+      <button class="tour-skip" id="newsSkip" type="button">Pomiń</button>
+      <button class="tour-next" id="newsNext" type="button">Dalej</button>
     </div>
   </div>
 </dialog>
@@ -2708,7 +2783,7 @@
   var finePointer = mq('(hover: hover) and (pointer: fine)');
   var gridQuery = mql('(min-width: 1080px)');
   function isGrid() { return !!(gridQuery && gridQuery.matches); }
-  var state = { weekIndex: 0, currentIndex: 0, data: null, official: null, byDate: {}, officialByDate: {}, dir: 0, focus: null, pending: null, booted: false, liveTarget: null, subjects: [], hidden: [], rawText: '', days: DAY_ORDER, view: 'week', showPast: false, month: null, breaks: [], sessionRanges: [], extraItems: [], extraTitles: [] };
+  var state = { weekIndex: 0, currentIndex: 0, data: null, official: null, byDate: {}, officialByDate: {}, dir: 0, focus: null, pending: null, booted: false, liveTarget: null, subjects: [], hidden: [], rawText: '', days: DAY_ORDER, view: 'week', showPast: false, month: null, sessionRanges: [], extraItems: [], extraTitles: [] };
   var revealIO = null;
 
   function noop() {}
@@ -3000,38 +3075,11 @@
     $('nextBtn').disabled = state.weekIndex === d.weeks.length - 1;
     $('todayBtn').classList.toggle('show', state.weekIndex !== state.currentIndex);
 
-    var weekStart = week.monday, weekEnd = isoOf(addDays(monday, 6));
-    var notes = [];
-    (state.breaks || []).forEach(function (r) {
-      if (r.from <= weekEnd && r.to >= weekStart) notes.push({ kind: 'break', range: r });
-    });
-    (state.sessionRanges || []).forEach(function (r) {
-      if (r.from <= weekEnd && r.to >= weekStart) notes.push({ kind: 'session', range: r });
-    });
-    notes.sort(function (a, b) { return a.range.from < b.range.from ? -1 : a.range.from > b.range.from ? 1 : 0; });
-
     var body = $('weekBody');
     body.replaceChildren();
     body.classList.remove('is-entering');
     body.setAttribute('data-dir', state.dir > 0 ? 'next' : state.dir < 0 ? 'prev' : 'none');
 
-    /* the week's breaks and exam periods are notifications: they join the stack above the plan */
-    var notesBox = $('weekNotes');
-    notesBox.replaceChildren();
-    notes.forEach(function (n) {
-      var note = el('div', 'week-note' + (n.kind === 'session' ? ' session' : ''));
-      note.appendChild(icon(n.kind === 'session' ? 'clock' : 'calendar-x'));
-      var noteText = note.appendChild(el('span', 'week-note-text'));
-      noteText.appendChild(el('b', null, n.range.label));
-      noteText.appendChild(el('span', null, shortDate(n.range.from) + (n.range.from === n.range.to ? '' : ' – ' + shortDate(n.range.to))));
-      if (n.kind === 'session') {
-        var open = el('button', 'link', 'Terminy');
-        open.type = 'button';
-        open.addEventListener('click', function () { openSession(); });
-        note.appendChild(open);
-      }
-      notesBox.appendChild(note);
-    });
     var off = 0;
     if (!total) {
       /* an unpublished plan is already said by #staleNotice in the stack: the week only shows that it is empty */
@@ -3077,7 +3125,7 @@
       var sub = el('span', 'dsub');
       sub.appendChild(el('span', 'date', fmtDayDate(dt)));
       if (lessons.length) sub.appendChild(el('span', 'count', blocks(lessons.length)));
-      else sub.appendChild(el('span', 'empty-day', 'Brak zajęć'));
+      else if (!marks.length) sub.appendChild(el('span', 'empty-day', 'Brak zajęć'));  /* a break says it already */
       if (marks.length) sub.appendChild(el('span', 'day-note', marks.some(isBreakLesson) ? 'Przerwa' : 'Sesja'));
       appendDayMap(sub, dtIso, lessons);
       head.appendChild(sub);
@@ -3658,9 +3706,10 @@
     });
   }
 
-  /* ================= first-visit tour (touch layouts) and the "Jak korzystać" button ================= */
-  function initTour() {
-    var d = $('tourSheet'), track = $('tourTrack'), dotsBox = $('tourDots'), nextBtn = $('tourNext'), skipBtn = $('tourSkip'), opener = null;
+  /* ================= first-visit tour, "Jak korzystać" and "Co nowego": one swipeable sheet of slides ================= */
+  /* p: the sheet's id prefix (tourSheet, tourTrack, ...); returns open(opener) */
+  function slideSheet(p, step, doneLabel) {
+    var d = $(p + 'Sheet'), track = $(p + 'Track'), dotsBox = $(p + 'Dots'), nextBtn = $(p + 'Next'), skipBtn = $(p + 'Skip'), opener = null;
     var last = track.children.length - 1, dots = [], pending = -1; /* pending: the slide a smooth scroll is heading to */
     function current() { return Math.max(0, Math.min(last, Math.round(track.scrollLeft / Math.max(1, track.clientWidth)))); }
     /* a second tap while a slide is still gliding jumps instead: the browser drops a smooth scroll started mid-glide */
@@ -3673,7 +3722,7 @@
       (function (n) {
         var b = el('button');
         b.type = 'button';
-        b.setAttribute('aria-label', 'Krok ' + (n + 1) + ' z ' + (last + 1));
+        b.setAttribute('aria-label', step + ' ' + (n + 1) + ' z ' + (last + 1));
         b.addEventListener('click', function () { goTo(n); });
         dotsBox.appendChild(b);
         dots.push(b);
@@ -3683,7 +3732,7 @@
       var n = current();
       if (n === pending) pending = -1;
       dots.forEach(function (b, k) { b.setAttribute('aria-current', String(k === n)); track.children[k].classList.toggle('is-on', k === n); });
-      nextBtn.textContent = n === last ? 'Zaczynamy' : 'Dalej';
+      nextBtn.textContent = n === last ? doneLabel : 'Dalej';
       skipBtn.hidden = n === last;
     }
     var ticking = false;
@@ -3701,24 +3750,30 @@
       if (e.key === 'ArrowRight' && current() < last) { goTo(current() + 1); e.preventDefault(); }
       else if (e.key === 'ArrowLeft' && current() > 0) { goTo(current() - 1); e.preventDefault(); }
     });
-    initDialog(d, $('tourHead'), $('tourClose'), function () {
+    initDialog(d, $(p + 'Head'), $(p + 'Close'), function () {
       if (opener && document.body.contains(opener)) opener.focus({ preventScroll: true });
       opener = null;
     });
-    function open(from) {
-      if (d.open || sheet.open || tool.open) return;
+    return function open(from) {
+      if (d.open || sheet.open || tool.open || $('tourSheet').open || $('newsSheet').open) return;
       opener = from || null;
       d.showModal();
       track.scrollLeft = 0;
       update();
       sheetIn(d);
       nextBtn.focus({ preventScroll: true });
-      store.set('tour', 1);
-    }
-    $('tourBtn').addEventListener('click', function (e) { open(e.currentTarget); });
-    /* once per browser, on every layout; automated browsers get it with ?tour=1 */
-    var auto = !store.get('tour', 0) && (!navigator.webdriver || /[?&]tour=1(&|$)/.test(location.search));
-    if (auto) setTimeout(function () { if (!document.hidden && state.view === 'week') open(null); }, 1400);
+    };
+  }
+  function initTour() {
+    var openTour = slideSheet('tour', 'Krok', 'Zaczynamy'), openNews = slideSheet('news', 'Nowość', 'Gotowe');
+    var news = $('newsSheet').getAttribute('data-version');
+    $('tourBtn').addEventListener('click', function (e) { store.set('tour', 1); openTour(e.currentTarget); });
+    /* each once per browser, on every layout, only on the week view; automated browsers need ?tour=1 / ?news=1 */
+    function later(fn) { setTimeout(function () { if (!document.hidden && state.view === 'week') fn(); }, 1400); }
+    var asked = function (name) { return !navigator.webdriver || new RegExp('[?&]' + name + '=1(&|$)').test(location.search); };
+    /* a first visit: everything is new to them, so the tour stands in for this release's news too */
+    if (!store.get('tour', 0)) { if (asked('tour')) later(function () { store.set('tour', 1); store.set('news', news); openTour(null); }); }
+    else if (store.get('news', '') !== news && asked('news')) later(function () { store.set('news', news); openNews(null); });
   }
 
   /* ================= tools: everything below is free and works without an account ================= */
@@ -3904,22 +3959,6 @@
   }
 
   /* ---------- the tool sheet ---------- */
-  /* the public address of this page: canonical on the published site, this copy's URL elsewhere */
-  function pageBaseUrl() {
-    var canon = document.querySelector('link[rel="canonical"]');
-    return canon ? canon.href.split('#')[0] : location.href.split('#')[0];
-  }
-  function copyToolLink(body, id, link) {
-    var row = body.appendChild(el('div', 'session-actions'));
-    var b = row.appendChild(el('button', 'link tint'));
-    b.type = 'button';
-    b.id = id;
-    b.append(icon('copy'), 'Kopiuj link');
-    b.addEventListener('click', function () {
-      copyText(pageBaseUrl() + link(), 'Skopiowano link do narzędzia');
-    });
-    return b;
-  }
   var tool = null, toolOpener = null;
   function openTool(title, build) {
     $('toolTitle').textContent = title;
@@ -4547,7 +4586,6 @@
           para(body, 'Sesja w planie: ' + ranges.join(' · ') + '.', 'muted');
         }
         para(body, 'Terminy egzaminów i zaliczeń pochodzą z planu. Terminy dodatkowe, poprawkowe i ustne mogą być podane tylko w e-dziekanacie — sprawdź je przed sesją.');
-        copyToolLink(body, 'sessionCopyLink', function () { return toolHash('sesja', sessionParams()); });
         body.appendChild(choices('Rodzaj', 'sessionKind',
           [['all', 'Wszystkie'], ['exam', 'Egzaminy'], ['credit', 'Zaliczenia']], kind,
           function (v) { kind = v; draw(); refocus('sessionKind'); }));
@@ -5428,37 +5466,30 @@
         return { label: DOW_PL[DAY_ORDER[i]], value: m, text: m ? hours(m) : '—' };
       }).filter(function (r, i) { return i < 5 || r.value; }));
 
-      h3(body, 'Semestr tydzień po tygodniu');
+      h3(body, 'Godziny w kolejnych tygodniach');
       if (!weeks.length) {
         para(body, 'Ten plan nie ma tygodni do pokazania.', 'muted');
       } else {
-        var maxHeat = Math.max.apply(null, weeks.map(function (w) { return w.teachingMinutes; }).concat([1]));
-        var heat = body.appendChild(el('div', 'heat'));
-        heat.setAttribute('role', 'group');
-        heat.setAttribute('aria-label', weeks.length + ' tygodni semestru; kliknięcie pola otwiera ten tydzień planu');
+        var max = Math.max.apply(null, weeks.map(function (w) { return w.teachingMinutes; }).concat([1]));
+        var cols = body.appendChild(el('div', 'cols'));
+        cols.setAttribute('role', 'group');
+        cols.setAttribute('aria-label', 'Godziny zajęć w ' + weeks.length + ' tygodniach; słupek otwiera ten tydzień planu, dane liczbowe w tabeli poniżej.');
         weeks.forEach(function (w, i) {
-          var marks = [];
-          if (w.exams) marks.push(w.exams + ' ' + PI.plural(w.exams, 'egzamin', 'egzaminy', 'egzaminów'));
-          if (w.credits) marks.push(w.credits + ' ' + PI.plural(w.credits, 'zaliczenie', 'zaliczenia', 'zaliczeń'));
           var current = i === state.currentIndex;
-          var label = 'Tydzień ' + (i + 1) + ' (' + w.label + '): ' +
-            (w.teachingMinutes ? hours(w.teachingMinutes) + ' godzin dydaktycznych' : 'brak zajęć dydaktycznych') +
-            (marks.length ? ', ' + marks.join(', ') : '') + (current ? ', bieżący tydzień' : '') + '. Otwórz tydzień.';
-          var cell = heat.appendChild(el('button', current ? 'is-cur' : null));
-          cell.type = 'button';
-          cell.title = label;
-          cell.setAttribute('aria-label', label);
-          if (current) cell.setAttribute('aria-current', 'date');
-          cell.style.setProperty('--w', String(Math.round(w.teachingMinutes / maxHeat * 100)));
-          cell.appendChild(el('span', 'fill')).setAttribute('aria-hidden', 'true');
-          if (w.credits) cell.appendChild(el('span', 'mark credit')).setAttribute('aria-hidden', 'true');
-          if (w.exams) cell.appendChild(el('span', 'mark exam')).setAttribute('aria-hidden', 'true');
-          cell.addEventListener('click', function () { sheetOut(tool); setWeek(i); });
+          var label = 'Tydzień ' + (i + 1) + ' (' + w.label + '): ' + (w.teachingMinutes ? hours(w.teachingMinutes) : 'brak zajęć') +
+            (current ? ', bieżący tydzień' : '') + '. Otwórz tydzień.';
+          var c = cols.appendChild(el('button', current ? 'is-cur' : null));
+          c.type = 'button';
+          c.title = label;
+          c.setAttribute('aria-label', label);
+          if (current) c.setAttribute('aria-current', 'date');
+          c.appendChild(el('span')).style.setProperty('--h', String(Math.round(w.teachingMinutes / max * 100)));
+          c.addEventListener('click', function () { sheetOut(tool); setWeek(i); });
         });
-        var axis = body.appendChild(el('div', 'heat-axis'));
+        var axis = body.appendChild(el('div', 'cols-axis'));
         axis.appendChild(el('span', null, weeks[0].label.split('–')[0]));
+        axis.appendChild(el('span', null, 'niebieski: bieżący tydzień'));
         axis.appendChild(el('span', null, weeks[weeks.length - 1].label.split('–')[0]));
-        para(body, 'Im ciemniejsze pole, tym więcej godzin dydaktycznych. Lewa kropka oznacza zaliczenia, prawa egzaminy.', 'muted');
       }
       var tgl = body.appendChild(el('button', 'link', 'Pokaż dane liczbowe'));
       tgl.type = 'button';
@@ -5559,7 +5590,6 @@
     var me = groupCode();
     replaceToolHash('porownaj', compareParams());
     para(body, 'Plany kilku grup obok siebie i godziny, w których wszystkie są wolne (8:00–20:00, od 30 minut). Wybór zapamiętuje ta przeglądarka.');
-    copyToolLink(body, 'compareCopyLink', function () { return toolHash('porownaj', compareParams()); });
     var add = body.appendChild(el('div', 'row-add'));
     var input = el('input');
     input.id = 'cmpInput';
@@ -5722,7 +5752,6 @@
         if (meeting) {
           para(body, 'Spotkanie: ' + (meeting.type || 'zajęcia') + ' nr ' + meeting.n + ' z ' + meeting.of + ' (' + shortDate(meeting.date) + '). ' +
             'Poniżej to samo spotkanie, o tym samym numerze, w innych grupach Twojego kierunku i rocznika, od dziś do końca semestru. Udział w zajęciach innej grupy uzgodnij z prowadzącym.');
-          copyToolLink(body, 'catchupCopyLink', function () { return toolHash('odrab', catchUpParams()); });
           var all = body.appendChild(el('button', 'link tint'));
           all.type = 'button';
           all.append(icon('search'), 'Pokaż wszystkie terminy przedmiotu');
@@ -5730,7 +5759,6 @@
           all.addEventListener('click', function () { meeting = null; opts.type = ''; opts.limit = 40; draw(data); $('cuType').querySelector('[aria-pressed="true"]').focus(); });
         } else {
           para(body, 'Te same zajęcia, o tym samym numerze w semestrze, w innych grupach Twojego kierunku i rocznika, od dziś do końca semestru. Numer (nr) musi się zgadzać: drugie ćwiczenia odrabiasz na drugich ćwiczeniach. Udział w zajęciach innej grupy uzgodnij z prowadzącym.');
-          copyToolLink(body, 'catchupCopyLink', function () { return toolHash('odrab', catchUpParams()); });
           var kinds = [['', 'Wszystkie']].concat(types.filter(function (t) { return t !== 'Inne'; }).map(function (t) { return [t, t]; }));
           body.appendChild(choices('Rodzaj zajęć', 'cuType', kinds, opts.type, function (v) {
             opts.type = v; opts.limit = 40; draw(data);
@@ -5883,7 +5911,6 @@
   function boot(data) {
     state.official = data;
     state.officialByDate = window.PlanInsights.byDate(data);
-    state.breaks = window.PlanInsights.breaks ? window.PlanInsights.breaks(data) : [];
     state.sessionRanges = window.PlanInsights.sessionRanges ? window.PlanInsights.sessionRanges(data) : [];
     state.extraItems = loadExtras();
     data = withExtras(data, state.extraItems);
@@ -5909,7 +5936,7 @@
     initSheet();
 
     document.addEventListener('keydown', function (e) {
-      if (e.altKey || e.ctrlKey || e.metaKey || sheet.open || tool.open || $('tourSheet').open || $('tools').classList.contains('open')) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || sheet.open || tool.open || $('tourSheet').open || $('newsSheet').open || $('tools').classList.contains('open')) return;
       var tag = e.target && e.target.tagName;
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
       /* each view's keys, as its hint line says: arrows step its unit (the list has none), T goes to now */
@@ -6256,7 +6283,6 @@
     var update = function () { opts.shown = STEP; render(); };
     openTool('Wolne sale', function (body) {
       para(body, 'Kiedy sala nie ma zapisanych zajęć: przy ustalaniu terminu odrabiania, egzaminu, konsultacji albo projektu zespołowego. To nie jest rezerwacja: o salę i tak umawiasz się z prowadzącym lub dziekanatem.', 'muted');
-      copyToolLink(body, 'roomsCopyLink', function () { return toolHash('wolne', roomParams()); });
       var fields = body.appendChild(el('div', 'fields'));
       dateIn = el('input');
       dateIn.type = 'date';
@@ -6698,7 +6724,6 @@
     }
 
     openTool('Mapa planów', function (body) {
-      copyToolLink(body, 'mapCopyLink', function () { return toolHash('mapa', mapParams()); });
       var wrap = body.appendChild(el('div', 'pm-tabwrap'));
       var bar = wrap.appendChild(el('div', 'tabs pm-tabs'));
       bar.setAttribute('role', 'tablist');
@@ -6877,7 +6902,9 @@
       if (btn.disabled) return;
       btn.disabled = true;
       text.textContent = 'Zapisywanie…';
-      var timer = setTimeout(fail, 20000);
+      var settled = false;  /* the deadline and a late answer must not both report */
+      function once(fn) { return function () { if (settled) return; settled = true; clearTimeout(timer); fn(); }; }
+      var timer = setTimeout(once(fail), 20000);
       navigator.serviceWorker.ready.then(function (reg) {
         if (!reg.active) throw new Error('worker not active');
         return new Promise(function (resolve, reject) {
@@ -6893,15 +6920,11 @@
             urls: [base, new URL(planFile, base).href, new URL('manifest.webmanifest', base).href]
           }, [channel.port2]);
         });
-      }).then(function () {
-        clearTimeout(timer);
+      }).then(once(function () {
         btn.disabled = false;
         text.textContent = 'Zapisano';
         toast('Plan zapisany na urządzeniu — działa też bez internetu');
-      }, function () {
-        clearTimeout(timer);
-        fail();
-      });
+      }), once(fail));
     });
   }
 

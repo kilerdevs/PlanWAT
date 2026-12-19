@@ -35,8 +35,12 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: python3 tools/plan_diff.py --base "$BASE" --head "$HEAD" --out plan-diff
+        run: |
+          python3 tools/plan_diff.py --base "$BASE" --head "$HEAD" --out plan-diff
+          cat plan-diff/summary.md
+      # A pull request from a fork gets a read-only token: it cannot comment, so it only gets the diff in the log.
       - name: Comment each group on the pull request
+        if: github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -44,9 +48,9 @@ jobs:
           set -eu
           shopt -s nullglob  # a pull request touching nothing under timetables/ as .ics gets no comments
           for f in plan-diff/*.md; do
-            marker=$(head -1 "$f")
-            id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
-                  --jq ".[] | select(.body | startswith(\"$marker\")) | .id" 2>/dev/null | head -1 || true)
+            # the marker goes in through the environment, never into the jq program text
+            id=$(MARKER=$(head -1 "$f") gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+                  --jq '.[] | select(.body | startswith(env.MARKER) and .user.login == "github-actions[bot]") | .id' 2>/dev/null | head -1 || true)
             python3 -c 'import json, sys; print(json.dumps({"body": open(sys.argv[1]).read()}))' "$f" > body.json
             if [ -n "$id" ]; then
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --input body.json > /dev/null

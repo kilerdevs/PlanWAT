@@ -33,7 +33,31 @@ def _hhmm(minutes):
     return f'{minutes // 60:02d}:{minutes % 60:02d}'
 
 
-def _lessons(raw, term_id, end, tz):
+def _room_parts(location):
+    """A LOCATION's ';'-separated parts, each without spaces around '/' or runs of spaces."""
+    return [p for p in (' '.join(re.sub(r'\s*/\s*', '/', part).split()) for part in location.split(';')) if p]
+
+
+def _public_room(location, public):
+    """The parts of an old room text that some current calendar also publishes. An older converter left
+    lecturers' short names in rooms ('142 MaO; Kowk; Walcz', '19 36 mora') that no rule tells from a room,
+    and the history must not bring back what the current calendars no longer say."""
+    return ';'.join(p for p in _room_parts(location) if p in public)
+
+
+def published_words(current, tz):
+    """(room parts, subjects) the current calendars publish ({group: Term}): what a history may repeat.
+    An old version's lesson whose subject no group has today was most likely a misparsed cell (a lecturer's
+    short name as the subject), so it is left out rather than shown."""
+    rooms, subjects = set(), set()
+    for term in current.values():
+        for _, _, _, summary, category, location in calendar_lessons(term.data(), tz, term.end):
+            rooms.update(_room_parts(location.strip()))
+            subjects.add(plain_title(summary.strip(), category.strip()))
+    return rooms, subjects
+
+
+def _lessons(raw, term_id, end, tz, public):
     """The published lessons of one calendar version as a set of lesson keys, or None when it names staff.
 
     A key is (date, start, end, subject, type, room), matching insights.js lessonKey() over what
@@ -54,7 +78,9 @@ def _lessons(raw, term_id, end, tz):
                 or 'prowadzący:' in location.lower() or _names_person(location)):
             return None
         subject = plain_title(summary, category)
-        room = ' '.join(re.sub(r'\s*/\s*', '/', location).split())
+        if subject not in public[1]:
+            continue
+        room = _public_room(location, public[0])
         if not room and re.search(r'wychowanie fizyczne', subject, re.I):
             room = 'SWF'
         out.add((day.isoformat(), _hhmm(start), _hhmm(end_min), subject, category, room))
@@ -100,7 +126,7 @@ def _history_log(repo, cutoff, paths):
     return entries
 
 
-def _blobs(repo, wanted, meta, tz):
+def _blobs(repo, wanted, meta, tz, public):
     """Read the needed blobs from one `git cat-file --batch`; {(sha, group): lesson set or None}."""
     by_sha = collections.defaultdict(list)
     for sha, group in wanted:
@@ -122,7 +148,7 @@ def _blobs(repo, wanted, meta, tz):
                 proc.stdout.read(1)  # the newline after the object
             for group in by_sha[sha]:
                 term_id, end = meta[group]
-                cache[(sha, group)] = _lessons(raw, term_id, end, tz) if usable else None
+                cache[(sha, group)] = _lessons(raw, term_id, end, tz, public) if usable else None
     finally:
         if proc.stdin:
             proc.stdin.close()
@@ -160,7 +186,7 @@ def build_history(repo, current, days=HISTORY_DAYS, max_changes=HISTORY_CHANGES,
             if old != zero and new != zero:  # only compare two versions of the same calendar
                 wanted.add((old, group))
                 wanted.add((new, group))
-    blobs = _blobs(repo, wanted, meta, tz=local)
+    blobs = _blobs(repo, wanted, meta, tz=local, public=published_words(current, local))
 
     def when(ts):
         moment = dt.datetime.fromtimestamp(ts, dt.timezone.utc)

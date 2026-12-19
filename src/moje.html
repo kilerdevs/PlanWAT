@@ -66,8 +66,21 @@
 
   .card { margin-top: 16px; padding: 18px 20px 20px; border-radius: 20px; background: var(--s2); box-shadow: var(--edge); }
 
-  /* the picker: a datalist of every published group, the chosen ones as chips */
-  .picker { display: flex; gap: 8px; margin-top: 12px; }
+  /* the picker: a field that suggests published groups as you type, the chosen ones as chips */
+  .picker { position: relative; display: flex; gap: 8px; margin-top: 12px; }
+  .combo { flex: 1; min-width: 0; display: flex; }
+  .suggest {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 5;
+    max-height: 296px; margin: 0; padding: 6px; overflow-y: auto; list-style: none;
+    border-radius: 14px; background: var(--s3); box-shadow: var(--edge), 0 12px 32px rgb(0 0 0 / 0.35);
+  }
+  .suggest li {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border-radius: 10px; font-size: 0.9375rem; font-weight: 600; cursor: pointer;
+  }
+  .suggest li span { min-width: 0; overflow: hidden; color: var(--t3); font-size: 0.8125rem; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+  .suggest li[aria-selected="true"] { background: var(--s4); }
+  @media (hover: hover) and (pointer: fine) { .suggest li:hover { background: var(--s4); } }
   .picker input {
     flex: 1; min-width: 0; min-height: 44px; padding: 0 12px;
     border: 1px solid var(--line-2); border-radius: 12px; background: var(--s1); color: var(--t1);
@@ -149,9 +162,11 @@
     position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); z-index: 10;
     transform: translate(-50%, 140%); padding: 10px 16px; border-radius: 999px;
     background: var(--s3); color: var(--t1); font-size: 0.875rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
-    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); max-width: calc(100vw - 32px);
+    max-width: calc(100vw - 32px); opacity: 0; visibility: hidden;
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms, visibility 0s 300ms;
   }
-  .toast.show { transform: translate(-50%, 0); }
+  /* hidden for real when idle: moved down by its own height alone, an empty toast peeked above the bottom edge */
+  .toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms, visibility 0s; }
 
   .sitefoot { margin-top: 56px; }
   .foottools { margin-top: 0; }
@@ -178,8 +193,10 @@
   <section class="card" aria-labelledby="pickTitle">
     <h2 class="sub" id="pickTitle">Twoje grupy</h2>
     <div class="picker">
-      <input type="text" id="groupInput" list="groupList" placeholder="Kod grupy, np. WCY26KY3S1" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Kod grupy do dodania">
-      <datalist id="groupList"></datalist>
+      <div class="combo">
+        <input type="text" id="groupInput" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="groupList" placeholder="Kod grupy, np. WCY26KY3S1" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Kod grupy do dodania">
+        <ul class="suggest" id="groupList" role="listbox" aria-label="Pasujące grupy" hidden></ul>
+      </div>
       <button type="button" id="addGroup">Dodaj</button>
     </div>
     <ul class="chips" id="chips" aria-label="Wybrane grupy"></ul>
@@ -277,16 +294,65 @@
   function setStatus(msg) { $('status').textContent = msg || ''; }
 
   /* ---------- wybór grup ---------- */
-  function fillDatalist() {
-    var list = $('groupList');
-    list.replaceChildren();
-    Object.keys(state.known).forEach(function (code) {
-      var row = state.known[code];
-      var o = el('option');
-      o.value = row[0];
-      o.label = row[1] || '';
-      list.appendChild(o);
+  /* suggestions while typing: codes starting with the text first, then codes containing it, at most 8 */
+  var SUGGEST_MAX = 8;
+  var sugg = { list: [], active: -1 };
+  /* groups.json names a term either "2026-27-zima" or "semestr zimowy 2026/27": both read "zima 2026/27" */
+  function termText(t) {
+    t = String(t || '');
+    var m = /^(\d{4})-(\d{2})-(zima|lato)$/.exec(t);
+    if (m) return m[3] + ' ' + m[1] + '/' + m[2];
+    m = /^semestr (zimowy|letni) (\d{4}\/\d{2})$/.exec(t);
+    return m ? (m[1] === 'zimowy' ? 'zima ' : 'lato ') + m[2] : t;
+  }
+  function matches(text) {
+    var q = String(text || '').trim().toUpperCase();
+    if (!q) return [];
+    var starts = [], inside = [];
+    Object.keys(state.known).sort().forEach(function (code) {
+      if (state.selected.indexOf(code) >= 0) return;
+      var at = code.indexOf(q);
+      if (at === 0) starts.push(code);
+      else if (at > 0) inside.push(code);
     });
+    return starts.concat(inside).slice(0, SUGGEST_MAX);
+  }
+  function setActive(i) {
+    sugg.active = i;
+    var input = $('groupInput');
+    Array.prototype.forEach.call($('groupList').children, function (li, k) { li.setAttribute('aria-selected', String(k === i)); });
+    if (i < 0) { input.removeAttribute('aria-activedescendant'); return; }
+    input.setAttribute('aria-activedescendant', 'groupOpt' + i);
+    $('groupList').children[i].scrollIntoView({ block: 'nearest' });
+  }
+  function showSuggest() {
+    var box = $('groupList');
+    sugg.list = matches($('groupInput').value);
+    box.replaceChildren();
+    sugg.list.forEach(function (code, i) {
+      var li = el('li', null, code);
+      li.id = 'groupOpt' + i;
+      li.setAttribute('role', 'option');
+      var term = termText(state.known[code] && state.known[code][1]);
+      if (term) li.appendChild(el('span', null, term));
+      /* mousedown, not click: the field keeps focus and its blur does not close the list first */
+      li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(code); });
+      box.appendChild(li);
+    });
+    box.hidden = !sugg.list.length;
+    $('groupInput').setAttribute('aria-expanded', String(!box.hidden));
+    setActive(-1);
+  }
+  function hideSuggest() {
+    sugg.list = [];
+    $('groupList').hidden = true;
+    $('groupInput').setAttribute('aria-expanded', 'false');
+    $('groupInput').removeAttribute('aria-activedescendant');
+  }
+  function pick(code) {
+    $('groupInput').value = '';
+    hideSuggest();
+    addGroup(code);
   }
 
   function renderChips() {
@@ -361,7 +427,6 @@
       (Array.isArray(rows) ? rows : []).forEach(function (row) {
         if (Array.isArray(row) && row[0]) state.known[row[0]] = row;
       });
-      fillDatalist();
     }).catch(function () {
       /* bez listy grupy nadal można wpisać ręcznie: plan.ics pobierze się sam */
     });
@@ -377,6 +442,7 @@
     }
     setStatus('Wczytywanie planów…');
     var jobs = state.selected.map(function (code) {
+      if (state.plans[code] && state.plans[code].ok) return null;  /* already here: adding a group fetches only it */
       return fetch('../' + code + '/plan.ics').then(function (r) {
         if (!r.ok) throw new Error(r.status === 404 ? 'brak planu' : 'HTTP ' + r.status);
         return r.arrayBuffer();
@@ -517,11 +583,23 @@
 
   /* ---------- start ---------- */
   $('addGroup').addEventListener('click', function () {
-    addGroup($('groupInput').value);
+    var value = $('groupInput').value;
     $('groupInput').value = '';
+    hideSuggest();
+    addGroup(value);
   });
+  $('groupInput').addEventListener('input', showSuggest);
+  $('groupInput').addEventListener('blur', hideSuggest);
   $('groupInput').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); $('addGroup').click(); }
+    var n = sugg.list.length;
+    if (e.key === 'ArrowDown' && n) { e.preventDefault(); setActive((sugg.active + 1) % n); }
+    else if (e.key === 'ArrowUp' && n) { e.preventDefault(); setActive((sugg.active - 1 + n) % n); }
+    else if (e.key === 'Escape' && n) { e.preventDefault(); hideSuggest(); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (sugg.active >= 0) pick(sugg.list[sugg.active]);
+      else $('addGroup').click();
+    }
   });
   $('prevWeek').addEventListener('click', function () { if (state.weekIdx > 0) { state.weekIdx--; renderWeek(); } });
   $('nextWeek').addEventListener('click', function () {
