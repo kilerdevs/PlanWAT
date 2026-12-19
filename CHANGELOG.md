@@ -100,6 +100,11 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   stronę i wrócić do niego. „Kopiuj link do tygodnia” w panelu wyboru tygodnia kopiuje taki link. Otwarcie strony z
   hashem daty pokazuje ten tydzień (data spoza semestru jest ignorowana), a hash `#nastepne` skacze do najbliższych
   zajęć — dziś najpierw te, które jeszcze przed nami, potem kolejne dni — i po użyciu adres jest czysty.
+- **Kod QR grupy** (`buildcore/qr.py`, `vendor/qrcode/`, `src/group.html`): budowa z `--site-url` rysuje dla każdej
+  grupy kod QR jej publicznego adresu (`<grupa>/qr.svg`; enkoder python-qrcode, BSD-3-Clause, dostarczony w
+  `vendor/`), a zakładka Plan narzędzi dostaje „Kod QR": kod w oknie, do zeskanowania telefonem albo do pobrania
+  i wydruku. W budowie lokalnej (bez `--site-url`) przycisku nie ma — kod zawsze wskazuje na publiczny adres,
+  nigdy na podgląd z komputera.
 - **Skrót „Następne zajęcia” w aplikacji grupy** (`buildcore/seo.py`): zainstalowany na ekranie telefonu plan grupy
   dostaje w swoim menu skrót, który otwiera jej stronę i skacze do najbliższych zajęć (adres `#nastepne`). Aplikacja
   z listy grup zostaje bez tego skrótu: jej stroną startową jest lista, a nie plan.

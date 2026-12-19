@@ -893,6 +893,26 @@ class SearchEngineTest(unittest.TestCase):
         with self.assertRaisesRegex(build.BuildError, 'site-url'):
             self.make(site_url='kilerdevs.github.io/PlanWAT')
 
+    def test_every_group_gets_a_qr_code_of_its_public_address(self):
+        out = self.make(site_url=self.SITE)
+        for group in ('ABC26X1', 'WCY26KY3S1'):
+            svg = (out / group / 'qr.svg').read_text(encoding='utf-8')
+            self.assertTrue(svg.startswith('<svg width="290" height="290" version="1.1" viewBox="0 0 '), svg[:80])
+            self.assertIn('xmlns="http://www.w3.org/2000/svg"', svg)
+            self.assertIn('<path d="', svg)  # the encoder draws one path, not thousands of rects
+            html = (out / group / 'index.html').read_text(encoding='utf-8')
+            self.assertIn('id="qrBtn" type="button" aria-haspopup="dialog">', html)  # the button is shown
+        # without --site-url there is no public address to encode: no code, no button
+        out = self.make()
+        for group in ('ABC26X1', 'WCY26KY3S1'):
+            self.assertFalse((out / group / 'qr.svg').exists())
+            html = (out / group / 'index.html').read_text(encoding='utf-8')
+            self.assertIn('id="qrBtn" type="button" aria-haspopup="dialog" hidden>', html)
+
+    def test_the_qr_encoder_output_is_pinned_by_a_golden_file(self):
+        golden = (Path(__file__).resolve().parent / 'fixtures' / 'qr-golden.svg').read_text(encoding='utf-8')
+        self.assertEqual(build.qr_svg('https://kilerdevs.github.io/PlanWAT/WCY26KY3S1/'), golden)
+
     def test_structured_data_cannot_close_its_script_block(self):
         self.assertEqual(build._json_ld({'name': '</script><script>x'}), '{"name":"\\u003c/script>\\u003cscript>x"}')
 

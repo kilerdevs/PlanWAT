@@ -51,6 +51,7 @@ from buildcore.assets import *  # noqa: F401,F403
 from buildcore.render import *  # noqa: F401,F403
 from buildcore.status import *  # noqa: F401,F403
 from buildcore.seo import *  # noqa: F401,F403
+from buildcore.qr import *  # noqa: F401,F403
 
 
 def _prepare_out(out):
@@ -152,6 +153,9 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
         published = with_type_titles(term.data())
         (out / group / 'plan.ics').write_bytes(published)
         (out / group / REMINDER_FILE).write_bytes(with_reminders(published))
+        if site_url:
+            # the page's public address as a QR code; without --site-url there is no address to encode
+            (out / group / 'qr.svg').write_text(qr_svg(f'{site_url}/{group}/'), encoding='utf-8')
         for other in by_group[group]:  # the group's other terms: plan-<term>.ics, opened by the page's ?t=<term>
             if other.term_id != term.term_id:
                 published = with_type_titles(other.data())

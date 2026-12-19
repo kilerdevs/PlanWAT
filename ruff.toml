@@ -4,6 +4,10 @@
 # recent ruff versions fight the codebase's deliberate style (tools/ import after sys.path setup,
 # printf-style formatting in the crawler's logs) and would only generate noise, so they stay off.
 
+# vendor/ holds third-party code as published (vendor/qrcode, python-qrcode) -- it is not ours to
+# restyle, and the notices live in THIRD-PARTY-NOTICES.md.
+extend-exclude = ["vendor/"]
+
 [lint]
 select = ["E4", "E7", "E9", "F"]
 # E402: tools/ and tests/ set up sys.path before importing, on purpose.

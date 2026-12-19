@@ -56,6 +56,7 @@ def render_group(template, ics_js, term, refreshed=None, terms=(), assets=None, 
         '@@HIDE_UPDATED@@': '' if updated else ' hidden',
         '@@CHECKED@@': e(checked),
         '@@HIDE_CHECKED@@': '' if checked else ' hidden',
+        '@@QR@@': '' if site_url else ' hidden',
     }
     page = template.replace('@@ICS_JS@@', ics_js)  # first: the scripts' own text is never substituted into
     for key, value in values.items():

@@ -1051,6 +1051,17 @@
   }
   .tools .dl:hover, .tools .dl:active { transform: none; background: var(--s3); }
   .toolpanel > * + * { border-top: 1px solid var(--line); }
+  /* the QR dialog's code: black modules need a light card to scan against, on any theme */
+  img.qr {
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    height: auto;
+    margin: 0 auto;
+    padding: 12px;
+    border-radius: 14px;
+    background: #fff;
+  }
   #installRow:not([hidden]) { display: grid; gap: var(--sp-1); padding-bottom: var(--sp-3); }
   #installHint:not(:empty) { padding: 0 var(--sp-4); font-size: var(--fs-13); }
   .scrim {
@@ -2293,6 +2304,7 @@
   <symbol id="i-door" viewBox="0 0 24 24"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></symbol>
   <symbol id="i-scatter" viewBox="0 0 24 24"><circle cx="7" cy="16" r="2.2"/><circle cx="12" cy="8" r="2.2"/><circle cx="18" cy="14" r="2.2"/><circle cx="18" cy="5.5" r="1.4"/><circle cx="5.5" cy="7" r="1.4"/></symbol>
   <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-2.9 2.6-2.9 4"/><path d="M12 17.5h.01"/></symbol>
@@ -2333,6 +2345,7 @@
         <button class="dl" id="subjectsBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-user"/></svg>Moje przedmioty</button>
         <button class="dl" id="extrasBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-calendar-plus"/></svg>Moje dodatkowe zajęcia</button>
         <button class="dl" id="tourBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-help"/></svg>Jak korzystać</button>
+        <button class="dl" id="qrBtn" type="button" aria-haspopup="dialog"@@QR@@><svg class="i" aria-hidden="true" focusable="false"><use href="#i-qr"/></svg>Kod QR</button>
         <span id="installRow" hidden><button class="dl" id="installBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Zainstaluj aplikację</button><span id="installHint" class="muted"></span></span>
       </div>
       <div class="toolpanel" id="tp-export" role="tabpanel" aria-labelledby="tt-export" hidden>
@@ -4335,6 +4348,22 @@
     });
   }
 
+  /* ---------- QR code: the page's public address, drawn at build time (published builds only) ---------- */
+  function openQr() {
+    openTool('Kod QR', function (body) {
+      var img = el('img', 'qr');
+      img.src = 'qr.svg';
+      img.alt = 'Kod QR z linkiem do planu grupy ' + groupCode();
+      img.width = 290;
+      img.height = 290;
+      body.appendChild(img);
+      para(body, 'Zeskanuj kod telefonem, żeby otworzyć plan tej grupy — albo pobierz kod i wydrukuj go.', 'muted');
+      var dl = body.appendChild(el('a', 'dl', 'Pobierz kod (SVG)'));
+      dl.href = 'qr.svg';
+      dl.download = 'plan-' + groupCode() + '-qr.svg';
+    });
+  }
+
   /* ---------- exam session: individual exams and credits, not the whole "Sesja ..." blocks ---------- */
   function openSession() {
     var kind = 'all', past = false, remind = 15;
@@ -5580,6 +5609,7 @@
     /* subject progress is built when its panel is first opened */
     $('progress').addEventListener('toggle', function () { if ($('progress').open) renderProgress(); });
     $('calBtn').addEventListener('click', openCalendar);
+    $('qrBtn').addEventListener('click', openQr);
     $('shareBtn').addEventListener('click', openShare);
     $('statsBtn').addEventListener('click', openStats);
     $('sessionBtn').addEventListener('click', openSession);
