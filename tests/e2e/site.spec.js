@@ -188,6 +188,41 @@ test('the refresh history is linked from the footer, names each pass\'s servers 
   expect(Math.abs(passes.y - plans.y)).toBeLessThan(2);
 });
 
+test('the faculty coverage page is linked from the refresh history, script-free and opens a faculty from its code', async ({ page }) => {
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => { window.__csp = (window.__csp || []).concat(e.violatedDirective); });
+  });
+  await page.goto('/stan/');
+  await page.locator('footer a[href="../pokrycie/"]').click();
+  await expect(page).toHaveURL(/\/pokrycie\/$/);
+  await expect(page.locator('h1')).toHaveText('Pokrycie wydziałów');
+  expect(await page.evaluate(() => document.querySelectorAll('script').length)).toBe(0);
+  expect(await page.locator('.covrow').count()).toBeGreaterThanOrEqual(8); // every canonical faculty
+  const withPlans = page.locator('.covrow:not(.empty)');
+  expect(await withPlans.count()).toBeGreaterThan(0);
+  await expect(withPlans.first().locator('.fbar')).toBeVisible();
+  await expect(withPlans.first().locator('.clast')).toContainText(/(?:ostatnio sprawdzono|brak danych o sprawdzeniu)/);
+  await expect(page.locator('.card .btn')).toHaveAttribute('href', /^https:\/\/github\.com\/kilerdevs\/PlanWAT\/issues\/new\?template=timetable\.yml$/);
+  expect(await page.evaluate(() => window.__csp || [])).toEqual([]);
+  expect(problems).toEqual([]);
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  const serious = results.violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+  expect(serious).toEqual([]);
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await withPlans.first().locator('a.fcode').click();
+  await expect(page).toHaveURL(/\?w=[A-Z]+$/);
+  await expect(page.locator('#groupList .group').first()).toBeVisible();
+});
+
 test('pages draw with Inter from the site itself and ask no other host for fonts', async ({ page, browserName }) => {
   const foreign = [];
   page.on('request', (r) => { if (r.resourceType() === 'font' && !r.url().startsWith('http://127.0.0.1')) foreign.push(r.url()); });

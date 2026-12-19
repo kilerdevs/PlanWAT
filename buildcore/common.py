@@ -4,7 +4,7 @@ from pathlib import Path
 import datetime as dt
 import re
 
-__all__ = ['ASSETS_DIR', 'BuildError', 'DATA_DIR', 'FACULTIES', 'FACULTY_CODES', 'GROUP_RE', 'ICONS_DIR', 'MAP_DIR', 'MARKER', 'MONTHS_SHORT', 'NOINDEX', 'OG_IMAGE', 'PRIVACY_DIR', 'REMINDER_FILE', 'REMINDER_MINUTES', 'REPO_URL', 'ROOT', 'RUNS_FILE', 'SITE_NAME', 'SRC', 'STATUS_DIR', 'SW_FILE', 'TERM_RE', '_ago', '_date', '_day_label', '_local', '_stamp', '_tz', 'count', 'faculty_name', 'faculty_of', 'plural', 'plural_grup', 'plural_wydzialy']
+__all__ = ['ASSETS_DIR', 'BuildError', 'DATA_DIR', 'FACULTIES', 'FACULTY_CODES', 'GROUP_RE', 'ICONS_DIR', 'MAP_DIR', 'MARKER', 'MONTHS_SHORT', 'NOINDEX', 'OG_IMAGE', 'POKRYCIE_DIR', 'PRIVACY_DIR', 'REMINDER_FILE', 'REMINDER_MINUTES', 'REPO_URL', 'ROOT', 'RUNS_FILE', 'SITE_NAME', 'SRC', 'STATUS_DIR', 'SW_FILE', 'TERM_RE', '_ago', '_date', '_day_label', '_local', '_stamp', '_tz', 'count', 'faculty_name', 'faculty_of', 'plural', 'plural_grup', 'plural_wydzialy']
 
 ROOT = Path(__file__).resolve().parent.parent  # the repository root: this file lives in buildcore/
 SRC = ROOT / 'src'
@@ -33,6 +33,7 @@ REMINDER_FILE = 'plan-przypomnienia.ics'  # <GROUP>/plan.ics with an alarm befor
 REMINDER_MINUTES = 15
 ICONS_DIR = 'icons'  # site/icons/: app icons named by the manifests
 PRIVACY_DIR = 'prywatnosc'  # site/prywatnosc/: privacy notice and terms of use
+POKRYCIE_DIR = 'pokrycie'  # site/pokrycie/: which faculties publish plans, their groups and last check
 ASSETS_DIR = 'assets'  # site/assets/: styles and scripts shared by the pages, named after their content hash
 REPO_URL = 'https://github.com/kilerdevs/PlanWAT'
 SITE_NAME = 'PlanWAT'  # the name search engines and link previews show

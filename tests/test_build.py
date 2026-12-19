@@ -322,6 +322,64 @@ class StatusPageTest(unittest.TestCase):
         with self.assertRaisesRegex(build.BuildError, 'reserved'):
             build.build(tmp / 'tt', tmp / 'site', today=D(2026, 10, 15))
 
+    def test_pokrycie_is_a_reserved_name(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        (tmp / 'tt' / '2026-27-zima').mkdir(parents=True)
+        (tmp / 'tt' / '2026-27-zima' / 'POKRYCIE.ics').write_text(
+            calendar('POKRYCIE', '2026-10-01', '2027-02-28', '2026-10-05'), encoding='utf-8')
+        with self.assertRaisesRegex(build.BuildError, 'reserved'):
+            build.build(tmp / 'tt', tmp / 'site', today=D(2026, 10, 15))
+
+
+class PokryciePageTest(unittest.TestCase):
+    """pokrycie/: which faculties publish plans, group counts, last checks and how to request a missing plan."""
+
+    def render(self, current, refreshed=None, runs=()):
+        return build.render_pokrycie((build.SRC / 'pokrycie.html').read_text(encoding='utf-8'), current, refreshed or {},
+                                     runs)[0]
+
+    def test_counts_groups_per_faculty_and_shows_the_latest_check_and_pass(self):
+        current = {g: types.SimpleNamespace(term_id='2026-27-zima')
+                   for g in ('WCY26KY3S1', 'WCY26KY3S2', 'ABC26X1')}
+        refreshed = {'WCY26KY3S1': {'checked': '2026-10-25T10:00:00'},
+                     'WCY26KY3S2': {'checked': '2026-10-25T11:30:00'},
+                     'WCY26KX1S1': {'checked': '2026-10-25T11:40:00'}}  # not published: ignored
+        runs = [{'id': 7, 'planned': '2026-10-25T12:00:00', 'ended': '2026-10-25T12:41:00', 'result': 'ok',
+                 'runners': [], 'faculties': []}]
+        page = self.render(current, refreshed, runs)
+        self.assertEqual(page.count('<li class="covrow'), len(build.FACULTIES) + 1)  # every faculty, then Pozostałe
+        self.assertIn('<a class="fcode" href="../?w=WCY">WCY</a>', page)
+        self.assertIn('<span class="fval">2 grupy</span>', page)
+        self.assertIn('<span class="fcode off">WIM</span>', page)
+        self.assertIn('<a class="fcode" href="../?w=OTHER">Pozostałe</a>', page)
+        self.assertIn('<span class="clast">brak opublikowanych planów</span>', page)
+        self.assertIn('ostatnio sprawdzono ' + build._stamp('2026-10-25T11:30:00+00:00', with_time=True), page)
+        self.assertIn('w ostatnich 6 h: 2 z 2', page)
+        self.assertIn('Stan na koniec ostatniego przebiegu: ' + build.run_when('2026-10-25T12:41:00') + '.', page)
+        self.assertIn('Ostatni przebieg · ' + build.run_when('2026-10-25T12:00:00'), page)
+        self.assertIn('Bez zmian', page)
+        self.assertIn('href="../stan/"', page)
+        self.assertIn('issues/new?template=timetable.yml', page)
+        self.assertNotIn('<script', page)
+
+    def test_render_without_history_runs_no_script_and_offers_a_request_link(self):
+        page = self.render({'WCY26KY3S1': types.SimpleNamespace(term_id='2026-27-zima')})
+        self.assertNotIn('<script', page)
+        self.assertIn("script-src 'none'", page)
+        self.assertIn('Jeszcze nie sprawdzono planów', page)
+        self.assertIn('Brak zapisanej historii przebiegów', page)
+        self.assertIn('<dt>Sprawdzone w ostatnich 6 h</dt><dd>—</dd>', page)
+        self.assertIn('Zgłoś prośbę o plan', page)
+        self.assertNotIn('@@', page)
+
+    def test_a_gone_group_does_not_look_checked(self):
+        current = {'WCY26KY3S1': types.SimpleNamespace(term_id='2026-27-zima')}
+        refreshed = {'WCY26KY3S1': {'checked': '2026-10-25T11:30:00', 'gone': {'term': '2026-27-zima'}}}
+        page = self.render(current, refreshed)
+        self.assertIn('brak danych o sprawdzeniu', page)
+        self.assertNotIn('ostatnio sprawdzono', page)
+
 
 class FacultyTest(unittest.TestCase):
     def test_known_prefixes_map_to_their_faculty(self):
@@ -494,7 +552,15 @@ class BuildRealSiteTest(unittest.TestCase):
         status = (self.out / build.STATUS_DIR / 'index.html').read_text(encoding='utf-8')
         self.assertIn("script-src 'none'", self.meta_csp(f'{build.STATUS_DIR}/index.html'))
         self.assertIn('Brak zapisanych przebiegów', status)  # no refresh-runs.json in a plain checkout
+        self.assertIn('href="../pokrycie/"', status)  # both script-free info pages link each other
         self.assertIn('href="stan/"', (self.out / 'index.html').read_text(encoding='utf-8'))
+        coverage = (self.out / build.POKRYCIE_DIR / 'index.html').read_text(encoding='utf-8')
+        self.assertIn("script-src 'none'", self.meta_csp(f'{build.POKRYCIE_DIR}/index.html'))
+        self.assertNotIn('<script', coverage)
+        self.assertIn('Pokrycie wydziałów', coverage)
+        self.assertIn('Brakuje Twojej grupy?', coverage)
+        self.assertIn('issues/new?template=timetable.yml', coverage)
+        self.assertIn('href="../?w=WCY"', coverage)
 
     def test_reminder_calendar_has_one_alarm_per_class_and_valid_lines(self):
         raw = (self.out / 'WCY26KY3S1' / build.REMINDER_FILE).read_bytes()
@@ -652,7 +718,7 @@ class BuildRealSiteTest(unittest.TestCase):
 
     def test_every_page_draws_with_inter_from_the_site_itself(self):
         rels = ('index.html', 'WCY26KY3S1/index.html', 'mapa/index.html', 'prywatnosc/index.html', 'stan/index.html',
-                '404.html')
+                'pokrycie/index.html', '404.html')
         for rel in rels:
             html = (self.out / rel).read_text(encoding='utf-8')
             self.assertNotIn('fonts.googleapis.com', html, rel)
@@ -667,7 +733,7 @@ class BuildRealSiteTest(unittest.TestCase):
 
     def test_coverage_chart_counts_exactly_the_groups_the_build_publishes(self):
         published = [p.parent.name for p in self.out.glob('*/index.html')
-                     if p.parent.name not in (build.MAP_DIR, build.PRIVACY_DIR, build.STATUS_DIR)]
+                     if p.parent.name not in (build.MAP_DIR, build.POKRYCIE_DIR, build.PRIVACY_DIR, build.STATUS_DIR)]
         counts = {}
         for group in published:
             counts[build.faculty_of(group)] = counts.get(build.faculty_of(group), 0) + 1
@@ -792,7 +858,8 @@ class BuildRealSiteTest(unittest.TestCase):
 
 
     def test_indexable_pages_have_their_own_title_description_and_social_card(self):
-        pages = [self.out / 'index.html', self.out / build.MAP_DIR / 'index.html', self.out / build.PRIVACY_DIR / 'index.html']
+        pages = [self.out / 'index.html', self.out / build.MAP_DIR / 'index.html', self.out / build.PRIVACY_DIR / 'index.html',
+                 self.out / build.POKRYCIE_DIR / 'index.html']
         pages += sorted(self.out.glob('*/plan.ics'))
         titles, descriptions = set(), set()
         for page in pages:
@@ -880,6 +947,7 @@ class SearchEngineTest(unittest.TestCase):
         sitemap = (out / 'sitemap.xml').read_text(encoding='utf-8')
         locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
         self.assertEqual(locs, [f'{self.SITE}/', f'{self.SITE}/{build.MAP_DIR}/', f'{self.SITE}/{build.PRIVACY_DIR}/',
+                                f'{self.SITE}/{build.POKRYCIE_DIR}/',
                                 f'{self.SITE}/ABC26X1/', f'{self.SITE}/WCY26KY3S1/'])
         self.assertIn(f'<loc>{self.SITE}/WCY26KY3S1/</loc><lastmod>2026-10-11</lastmod>', sitemap)
         self.assertIn(f'<loc>{self.SITE}/</loc><lastmod>2026-10-11</lastmod>', sitemap)

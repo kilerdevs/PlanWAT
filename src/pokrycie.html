@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+@@CSP@@
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+@@THEME_HEAD@@
+<meta name="description" content="@@DESCRIPTION@@">
+<title>@@TITLE@@</title>
+@@SEO@@
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='13' y='16' width='38' height='35' rx='9' fill='none' stroke='%23f5f5f7' stroke-width='3.5'/%3E%3Cpath d='M13 27h38M24 11v9M40 11v9' stroke='%23f5f5f7' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='39.5' r='4.5' fill='%230a84ff'/%3E%3C/svg%3E">
+@@FONTS@@
+<style>
+  :root {
+    --bg: #000000;
+    --s1: #111113;
+    --s2: #1c1c1e;
+    --s3: #2c2c2e;
+    --t1: #f5f5f7;
+    --t2: #a1a1a6;
+    --t3: #86868b;
+    --line: rgba(255, 255, 255, 0.08);
+    --edge: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --accent: #0a84ff;
+    --accent-text: #4da3ff;
+    --free: #32d74b;
+    --warn: #ffb340;
+    --busy: #ff6b63;
+    --bar: #3987e5;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--t1);
+    font-family: var(--font);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  main {
+    max-width: calc(680px + 32px);
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 32px) max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left));
+  }
+  .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--t2); font-size: 0.9375rem; text-decoration: none; transition: color var(--dur-fast); }
+  .back:hover { color: var(--t1); }
+  h1 { margin: 8px 0 0; font-size: 2.25rem; font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; }
+  .lead { margin: 10px 0 0; color: var(--t2); font-size: 1rem; line-height: 1.55; max-width: 60ch; }
+  h2.sect { margin: 36px 4px 10px; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+  a { color: var(--accent-text); }
+  a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+  .asof { margin: 16px 4px 0; color: var(--t3); font-size: 0.8125rem; }
+  .card { margin-top: 12px; padding: 18px 20px 20px; border-radius: 20px; background: var(--s2); box-shadow: var(--edge); }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+  .stats div { display: flex; flex-direction: column; min-width: 0; padding: 12px 14px; border-radius: 14px; background: var(--s2); box-shadow: var(--edge); }
+  .stats dd { order: -1; margin: 0; font-size: 1.375rem; font-weight: 650; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stats dt { margin-top: 2px; color: var(--t2); font-size: 0.8125rem; font-weight: 500; line-height: 1.35; }
+
+  /* one faculty per row: code and name, headcount, a bar against the largest faculty, then when checked */
+  .cov { margin: 0; padding: 0; list-style: none; }
+  .covrow {
+    display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    grid-template-areas: "code name val" "bar bar bar" "last last last";
+    column-gap: 12px; row-gap: 6px; align-items: baseline; padding: 11px 0; font-size: 0.875rem;
+  }
+  .covrow + .covrow { border-top: 1px solid var(--line); }
+  .fcode { grid-area: code; font-weight: 700; text-decoration: none; color: var(--t1); }
+  a.fcode:hover { color: var(--accent-text); text-decoration: underline; }
+  .fcode.off { color: var(--t3); }
+  .fname { grid-area: name; color: var(--t2); overflow-wrap: anywhere; }
+  .fval { grid-area: val; color: var(--t1); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .covrow.empty .fval { color: var(--t3); font-weight: 500; }
+  .fbar { grid-area: bar; display: block; width: 100%; height: 10px; overflow: hidden; border-radius: 3px; background: var(--s3); }
+  .fbar rect { fill: var(--bar); }
+  .clast { grid-area: last; color: var(--t3); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  .axisnote { margin: 6px 0 0; color: var(--t3); font-size: 0.75rem; line-height: 1.45; }
+
+  .sub { margin: 0 0 4px; color: var(--t1); font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.012em; }
+  .passtime { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; color: var(--t2); font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--t3); flex: none; }
+  .dot.ok { background: var(--free); }
+  .dot.warn { background: var(--warn); }
+  .dot.bad { background: var(--busy); }
+  .dot.off { background: var(--t3); }
+  .passres { margin: 6px 0 0; font-size: 1.25rem; font-weight: 650; letter-spacing: -0.02em; }
+  .why { margin: 6px 0 0; color: var(--t2); font-size: 0.875rem; line-height: 1.5; }
+  .morelink { margin: 12px 0 0; font-size: 0.875rem; }
+  /* a fixed deep blue keeps white label text above 4.5:1 in both themes (the theme accent is lighter) */
+  .card .btn { display: inline-flex; align-items: center; min-height: 44px; margin-top: 14px; padding: 10px 18px; border-radius: 999px; background: #0059cf; color: #fff; font-size: 0.9375rem; font-weight: 600; text-decoration: none; transition: background-color var(--dur-fast), transform var(--dur-base) var(--spring); }
+  .card .btn:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) { .card .btn:hover { background: #0047a3; } }
+
+  .sitefoot { margin-top: 56px; }
+  .foottools { margin-top: 0; }
+
+  @media (max-width: 480px) {
+    main { padding-top: calc(env(safe-area-inset-top) + 24px); }
+    .card { padding: 16px 16px 18px; }
+    .stats { gap: 6px; }
+    .stats div { padding: 10px 10px 11px; }
+    .stats dd { font-size: 1.25rem; white-space: normal; }
+  }
+/*@@THEME_CSS@@*/
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">‹ PlanWAT</a>
+  <h1>Pokrycie wydziałów</h1>
+  <p class="lead">Które wydziały WAT mają plany zajęć na stronie, ile grup każdy z nich opublikował i kiedy plany były ostatnio sprawdzane.</p>
+  @@ASOF@@
+  @@SUMMARY@@
+  <section aria-labelledby="facTitle">
+    <h2 class="sect" id="facTitle">Wydziały</h2>
+    <div class="card">
+      @@FACULTIES@@
+      <p class="axisnote">Słupek: liczba opublikowanych grup względem największego wydziału. Dotknij kodu, aby zobaczyć grupy wydziału na stronie głównej.</p>
+    </div>
+  </section>
+  @@REFRESH@@
+  <section class="card" aria-labelledby="reqTitle">
+    <h2 class="sub" id="reqTitle">Brakuje Twojej grupy?</h2>
+    <p class="why">Plan trafia tu automatycznie, gdy wydział udostępni go na swojej stronie. Jeśli Twojej grupy nie ma na liście, zgłoś prośbę o plan z kodem grupy i linkiem do oficjalnego planu.</p>
+    <a class="btn" href="https://github.com/kilerdevs/PlanWAT/issues/new?template=timetable.yml" rel="noopener">Zgłoś prośbę o plan</a>
+  </section>
+  <footer class="sitefoot">
+    <nav class="foottools" aria-label="Więcej">
+      <a class="tool" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/></svg><span>Strona główna</span></a>
+      <a class="tool" href="../stan/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg><span>Odświeżanie</span></a>
+      <a class="tool" href="../prywatnosc/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/></svg><span>Prywatność</span></a>
+      <a class="tool" href="https://github.com/kilerdevs/PlanWAT/issues"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 14h.01"/></svg><span>Zgłoś błąd</span></a>
+    </nav>
+  </footer>
+</main>
+</body>
+</html>

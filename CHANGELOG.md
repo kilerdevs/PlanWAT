@@ -20,6 +20,10 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 - **Budowa jednej grupy** (`build.py --only`): `python3 build.py --only WCY26KY3S1` (albo kilka grup po przecinku)
   buduje tylko wskazane strony, a indeks i feedy danych robi z samych tych kalendarzy. W połączeniu z `--watch`
   daje szybką pętlę nad jedną stroną bez czekania na pozostałe setki grup. Nieznana grupa kończy budowę błędem.
+- **Strona pokrycia wydziałów** (`/pokrycie/`): pokazuje, ile grup każdego wydziału ma opublikowany plan, kiedy jego
+  plany ostatnio sprawdzono (z podziałem na sprawdzone w ostatnich 6 h), wynik ostatniego odświeżania i link do
+  zgłoszenia prośby o brakujący plan. Kod wydziału prowadzi do jego grup na stronie głównej; strona nie uruchamia
+  skryptów i jest linkowana z `/stan/`, README i sitemapy.
 
 ### Naprawiono
 
