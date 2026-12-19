@@ -246,7 +246,9 @@ jobs:
           if [ -e data/.git ] && python devsrc/build.py --help | grep -q -- --history; then
             history=(--history data)
           fi
-          python devsrc/build.py --out site/dev --base-path "${{ steps.pages.outputs.base_path }}/dev" --noindex "${overlay[@]}" "${history[@]}"
+          # its own absolute address: the "Kod QR" tool and the canonical links need one (noindex keeps it out of search)
+          python devsrc/build.py --out site/dev --base-path "${{ steps.pages.outputs.base_path }}/dev" \
+            --site-url "${{ steps.pages.outputs.base_url }}/dev" --noindex "${overlay[@]}" "${history[@]}"
       # Cross-link the two front pages. Plain anchors only: no inline script or
       # style changes, so the hash-pinned CSPs stay valid.
       - name: Link production and preview
