@@ -29,7 +29,7 @@ def term_switch(term, terms):
     return '<nav class="termswitch" id="termSwitch" aria-label="Semestr">' + ''.join(links) + '</nav>'
 
 
-def render_group(template, ics_js, term, refreshed=None, terms=(), assets=None, site_url=''):
+def render_group(template, ics_js, term, refreshed=None, terms=(), assets=None, site_url='', og=()):
     m = term.meta
     e = lambda v: html.escape(v, quote=True)  # noqa: E731
     title, description = group_seo(term)
@@ -43,7 +43,7 @@ def render_group(template, ics_js, term, refreshed=None, terms=(), assets=None, 
     updated = _stamp(refreshed.get('changed') or refreshed.get('checked')) or (_date(m['generated']) if m['generated'] else '')
     checked = _stamp(refreshed.get('checked'), with_time=True)
     values = {
-        '@@SEO@@': seo_head(site_url, f'{m["group"]}/', title, description, [crumbs]),
+        '@@SEO@@': seo_head(site_url, f'{m["group"]}/', title, description, [crumbs], og),
         '@@TITLE@@': e(title),
         '@@GROUP@@': e(m['group']),
         '@@TERM_SWITCH@@': term_switch(term, terms),

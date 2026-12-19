@@ -28,28 +28,39 @@ def _json_ld(data):
     return json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
 
 
-def seo_head(site_url, rel, title, description, ld=()):
+def seo_head(site_url, rel, title, description, ld=(), og=()):
     """Social cards, the canonical URL and JSON-LD for the page at <site_url>/<rel>.
 
     Without a site URL (local and Docker builds) the absolute parts are left out: a relative canonical or
-    og:url would be wrong for any copy of the site served from somewhere else."""
+    og:url would be wrong for any copy of the site served from somewhere else. `og` swaps the logo card
+    for this page's own: a (path under the site, width, height, alt) tuple, used only when there is a
+    site URL to make it absolute with."""
     e = lambda v: html.escape(v, quote=True)  # noqa: E731
+    if og and site_url:
+        img, w, h, alt = og
+        img_url = f'{site_url}/{img}'
+        card_type = 'summary_large_image'
+    else:
+        img_url = f'{site_url}/{OG_IMAGE}' if site_url else ''
+        w = h = 512
+        alt = f'Logo {SITE_NAME}'
+        card_type = 'summary'
     tags = [
         f'<meta property="og:site_name" content="{SITE_NAME}">',
         '<meta property="og:type" content="website">',
         '<meta property="og:locale" content="pl_PL">',
         f'<meta property="og:title" content="{e(title)}">',
         f'<meta property="og:description" content="{e(description)}">',
-        '<meta name="twitter:card" content="summary">',
+        f'<meta name="twitter:card" content="{card_type}">',
     ]
     if site_url:
         url = f'{site_url}/{rel}'
         tags[:0] = [f'<link rel="canonical" href="{e(url)}">']
         tags += [f'<meta property="og:url" content="{e(url)}">',
-                 f'<meta property="og:image" content="{e(site_url)}/{OG_IMAGE}">',
-                 '<meta property="og:image:width" content="512">',
-                 '<meta property="og:image:height" content="512">',
-                 f'<meta property="og:image:alt" content="Logo {SITE_NAME}">']
+                 f'<meta property="og:image" content="{e(img_url)}">',
+                 f'<meta property="og:image:width" content="{w}">',
+                 f'<meta property="og:image:height" content="{h}">',
+                 f'<meta property="og:image:alt" content="{e(alt)}">']
     tags += [f'<script type="application/ld+json">{_json_ld(obj)}</script>' for obj in ld]
     return '\n'.join(tags)
 

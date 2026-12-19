@@ -102,9 +102,15 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   zajęć — dziś najpierw te, które jeszcze przed nami, potem kolejne dni — i po użyciu adres jest czysty.
 - **Kod QR grupy** (`buildcore/qr.py`, `vendor/qrcode/`, `src/group.html`): budowa z `--site-url` rysuje dla każdej
   grupy kod QR jej publicznego adresu (`<grupa>/qr.svg`; enkoder python-qrcode, BSD-3-Clause, dostarczony w
-  `vendor/`), a zakładka Plan narzędzi dostaje „Kod QR": kod w oknie, do zeskanowania telefonem albo do pobrania
+  `vendor/`), a zakładka Plan narzędzi dostaje „Kod QR”: kod w oknie, do zeskanowania telefonem albo do pobrania
   i wydruku. W budowie lokalnej (bez `--site-url`) przycisku nie ma — kod zawsze wskazuje na publiczny adres,
   nigdy na podgląd z komputera.
+- **Karta społecznościowa grupy** (`buildcore/og.py`, `.github/workflows/pages.yml`): publikowana strona
+  (budowa z `--site-url` i `--og`) dostaje dla każdej grupy własną kartę — ciemny obraz 1200×630 z kodem grupy,
+  wydziałem i semestrem, strzelany Playwrightem z szablonu składanego przy budowie. Link do planu grupy
+  wysłany w komunikatorze czy na profil społecznościowy pokazuje kod grupy zamiast ogólnego logo; strony bez
+  karty (lista grup, mapa, /stan/) dalej have logo. Budowy lokalne kart nie strzelają — nie mają publicznego
+  adresu, do którego odnosiłaby się karta.
 - **Skrót „Następne zajęcia” w aplikacji grupy** (`buildcore/seo.py`): zainstalowany na ekranie telefonu plan grupy
   dostaje w swoim menu skrót, który otwiera jej stronę i skacze do najbliższych zajęć (adres `#nastepne`). Aplikacja
   z listy grup zostaje bez tego skrótu: jej stroną startową jest lista, a nie plan.

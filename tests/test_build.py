@@ -913,6 +913,51 @@ class SearchEngineTest(unittest.TestCase):
         golden = (Path(__file__).resolve().parent / 'fixtures' / 'qr-golden.svg').read_text(encoding='utf-8')
         self.assertEqual(build.qr_svg('https://kilerdevs.github.io/PlanWAT/WCY26KY3S1/'), golden)
 
+    def test_the_card_carries_the_group_faculty_and_term(self):
+        card = build.card_html({'group': 'ZZZ26X1', 'faculty': '<Czegoś>', 'term': '2026-27-zima',
+                                'semester_start': D(2026, 9, 29), 'semester_end': D(2027, 1, 31)},
+                               '<svg id="ic"></svg>', '.faces{}')
+        self.assertIn('<h1>ZZZ26X1</h1>', card)
+        self.assertIn('Plan zajęć · Wydział &lt;Czegoś&gt;', card)  # the calendar's free text is escaped
+        self.assertIn('Zima 2026/27 · 29.09.2026 – 31.01.2027', card)
+        self.assertIn('<svg id="ic"></svg>', card)  # the logo travels inside the card
+        self.assertIn('.faces{}', card)  # and so do the fonts
+        self.assertIn('width: 1200px', card)
+        self.assertIn('document.fonts.ready', card)  # the shot waits for the faces, not for luck
+        self.assertNotIn('src="http', card)  # nothing is fetched: the shot works offline, from a file
+        # the real faces must be well-formed CSS: one stray brace pair and the parser swallows the
+        # rules after them (the card would then render with default margins, not as designed)
+        from buildcore import og
+        faces = og._font_faces()
+        self.assertIn('@font-face { font-family: "Inter"', faces)
+        self.assertNotIn('{{', faces)
+        card = build.card_html({'group': 'ZZZ26X1'}, '<svg></svg>', faces)
+        self.assertNotIn('{{', card)
+        self.assertIn('* { margin: 0', card)  # the rule right after the faces survives
+
+    def test_a_group_with_a_shot_card_advertises_it_instead_of_the_logo(self):
+        # the real shooter needs node and chromium (pages.yml runs it); the wiring is what this checks
+        real = build.make_og_cards
+
+        def stub(out, terms):
+            for group in terms:
+                (out / group).mkdir(parents=True, exist_ok=True)
+                (out / group / 'og.png').write_bytes(b'\x89PNG\r\n\x1a\n')
+
+        build.make_og_cards = stub
+        try:
+            out = self.make(site_url=self.SITE, og=True)
+        finally:
+            build.make_og_cards = real
+        html = (out / 'WCY26KY3S1' / 'index.html').read_text(encoding='utf-8')
+        self.assertIn(f'<meta property="og:image" content="{self.SITE}/WCY26KY3S1/og.png">', html)
+        self.assertIn('<meta property="og:image:width" content="1200">', html)
+        self.assertIn('<meta property="og:image:height" content="630">', html)
+        self.assertIn('<meta name="twitter:card" content="summary_large_image">', html)
+        # the map page never gets a card and keeps advertising the logo
+        mapa = (out / build.MAP_DIR / 'index.html').read_text(encoding='utf-8')
+        self.assertIn(f'<meta property="og:image" content="{self.SITE}/icons/icon-512.png">', mapa)
+
     def test_structured_data_cannot_close_its_script_block(self):
         self.assertEqual(build._json_ld({'name': '</script><script>x'}), '{"name":"\\u003c/script>\\u003cscript>x"}')
 

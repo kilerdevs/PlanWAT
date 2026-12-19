@@ -52,6 +52,7 @@ from buildcore.render import *  # noqa: F401,F403
 from buildcore.status import *  # noqa: F401,F403
 from buildcore.seo import *  # noqa: F401,F403
 from buildcore.qr import *  # noqa: F401,F403
+from buildcore.og import *  # noqa: F401,F403
 
 
 def _prepare_out(out):
@@ -102,7 +103,7 @@ def overlay(src, timetables):
 
 
 def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None, noindex=False, site_url='',
-          runs_path=None, skipped=()):
+          runs_path=None, skipped=(), og=False):
     files = sorted(Path(timetables).glob('*/*.ics'))
     if not files:
         raise BuildError(f'no calendars found in {timetables}/<term>/<GROUP>.ics')
@@ -134,6 +135,8 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
 
     out = Path(out)
     _prepare_out(out)
+    if og:
+        make_og_cards(out, current)  # the cards must exist before the pages decide what to advertise
     all_scripts, all_styles = [], []
     assets = AssetHub(out)
 
@@ -148,8 +151,12 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
         all_styles.extend(styles)
 
     for group, term in sorted(current.items()):
+        # a card shot for this group (--og) becomes its social image; without one, the logo does
+        shot = (out / group / 'og.png').is_file()
+        og_card = (f'{group}/og.png', CARD_W, CARD_H, f'Plan zajęć grupy {group} — {SITE_NAME}') if shot else ()
         write(f'{group}/index.html', render_group(group_tpl, '\n'.join((ics_js, insights_js, campus_js)), term,
-                                                  refreshed.get(group), by_group[group], assets=assets, site_url=site_url))
+                                                  refreshed.get(group), by_group[group], assets=assets, site_url=site_url,
+                                                  og=og_card))
         published = with_type_titles(term.data())
         (out / group / 'plan.ics').write_bytes(published)
         (out / group / REMINDER_FILE).write_bytes(with_reminders(published))
@@ -211,11 +218,14 @@ def main(argv=None):
                     '(canonical URLs, social cards and sitemap.xml)')
     ap.add_argument('--overlay', type=Path, help="lay this directory's <term>/<GROUP>.ics over --timetables first, "
                     'skipping (and listing on /stan/) any the build would refuse')
+    ap.add_argument('--og', action='store_true',
+                    help="render each group's social card (og.png) with Playwright; needs npm ci and "
+                         '`npx playwright install chromium` in the repository (the site build does)')
     args = ap.parse_args(argv)
     try:
         skipped = overlay(args.overlay, args.timetables) if args.overlay else ()
         picked = build(args.timetables, args.out, args.today or _today_in_warsaw(), args.base_path, args.nginx, args.state, args.noindex,
-                       args.site_url, args.runs, skipped)
+                       args.site_url, args.runs, skipped, args.og)
     except BuildError as err:
         print(f'build failed: {err}', file=sys.stderr)
         return 1
