@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+@@CSP@@
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+@@THEME_HEAD@@
+<meta name="description" content="@@DESCRIPTION@@">
+<title>@@TITLE@@</title>
+@@SEO@@
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='13' y='16' width='38' height='35' rx='9' fill='none' stroke='%23f5f5f7' stroke-width='3.5'/%3E%3Cpath d='M13 27h38M24 11v9M40 11v9' stroke='%23f5f5f7' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='39.5' r='4.5' fill='%230a84ff'/%3E%3C/svg%3E">
+<link rel="manifest" href="../manifest.webmanifest">
+@@FONTS@@
+<style data-asset="moje">
+  :root {
+    --bg: #000000;
+    --s1: #111113;
+    --s2: #1c1c1e;
+    --s3: #2c2c2e;
+    --s4: #3a3a3c;
+    --t1: #f5f5f7;
+    --t2: #a1a1a6;
+    --t3: #86868b;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-2: rgba(255, 255, 255, 0.14);
+    --edge: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --accent: #0a84ff;
+    --accent-text: #4da3ff;
+    --accent-soft: rgba(10, 132, 255, 0.14);
+    --free: #32d74b;
+    --warn: #ffb340;
+    --busy: #ff6b63;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--t1);
+    font-family: var(--font);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  main {
+    max-width: calc(680px + 32px);
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 32px) max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left));
+  }
+  :where(a, button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--t2); font-size: 0.9375rem; text-decoration: none; transition: color 150ms; }
+  .back:hover { color: var(--t1); }
+  h1 { margin: 8px 0 0; font-size: 2.25rem; font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; }
+  .lead { margin: 10px 0 0; color: var(--t2); font-size: 1rem; line-height: 1.55; max-width: 60ch; }
+  .sub { margin: 0 0 4px; font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.012em; }
+  a { color: var(--accent-text); }
+
+  .card { margin-top: 16px; padding: 18px 20px 20px; border-radius: 20px; background: var(--s2); box-shadow: var(--edge); }
+
+  /* the picker: a datalist of every published group, the chosen ones as chips */
+  .picker { display: flex; gap: 8px; margin-top: 12px; }
+  .picker input {
+    flex: 1; min-width: 0; min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--line-2); border-radius: 12px; background: var(--s1); color: var(--t1);
+    font: inherit; font-size: 1rem; /* 16px keeps iOS from zooming in */
+  }
+  .picker input::placeholder { color: var(--t3); }
+  .picker button {
+    min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px;
+    background: #0059cf; color: #fff; font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer;
+    transition: background-color 150ms, transform 300ms cubic-bezier(0.34, 1.3, 0.64, 1);
+  }
+  .picker button:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) { .picker button:hover { background: #0047a3; } }
+  .picker button:disabled { opacity: 0.45; cursor: default; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px;
+    border-radius: 999px; background: var(--s3); font-size: 0.875rem; font-weight: 600; letter-spacing: 0.01em;
+  }
+  .chip .chrm {
+    display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+    border: 0; border-radius: 50%; background: var(--s4); color: var(--t2);
+    font: inherit; font-size: 0.875rem; line-height: 1; cursor: pointer;
+  }
+  .chip .chrm:hover { background: var(--busy); color: #fff; }
+  .hint { margin: 12px 0 0; color: var(--t3); font-size: 0.8125rem; line-height: 1.5; }
+
+  #status { margin: 14px 4px 0; color: var(--t2); font-size: 0.875rem; min-height: 1.2em; }
+  #status:empty { display: none; }
+  .warnmsg { margin: 10px 4px 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--t1); font-size: 0.875rem; line-height: 1.5; }
+
+  .planhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }
+  .weeknav { display: flex; align-items: center; gap: 4px; }
+  .weeknav button {
+    display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+    border: 1px solid var(--line-2); border-radius: 50%; background: var(--s2); color: var(--t1);
+    font: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer;
+  }
+  .weeknav button:hover:not(:disabled) { background: var(--s3); }
+  .weeknav button:disabled { opacity: 0.35; cursor: default; }
+  #weekLabel { min-width: 9.5ch; text-align: center; color: var(--t2); font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #summary { margin: 8px 4px 0; color: var(--t2); font-size: 0.875rem; }
+
+  .day { margin-top: 18px; }
+  .dayname { margin: 0 0 6px 4px; font-size: 0.9375rem; font-weight: 650; letter-spacing: -0.012em; }
+  .lessons { margin: 0; padding: 0; list-style: none; }
+  .lesson {
+    display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 10px;
+    padding: 9px 4px 9px 10px; border-left: 3px solid transparent; border-radius: 4px;
+  }
+  .lesson + .lesson { border-top: 1px solid var(--line); }
+  .lesson.clash { border-left-color: var(--busy); border-top-color: transparent; background: rgba(255, 107, 99, 0.07); }
+  .lesson .time { padding-top: 1px; color: var(--t2); font-size: 0.8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lesson .what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 0.9375rem; }
+  .lesson .what b { font-weight: 600; }
+  .lesson .type, .lesson .room { color: var(--t2); font-size: 0.8125rem; }
+  .lesson .srcs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+  .lesson .src {
+    padding: 1px 7px; border-radius: 6px; background: var(--s3); color: var(--t2);
+    font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.02em; text-decoration: none;
+  }
+  .lesson .src:hover { background: var(--s4); color: var(--t1); }
+  .lesson .tag { color: var(--busy); font-size: 0.6875rem; font-weight: 600; }
+  .empty { margin: 18px 4px 0; color: var(--t3); font-size: 0.9375rem; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .actions .btn {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 10px 18px;
+    border: 0; border-radius: 999px; background: #0059cf; color: #fff;
+    font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer;
+    transition: background-color 150ms, transform 300ms cubic-bezier(0.34, 1.3, 0.64, 1);
+  }
+  .actions .btn:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) { .actions .btn:hover { background: #0047a3; } }
+  .actions .btn.ghost { background: var(--s3); color: var(--t1); }
+  @media (hover: hover) and (pointer: fine) { .actions .btn.ghost:hover { background: var(--s4); } }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); z-index: 10;
+    transform: translate(-50%, 140%); padding: 10px 16px; border-radius: 999px;
+    background: var(--s3); color: var(--t1); font-size: 0.875rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); max-width: calc(100vw - 32px);
+  }
+  .toast.show { transform: translate(-50%, 0); }
+
+  .sitefoot { margin-top: 56px; }
+  .foottools { margin-top: 0; }
+
+  @media (max-width: 480px) {
+    main { padding-top: calc(env(safe-area-inset-top) + 24px); }
+    .card { padding: 16px 16px 18px; }
+    .lesson { grid-template-columns: 4.4rem minmax(0, 1fr); }
+  }
+/*@@THEME_CSS@@*/
+  /* the clash tag is small text: the light theme's --busy is too pale for it on the clash wash */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) .lesson .tag { color: #b3372e; }
+  }
+  :root[data-theme="light"] .lesson .tag { color: #b3372e; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">‹ PlanWAT</a>
+  <h1>Mój plan</h1>
+  <p class="lead">Połącz plany kilku grup z tego samego semestru w jeden: zajęcia wspólne widzą wszystkie grupy, a nakładające się w czasie dostają ostrzeżenie. Wszystko liczy się w Twojej przeglądarce — nic nie wychodzi na serwer.</p>
+
+  <section class="card" aria-labelledby="pickTitle">
+    <h2 class="sub" id="pickTitle">Twoje grupy</h2>
+    <div class="picker">
+      <input type="text" id="groupInput" list="groupList" placeholder="Kod grupy, np. WCY26KY3S1" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Kod grupy do dodania">
+      <datalist id="groupList"></datalist>
+      <button type="button" id="addGroup">Dodaj</button>
+    </div>
+    <ul class="chips" id="chips" aria-label="Wybrane grupy"></ul>
+    <p class="hint" id="pickHint">Dodaj od 2 do 4 grupy z tego samego semestru.</p>
+  </section>
+
+  <p id="status" role="status"></p>
+  <div id="warnings"></div>
+
+  <section id="planSect" hidden aria-labelledby="planTitle">
+    <div class="planhead">
+      <h2 class="sub" id="planTitle">Zajęcia</h2>
+      <nav class="weeknav" aria-label="Tygodnie semestru">
+        <button type="button" id="prevWeek" aria-label="Poprzedni tydzień">‹</button>
+        <span id="weekLabel"></span>
+        <button type="button" id="nextWeek" aria-label="Następny tydzień">›</button>
+      </nav>
+    </div>
+    <p id="summary"></p>
+    <div id="days"></div>
+    <div class="actions">
+      <button type="button" class="btn" id="dlBtn">Pobierz plan (.ics)</button>
+      <button type="button" class="btn ghost" id="linkBtn">Kopiuj link</button>
+    </div>
+  </section>
+
+  <footer class="sitefoot">
+    <nav class="foottools" aria-label="Więcej">
+      <a class="tool" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/></svg><span>Strona główna</span></a>
+      <a class="tool" href="../mapa/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15M9 3.236v15"/></svg><span>Mapa</span></a>
+      <a class="tool" href="../prywatnosc/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/></svg><span>Prywatność</span></a>
+      <a class="tool" href="https://github.com/kilerdevs/PlanWAT/issues"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M12 14h.01"/></svg><span>Zgłoś błąd</span></a>
+    </nav>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script data-asset="moje-support">
+@@ICS_JS@@
+@@MERGE_JS@@</script>
+<script data-asset="moje-app">
+(function () {
+  'use strict';
+
+  var GROUP_RE = /^[A-Za-z0-9_]{2,32}$/;
+  var MAX_GROUPS = window.PlanMerge.MAX_GROUPS;
+  var DAY_ORDER = ['PONIEDZIAŁEK', 'WTOREK', 'ŚRODA', 'CZWARTEK', 'PIĄTEK', 'SOBOTA', 'NIEDZIELA'];
+  var DAY_PL = {
+    PONIEDZIAŁEK: 'Poniedziałek', WTOREK: 'Wtorek', 'ŚRODA': 'Środa', CZWARTEK: 'Czwartek',
+    PIĄTEK: 'Piątek', SOBOTA: 'Sobota', NIEDZIELA: 'Niedziela'
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function plural(n, one, few, many) {
+    if (n === 1) return one;
+    var m10 = n % 10, m100 = n % 100;
+    return m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
+  }
+  function isoOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function fromIso(iso) { var p = String(iso).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(d, n) { var c = new Date(d.getTime()); c.setDate(c.getDate() + n); return c; }
+  function shortDate(iso) { var d = fromIso(iso); return pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1); }
+  function weekRange(monday) { return shortDate(monday) + '–' + shortDate(isoOf(addDays(fromIso(monday), 5))); }
+
+  var store = {
+    get: function (k, fallback) {
+      try { var v = window.localStorage.getItem('planwat:' + k); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; }
+    },
+    set: function (k, v) {
+      try { window.localStorage.setItem('planwat:' + k, JSON.stringify(v)); } catch (e) { /* tryb prywatny: plany dalej działają */ }
+    }
+  };
+
+  var state = {
+    known: {},        /* kod grupy -> [kod, etyka semestru, rok] z data/groups.json */
+    selected: [],     /* wybrane kody grup, kolejność wyboru */
+    plans: {},        /* kod -> { ok, plan } albo { ok: false, error } */
+    model: null,      /* wynik PlanMerge.merge */
+    weekIdx: 0,
+    weekInit: false
+  };
+
+  /* ---------- komunikaty ---------- */
+  var toastTimer = 0;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+  function setStatus(msg) { $('status').textContent = msg || ''; }
+
+  /* ---------- wybór grup ---------- */
+  function fillDatalist() {
+    var list = $('groupList');
+    list.replaceChildren();
+    Object.keys(state.known).forEach(function (code) {
+      var row = state.known[code];
+      var o = el('option');
+      o.value = row[0];
+      o.label = row[1] || '';
+      list.appendChild(o);
+    });
+  }
+
+  function renderChips() {
+    var box = $('chips');
+    box.replaceChildren();
+    state.selected.forEach(function (code) {
+      var li = el('li', 'chip');
+      var label = el('span', null, code);
+      var info = state.known[code];
+      if (info && info[1]) label.title = info[1];
+      li.appendChild(label);
+      var rm = el('button', 'chrm', '×');
+      rm.type = 'button';
+      rm.setAttribute('aria-label', 'Usuń grupę ' + code);
+      rm.addEventListener('click', function () { removeGroup(code); });
+      li.appendChild(rm);
+      box.appendChild(li);
+    });
+    var full = state.selected.length >= MAX_GROUPS;
+    $('addGroup').disabled = full;
+    $('groupInput').disabled = full;
+    $('pickHint').textContent = state.selected.length >= 2
+      ? 'Zajęcia wspólne dla wybranych grup widzą wszystkie; zajęcia nakładające się w czasie mają czerwony pasek i znacznik „kolizja”.'
+      : 'Dodaj od 2 do ' + MAX_GROUPS + ' grupy z tego samego semestru.';
+  }
+
+  function addGroup(value) {
+    var code = String(value || '').trim().toUpperCase();
+    if (!code) return;
+    if (!GROUP_RE.test(code)) { toast('Niepoprawny kod grupy.'); return; }
+    if (state.selected.indexOf(code) >= 0) { toast('Ta grupa już jest wybrana.'); return; }
+    if (state.selected.length >= MAX_GROUPS) { toast('Najwyżej ' + MAX_GROUPS + ' grupy.'); return; }
+    state.selected.push(code);
+    save();
+    renderChips();
+    loadPlans();
+  }
+
+  function removeGroup(code) {
+    state.selected = state.selected.filter(function (c) { return c !== code; });
+    delete state.plans[code];
+    save();
+    renderChips();
+    loadPlans();
+  }
+
+  function save() {
+    store.set('myplan', state.selected);
+    var url = location.pathname + (state.selected.length ? '?g=' + state.selected.join(',') : '');
+    try { history.replaceState(null, '', url); } catch (e) { /* pod file:// adres jest niezmienialny */ }
+  }
+
+  function initialSelection() {
+    var fromUrl = '';
+    try { fromUrl = new URLSearchParams(location.search).get('g') || ''; } catch (e) { /* brak URL */ }
+    var codes = fromUrl ? fromUrl.split(',') : store.get('myplan', []);
+    if (!Array.isArray(codes)) codes = [];
+    var out = [];
+    codes.forEach(function (c) {
+      c = String(c || '').trim().toUpperCase();
+      if (GROUP_RE.test(c) && out.indexOf(c) < 0 && out.length < MAX_GROUPS) out.push(c);
+    });
+    return out;
+  }
+
+  /* ---------- wczytywanie planów ---------- */
+  function loadGroups() {
+    return fetch('../data/groups.json').then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (rows) {
+      (Array.isArray(rows) ? rows : []).forEach(function (row) {
+        if (Array.isArray(row) && row[0]) state.known[row[0]] = row;
+      });
+      fillDatalist();
+    }).catch(function () {
+      /* bez listy grupy nadal można wpisać ręcznie: plan.ics pobierze się sam */
+    });
+  }
+
+  function loadPlans() {
+    state.model = null;
+    if (!state.selected.length) {
+      setStatus('');
+      $('warnings').replaceChildren();
+      $('planSect').hidden = true;
+      return;
+    }
+    setStatus('Wczytywanie planów…');
+    var jobs = state.selected.map(function (code) {
+      return fetch('../' + code + '/plan.ics').then(function (r) {
+        if (!r.ok) throw new Error(r.status === 404 ? 'brak planu' : 'HTTP ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        var parsed = window.PlanICS.parse(window.PlanICS.decode(buf));
+        state.plans[code] = { ok: true, plan: window.PlanICS.toPlan(parsed) };
+      }).catch(function (err) {
+        state.plans[code] = { ok: false, error: String((err && err.message) || err) };
+      });
+    });
+    Promise.all(jobs).then(render);
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var oks = [], errs = [];
+    state.selected.forEach(function (code) {
+      var p = state.plans[code];
+      if (!p) return;
+      if (p.ok) oks.push({ group: code, plan: p.plan });
+      else errs.push(code + ': ' + p.error);
+    });
+    var msg = errs.length ? 'Nie wczytano planów: ' + errs.join('; ') + '.' : '';
+    var warnings = $('warnings');
+    warnings.replaceChildren();
+    if (!oks.length) {
+      setStatus(msg);
+      $('planSect').hidden = true;
+      return;
+    }
+
+    var model = window.PlanMerge.merge(oks);
+    state.model = model;
+    model.skipped.forEach(function (s) {
+      warnings.appendChild(el('p', 'warnmsg', 'Grupa ' + s.group + ' ma inny semestr (' + s.term + ') — pominięta przy łączeniu.'));
+    });
+    if (!model.lessons.length) {
+      setStatus(msg || 'Brak zajęć w planach tych grup.');
+      $('planSect').hidden = true;
+      return;
+    }
+    if (!state.weekInit) { state.weekIdx = initialWeek(model.weeks); state.weekInit = true; }
+    if (state.weekIdx >= model.weeks.length) state.weekIdx = model.weeks.length - 1;
+    if (state.weekIdx < 0) state.weekIdx = 0;
+    setStatus(msg);
+    renderWeek();
+  }
+
+  function initialWeek(weeks) {
+    var today = isoOf(new Date());
+    for (var i = 0; i < weeks.length; i++) {
+      var monday = weeks[i].monday;
+      if (today < monday) return i;
+      if (today <= isoOf(addDays(fromIso(monday), 6))) return i;
+    }
+    return weeks.length ? weeks.length - 1 : 0;
+  }
+
+  function lessonRow(l) {
+    var li = el('li', 'lesson' + (l.clash ? ' clash' : ''));
+    li.appendChild(el('span', 'time', l.start + '–' + l.end));
+    var body = el('div', 'body');
+    var what = el('div', 'what');
+    what.appendChild(el('b', null, l.subject_full));
+    if (l.type_full && l.type_full !== '-' && l.type_full !== '–') what.appendChild(el('span', 'type', l.type_full));
+    if (l.room && l.room !== '-' && l.room !== '–') what.appendChild(el('span', 'room', l.room));
+    body.appendChild(what);
+    var srcs = el('div', 'srcs');
+    l.groups.forEach(function (g) {
+      var a = el('a', 'src', g);
+      a.href = '../' + g + '/';
+      srcs.appendChild(a);
+    });
+    if (l.clash) srcs.appendChild(el('span', 'tag', 'kolizja'));
+    body.appendChild(srcs);
+    li.appendChild(body);
+    return li;
+  }
+
+  function renderWeek() {
+    var m = state.model;
+    $('planSect').hidden = false;
+    var w = m.weeks[state.weekIdx] || null;
+    $('weekLabel').textContent = w ? (w.label || weekRange(w.monday)) : '—';
+    $('prevWeek').disabled = state.weekIdx <= 0;
+    $('nextWeek').disabled = state.weekIdx >= m.weeks.length - 1;
+
+    var bits = [m.lessons.length + ' ' + plural(m.lessons.length, 'zajęcie', 'zajęcia', 'zajęć')];
+    if (m.shared) bits.push(m.shared + ' ' + plural(m.shared, 'wspólne', 'wspólne', 'wspólnych'));
+    if (m.clashes) bits.push(m.clashes + ' ' + plural(m.clashes, 'kolizja', 'kolizje', 'kolizji'));
+    $('summary').textContent = bits.join(' · ');
+
+    var box = $('days');
+    box.replaceChildren();
+    if (!w) { box.appendChild(el('p', 'empty', 'Brak tygodni w tym semestrze.')); return; }
+    var any = false;
+    DAY_ORDER.forEach(function (k) {
+      var list = (w.days && w.days[k]) || [];
+      if (!list.length) return;
+      any = true;
+      var day = el('section', 'day');
+      day.appendChild(el('h3', 'dayname', DAY_PL[k] + ' ' + shortDate(list[0].date)));
+      var ul = el('ul', 'lessons');
+      list.forEach(function (l) { ul.appendChild(lessonRow(l)); });
+      day.appendChild(ul);
+      box.appendChild(day);
+    });
+    if (!any) box.appendChild(el('p', 'empty', 'Brak zajęć w tym tygodniu.'));
+  }
+
+  /* ---------- eksport i link ---------- */
+  function download() {
+    var m = state.model;
+    if (!m || !m.lessons.length) return;
+    var name = 'Plan zajęć – ' + state.selected.join(', ');
+    var text = window.PlanICS.toIcs(m.lessons, { name: name, colors: m.colors, reminders: [15] });
+    var url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
+    var a = el('a');
+    a.href = url;
+    a.download = 'planwat-moje.ics';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('Pobrano planwat-moje.ics');
+  }
+
+  function shareUrl() {
+    return location.href.split('#')[0].split('?')[0] + (state.selected.length ? '?g=' + state.selected.join(',') : '');
+  }
+
+  function copyLink() {
+    var url = shareUrl();
+    var fail = function () { toast('Nie udało się skopiować linku.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { toast('Skopiowano link'); }, fail);
+    else fail();
+  }
+
+  /* ---------- start ---------- */
+  $('addGroup').addEventListener('click', function () {
+    addGroup($('groupInput').value);
+    $('groupInput').value = '';
+  });
+  $('groupInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); $('addGroup').click(); }
+  });
+  $('prevWeek').addEventListener('click', function () { if (state.weekIdx > 0) { state.weekIdx--; renderWeek(); } });
+  $('nextWeek').addEventListener('click', function () {
+    if (state.model && state.weekIdx < state.model.weeks.length - 1) { state.weekIdx++; renderWeek(); }
+  });
+  $('dlBtn').addEventListener('click', download);
+  $('linkBtn').addEventListener('click', copyLink);
+
+  state.selected = initialSelection();
+  renderChips();
+  loadGroups().then(function () {
+    renderChips();
+    if (state.selected.length) loadPlans();
+  });
+})();
+</script>
+</body>
+</html>

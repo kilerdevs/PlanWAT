@@ -7,7 +7,7 @@ import json
 import re
 import shutil
 
-from buildcore.common import ASSETS_DIR, BuildError, DATA_DIR, ICONS_DIR, MAP_DIR, OG_IMAGE, POKRYCIE_DIR, PRIVACY_DIR, REPO_URL, SITE_NAME, SRC, SW_FILE, faculty_name, faculty_of
+from buildcore.common import ASSETS_DIR, BuildError, DATA_DIR, ICONS_DIR, MAP_DIR, MOJE_DIR, OG_IMAGE, POKRYCIE_DIR, PRIVACY_DIR, REPO_URL, SITE_NAME, SRC, SW_FILE, faculty_name, faculty_of
 
 __all__ = ['_json_ld', '_lastmod', 'group_seo', 'index_seo', 'manifest', 'robots_txt', 'security_txt', 'seo_head', 'sitemap_xml', 'write_app']
 
@@ -98,7 +98,8 @@ def sitemap_xml(site_url, current, refreshed):
     e = lambda v: html.escape(v, quote=False)  # noqa: E731
     stamps = {g: _lastmod(t, refreshed.get(g)) for g, t in current.items()}
     newest = max((d for d in stamps.values() if d), default=None)
-    entries = [('', newest), (f'{MAP_DIR}/', None), (f'{PRIVACY_DIR}/', None), (f'{POKRYCIE_DIR}/', None)]
+    entries = [('', newest), (f'{MAP_DIR}/', None), (f'{PRIVACY_DIR}/', None), (f'{POKRYCIE_DIR}/', None),
+               (f'{MOJE_DIR}/', None)]
     entries += [(f'{g}/', stamps[g]) for g in sorted(current)]
     rows = []
     for rel, lastmod in entries:

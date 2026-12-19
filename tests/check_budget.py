@@ -39,6 +39,9 @@ BUDGETS = (
     ('map-app-*.js', 38_900),             # 33 800 B
     ('map-support-*.js', 70_700),         # 61 506 B
     ('map-*.css', 17_000),                # 14 752 B
+    ('moje-app-*.js', 20_000),            # 12 900 B: the /moje/ page's own code
+    ('moje-support-*.js', 40_000),        # 30 500 B: ics.js + merge.js
+    ('moje-*.css', 18_500),               # 16 023 B: the page's styles + theme.css
     # latin-ext before latin: the broader pattern would also match the ext file, and the first
     # match wins — the specific one has to come first
     ('inter-latin-ext-*.woff2', 153_300),  # 133 336 B
