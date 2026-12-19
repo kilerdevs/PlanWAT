@@ -946,6 +946,25 @@ class SearchEngineTest(unittest.TestCase):
         card = build.card_html({'group': 'ZZZ26X1'}, '<svg></svg>', '', build.card_stats(lessons))
         self.assertIn('<div><b>3</b><span>zajęcia</span></div>', card)
 
+    def test_the_shooter_gets_absolute_paths(self):
+        # node runs with cwd=ROOT; a relative --out (pages.yml passes "site") must not land under the repository
+        from buildcore import og
+        seen = {}
+
+        def fake_run(cmd, **kw):
+            seen['cmd'] = cmd
+            return types.SimpleNamespace(returncode=0, stderr='', stdout='')
+
+        real_run, og.subprocess.run = og.subprocess.run, fake_run
+        real_dir = og.ROOT
+        try:
+            og.ROOT = Path(tempfile.mkdtemp())
+            (og.ROOT / 'node_modules' / '@playwright' / 'test').mkdir(parents=True)
+            og.shoot('cards', 'site')
+        finally:
+            og.subprocess.run, og.ROOT = real_run, real_dir
+        self.assertTrue(all(Path(a).is_absolute() for a in seen['cmd'][2:]), seen['cmd'])
+
     def test_a_failing_shooter_never_stops_the_build(self):
         from buildcore import og
 

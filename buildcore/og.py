@@ -111,7 +111,8 @@ def shoot(cards, out):
     if not (ROOT / 'node_modules' / '@playwright' / 'test').is_dir():
         raise BuildError('og: node_modules/@playwright/test is missing; run npm ci and '
                          'npx playwright install chromium first')
-    cmd = ['node', str(Path(__file__).with_name('og-shoot.js')), str(cards), str(out)]
+    # absolute paths: node runs from the repository root, which need not be the caller's working directory
+    cmd = ['node', str(Path(__file__).with_name('og-shoot.js')), str(Path(cards).resolve()), str(Path(out).resolve())]
     try:
         run = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=900)
     except OSError as err:
