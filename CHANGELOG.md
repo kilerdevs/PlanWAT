@@ -95,6 +95,11 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   dotknięciem zajęć w planie (arkusz z „Otwórz w planie grupy” i „Usuń z planu”) albo z listy „Moje dodatkowe
   zajęcia” (bez „Edytuj”: godzina należy do tamtej grupy). Dodane odrabianie nie zmienia wyników „Gdzie odrobić?”,
   postępu przedmiotów ani statystyk.
+- **Link do tygodnia w pasku adresu** (`src/group.html`): przełączanie tygodni wpisuje do adresu `#d=<data>` (bez
+  zapełniania historii przeglądarki), więc możesz wysłać komuś dokładnie ten tydzień, który oglądasz, albo odświeżyć
+  stronę i wrócić do niego. „Kopiuj link do tygodnia” w panelu wyboru tygodnia kopiuje taki link. Otwarcie strony z
+  hashem daty pokazuje ten tydzień (data spoza semestru jest ignorowana), a hash `#nastepne` skacze do najbliższych
+  zajęć — dziś najpierw te, które jeszcze przed nami, potem kolejne dni — i po użyciu adres jest czysty.
 - **Zegar poza GitHubem** (`tools/refresh/ticker.py`, usługa `ticker` w `deploy/runner/compose.yml` i we fragmencie
   plebanii, [`deploy/runner/README.md`](deploy/runner/README.md) „Zegar”): harmonogram GitHuba uruchamiał przebiegi
   około 3 razy na dobę zamiast 12, więc te same pory uruchamiają też oracle1, oracle2, oracle3 i plebania, każdy kilka

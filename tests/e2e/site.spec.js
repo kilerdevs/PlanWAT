@@ -246,6 +246,59 @@ test('on a weekend without classes the next week is shown', async ({ page }) => 
   expect(problems).toEqual([]);
 });
 
+test('the address bar follows the week and a week link reopens it', async ({ page }) => {
+  await openGroup(page);
+  const current = await weekLabel(page).textContent();
+  const hist = await page.evaluate(() => history.length);
+  // navigating writes the week into the address bar, without adding history entries
+  await page.locator('#nextBtn').click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#d=2026-10-19');
+  await expect(weekLabel(page)).toHaveText('19.10–24.10');
+  await page.locator('#prevBtn').click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#d=2026-10-12');
+  await expect(weekLabel(page)).toHaveText(current);
+  expect(await page.evaluate(() => history.length)).toBe(hist);
+
+  // the week sheet's button copies the link to the week on screen
+  await page.evaluate(() => {
+    window.__copied = null;
+    navigator.clipboard.writeText = function (/** @type {string} */ t) { window.__copied = t; return Promise.resolve(); };
+  });
+  await page.locator('#nextBtn').click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#d=2026-10-19');
+  await page.locator('#weekBtn').click();
+  await page.locator('#weekCopyLink').click();
+  await expect(page.locator('#toast')).toContainText('Skopiowano link do tygodnia');
+  expect(await page.evaluate(() => window.__copied)).toBe(await page.evaluate(() => location.origin + '/WCY26KY3S1/#d=2026-10-19'));
+  await page.keyboard.press('Escape');
+
+  // a week link opens that week and keeps its hash — mid-week dates included; one outside the term is ignored
+  await page.goto(GROUP + '#d=2026-10-21');
+  await expect(weekLabel(page)).toHaveText('19.10–24.10');
+  await expect(page).toHaveURL(/#d=2026-10-21$/);
+  await page.reload();
+  await expect(page.locator('.lesson').first()).toBeVisible();
+  await expect(weekLabel(page)).toHaveText('19.10–24.10');
+  await page.goto(GROUP + '#d=2026-01-01');
+  await page.reload();
+  await expect(page.locator('.lesson').first()).toBeVisible();
+  await expect(weekLabel(page)).toHaveText(current);
+});
+
+test('#nastepne jumps to the next class and leaves a clean address bar', async ({ page }) => {
+  // Thursday 10:30: the next class is later the same day, in the week already on screen
+  const problems = await openGroup(page, { path: GROUP + '#nastepne' });
+  await expect(page).toHaveURL(ON_GROUP);
+  await expect(page.locator('#weekBody .lesson[data-date="2026-10-15"][data-start="13:30"]')).toBeInViewport();
+  // Friday after the last class: the next one is Monday, a week ahead — and the jump still leaves no hash
+  await page.clock.setFixedTime(new Date('2026-10-16T13:30:00+02:00'));
+  await page.goto(GROUP + '#nastepne');
+  await expect(weekLabel(page)).toHaveText('19.10–24.10');
+  await expect(page.locator('#weekBody .lesson[data-date="2026-10-19"][data-start="09:50"]')).toBeVisible();
+  await expect(page).toHaveURL(ON_GROUP);
+  expect(problems).toEqual([]);
+});
+
 test('every group page renders its calendar without errors', async ({ page }) => {
   test.slow(); // visits every group page in one test; grows with timetables/
   test.setTimeout(120_000 + GROUPS.length * 1_000);

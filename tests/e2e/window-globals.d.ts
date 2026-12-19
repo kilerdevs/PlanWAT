@@ -4,4 +4,5 @@ interface Window {
   __csp?: any;
   __shared?: any;
   __prompted?: number;
+  __copied?: any;
 }

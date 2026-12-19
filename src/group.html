@@ -969,6 +969,28 @@
   .opt-check path { stroke-dasharray: 24; stroke-dashoffset: 0; }
   .opt[aria-selected="true"] .opt-check { visibility: visible; }
   .opt[aria-selected="true"] .opt-check path { animation: draw 500ms 180ms var(--ease-out) both; }
+  .sheet-foot {
+    display: flex;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4) var(--sp-4);
+    border-top: 1px solid var(--line);
+  }
+  .sheet-foot button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-2);
+    flex: 1;
+    min-height: 44px;
+    padding: 10px var(--sp-4);
+    border-radius: 14px;
+    background: var(--s3);
+    font-size: var(--fs-15);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--dur-fast);
+  }
+  .sheet-foot button:active { background: var(--s4); }
 
 
   /* ================= tools: one panel opened from the view bar ================= */
@@ -2596,6 +2618,9 @@
     <button class="round round-sm" id="sheetClose" type="button" aria-label="Zamknij"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>
   </div>
   <div class="sheet-list" id="weekList" role="listbox" aria-labelledby="sheetTitle"></div>
+  <div class="sheet-foot">
+    <button id="weekCopyLink" type="button"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Kopiuj link do tygodnia</button>
+  </div>
 </dialog>
 <script data-asset="group-support">@@ICS_JS@@</script>
 <script data-asset="group-app">
@@ -3114,6 +3139,27 @@
     return [];
   }
 
+  /* the next class after now — where the #nastepne home-screen shortcut goes: today's rest first, then the days after */
+  function nextTarget() {
+    var now = new Date();
+    var today = isoOf(now);
+    var mins = now.getHours() * 60 + now.getMinutes();
+    var weeks = state.data.weeks;
+    for (var i = 0; i < weeks.length; i++) {
+      var mon = isoToLocalDate(weeks[i].monday);
+      for (var k = 0; k < DAY_ORDER.length; k++) {
+        var iso = isoOf(addDays(mon, k));
+        if (iso < today) continue;
+        var list = ((weeks[i].days && weeks[i].days[DAY_ORDER[k]]) || []).filter(function (l) { return isShownLesson(l) && !isReservation(l); });
+        list.sort(function (a, b) { return toMin(a.start) - toMin(b.start); });
+        for (var j = 0; j < list.length; j++) {
+          if (iso !== today || toMin(list[j].start) > mins) return { date: iso, start: list[j].start };
+        }
+      }
+    }
+    return null;
+  }
+
   function updateLiveCard(today, mins) {
     var card = $('live');
     var list = lessonsOn(today).filter(function (l) { return !isReservation(l); });
@@ -3260,12 +3306,21 @@
   }
 
   /* ---------- navigation ---------- */
+  /* the address bar follows the week on screen: navigating writes #d=<monday> with replaceState (no history
+     noise), so the link can be copied or reloaded. Programmatic jumps (a link being consumed, a reset) mute it. */
+  var suppressHash = false;
+  function writeWeekHash(i) {
+    var m = /^#d=(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
+    if (m && weekIndexOf(m[1]) === i) return;  /* the hash already points into this week */
+    history.replaceState(null, '', '#d=' + state.data.weeks[i].monday);
+  }
   function setWeek(i, dir, after) {
     if (i < 0 || i >= state.data.weeks.length) return;
     if (i === state.weekIndex) { if (after) after(); return; }
     state.dir = dir != null ? dir : (i > state.weekIndex ? 1 : -1);
     var body = $('weekBody');
-    var apply = function () { state.weekIndex = i; render(); };
+    var sync = !suppressHash;
+    var apply = function () { state.weekIndex = i; render(); if (sync) writeWeekHash(i); };
     if (state.pending) {
       clearTimeout(state.pending);
       state.pending = null;
@@ -3514,6 +3569,10 @@
     sheet = $('weekSheet');
     buildWeekList();
     $('weekBtn').addEventListener('click', openSheet);
+    $('weekCopyLink').addEventListener('click', function () {
+      var monday = state.data.weeks[state.weekIndex].monday;
+      copyText(location.href.split('#')[0] + '#d=' + monday, 'Skopiowano link do tygodnia');
+    });
     initDialog(sheet, $('sheetHead'), $('sheetClose'), function () {
       $('weekBtn').setAttribute('aria-expanded', 'false');
       $('weekBtn').focus({ preventScroll: true });
@@ -5652,13 +5711,38 @@
     openLinkedClass();
     window.addEventListener('hashchange', openLinkedClass);
   }
-  /* a link to one class (from another group's "Gdzie odrobić?"): its week, the class flashed; a reload goes to now */
+  /* a link to one class (from another group's "Gdzie odrobić?"): its week, the class flashed; a reload goes to now.
+     #d=<date> alone opens that week and keeps the hash (a shareable week); #nastepne — the home-screen shortcut —
+     jumps to the next class and leaves a clean address bar. */
   function openLinkedClass() {
     var link = /^#d=(\d{4}-\d{2}-\d{2})&s=((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(location.hash);
-    if (!link || weekIndexOf(link[1]) < 0) return;
+    if (link) {
+      if (weekIndexOf(link[1]) < 0) return;
+      history.replaceState(null, '', location.pathname + location.search);
+      toWeekView();
+      suppressHash = true;  /* the class link is spent: a reload still goes to now */
+      goToLesson({ date: link[1], start: link[2] });
+      suppressHash = false;
+      return;
+    }
+    var week = /^#d=(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
+    if (week) {
+      if (weekIndexOf(week[1]) < 0) return;  /* a date outside this term: the address bar stays as it is */
+      toWeekView();
+      setWeek(weekIndexOf(week[1]));
+      return;
+    }
+    if (location.hash !== '#nastepne') return;
     history.replaceState(null, '', location.pathname + location.search);
+    var next = nextTarget();
+    if (!next) { toast('Brak nadchodzących zajęć w tym semestrze'); return; }
+    toWeekView();
+    suppressHash = true;  /* an action, not a state: the address bar stays clean */
+    goToLesson(next);
+    suppressHash = false;
+  }
+  function toWeekView() {
     if (state.view !== 'week') { var pref = state.view; setView('week', true); store.set('view', pref); }  /* a visit, not a new habit */
-    goToLesson({ date: link[1], start: link[2] });
   }
 
   /* header text comes from the calendar's metadata; a field the file does not carry is hidden */
