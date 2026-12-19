@@ -15,6 +15,44 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+### Dodano
+
+- **Odrabianie w planie** (`src/group.html`): termin znaleziony w „Gdzie odrobić?” otwiera plan tamtej grupy na tym
+  tygodniu i podświetla te zajęcia (link `#d=<data>&s=<godzina>`, po użyciu znika z adresu; wstecz wraca do Twojego
+  planu). Przycisk „Dodaj do planu” wstawia je do Twojego planu jako „Odrabianie · Ćwiczenia nr 4 · <grupa>”, tylko w
+  tej przeglądarce, jak „Moje dodatkowe zajęcia”. Usuniesz je trzema drogami: tym samym przyciskiem („Usuń z planu”),
+  dotknięciem zajęć w planie (arkusz z „Otwórz w planie grupy” i „Usuń z planu”) albo z listy „Moje dodatkowe
+  zajęcia” (bez „Edytuj”: godzina należy do tamtej grupy). Dodane odrabianie nie zmienia wyników „Gdzie odrobić?”,
+  postępu przedmiotów ani statystyk.
+- **Link do tygodnia w pasku adresu** (`src/group.html`): przełączanie tygodni wpisuje do adresu `#d=<data>` (bez
+  zapełniania historii przeglądarki), więc możesz wysłać komuś dokładnie ten tydzień, który oglądasz, albo odświeżyć
+  stronę i wrócić do niego. „Kopiuj link do tygodnia” w panelu wyboru tygodnia kopiuje taki link. Otwarcie strony z
+  hashem daty pokazuje ten tydzień (data spoza semestru jest ignorowana), a hash `#nastepne` skacze do najbliższych
+  zajęć — dziś najpierw te, które jeszcze przed nami, potem kolejne dni — i po użyciu adres jest czysty.
+- **Skrót „Następne zajęcia” w aplikacji grupy** (`buildcore/seo.py`): zainstalowany na ekranie telefonu plan grupy
+  dostaje w swoim menu skrót, który otwiera jej stronę i skacze do najbliższych zajęć (adres `#nastepne`). Aplikacja
+  z listy grup zostaje bez tego skrótu: jej stroną startową jest lista, a nie plan.
+- **Kod QR grupy** (`buildcore/qr.py`, `vendor/qrcode/`, `src/group.html`): budowa z `--site-url` rysuje dla każdej
+  grupy kod QR jej publicznego adresu (`<grupa>/qr.svg`; enkoder python-qrcode, BSD-3-Clause, dostarczony w
+  `vendor/`), a zakładka Plan narzędzi dostaje „Kod QR”: kod w oknie, do zeskanowania telefonem albo do pobrania
+  i wydruku. W budowie lokalnej (bez `--site-url`) przycisku nie ma — kod zawsze wskazuje na publiczny adres,
+  nigdy na podgląd z komputera.
+- **Karta społecznościowa grupy** (`buildcore/og.py`, `.github/workflows/pages.yml`): publikowana strona
+  (budowa z `--site-url` i `--og`) dostaje dla każdej grupy własną kartę — ciemny obraz 1200×630 z kodem grupy,
+  wydziałem i semestrem, strzelany Playwrightem z szablonu składanego przy budowie. Link do planu grupy
+  wysłany w komunikatorze czy na profil społecznościowy pokazuje kod grupy zamiast ogólnego logo; strony bez
+  karty (lista grup, mapa, /stan/) dalej mają logo. Budowy lokalne kart nie strzelają — nie mają publicznego
+  adresu, do którego odnosiłaby się karta.
+- **Dokumentacja feedów danych** ([docs/OPEN-DATA.md](docs/OPEN-DATA.md)): pliki JSON, na których działają narzędzia
+  stron („Porównaj grupy”, „Odrabianie”, „Wolne sale”, „Mapa planów”), mają opisany kształt — `groups.json`,
+  `rooms.json`, `profiles.json` i roczne `year/<rok>.json`, razem z regułami (dni od 2000-01-01, minuty od północy,
+  zerowe indeksy). Testy pilnują, by build nie zmienił tego kształtu po cichu; stabilnym interfejsem zostaje
+  `plan.ics`.
+- **Tryb obserwacji budowy** (`build.py`, `--watch`): przy poprawianiu stron albo kalendarzy strona przebudowuje
+  się sama przy każdej zmianie w `src/` lub `timetables/` (`--interval` ustawia co ile sekund sprawdzać zmianę,
+  domyślnie 2). Odrzucona budowa (zły kalendarz) jest zgłaszana, a obserwacja trwa dalej — poprawka pliku
+  wyzwala kolejną budowę. Zmiany w samym kodzie budowy (`build.py`, `buildcore/`) wymagają restartu.
+
 ### Zmieniono
 
 - **Nowa strona grupy** (`src/group.html`): na komputerze przełącznik widoku, tydzień ze strzałkami i „Narzędzia” to
@@ -88,41 +126,6 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 ## [2.0.0] - 2026-11-24
 
 ### Dodano
-- **Odrabianie w planie** (`src/group.html`): termin znaleziony w „Gdzie odrobić?” otwiera plan tamtej grupy na tym
-  tygodniu i podświetla te zajęcia (link `#d=<data>&s=<godzina>`, po użyciu znika z adresu; wstecz wraca do Twojego
-  planu). Przycisk „Dodaj do planu” wstawia je do Twojego planu jako „Odrabianie · Ćwiczenia nr 4 · <grupa>”, tylko w
-  tej przeglądarce, jak „Moje dodatkowe zajęcia”. Usuniesz je trzema drogami: tym samym przyciskiem („Usuń z planu”),
-  dotknięciem zajęć w planie (arkusz z „Otwórz w planie grupy” i „Usuń z planu”) albo z listy „Moje dodatkowe
-  zajęcia” (bez „Edytuj”: godzina należy do tamtej grupy). Dodane odrabianie nie zmienia wyników „Gdzie odrobić?”,
-  postępu przedmiotów ani statystyk.
-- **Link do tygodnia w pasku adresu** (`src/group.html`): przełączanie tygodni wpisuje do adresu `#d=<data>` (bez
-  zapełniania historii przeglądarki), więc możesz wysłać komuś dokładnie ten tydzień, który oglądasz, albo odświeżyć
-  stronę i wrócić do niego. „Kopiuj link do tygodnia” w panelu wyboru tygodnia kopiuje taki link. Otwarcie strony z
-  hashem daty pokazuje ten tydzień (data spoza semestru jest ignorowana), a hash `#nastepne` skacze do najbliższych
-  zajęć — dziś najpierw te, które jeszcze przed nami, potem kolejne dni — i po użyciu adres jest czysty.
-- **Kod QR grupy** (`buildcore/qr.py`, `vendor/qrcode/`, `src/group.html`): budowa z `--site-url` rysuje dla każdej
-  grupy kod QR jej publicznego adresu (`<grupa>/qr.svg`; enkoder python-qrcode, BSD-3-Clause, dostarczony w
-  `vendor/`), a zakładka Plan narzędzi dostaje „Kod QR”: kod w oknie, do zeskanowania telefonem albo do pobrania
-  i wydruku. W budowie lokalnej (bez `--site-url`) przycisku nie ma — kod zawsze wskazuje na publiczny adres,
-  nigdy na podgląd z komputera.
-- **Tryb obserwacji budowy** (`build.py`, `--watch`): przy poprawianiu stron albo kalendarzy strona przebudowuje
-  się sama przy każdej zmianie w `src/` lub `timetables/` (`--interval` ustawia co ile sekund sprawdzać zmianę,
-  domyślnie 2). Odrzucona budowa (zły kalendarz) jest zgłaszana, a obserwacja trwa dalej — poprawka pliku
-  wyzwala kolejną budowę. Zmiany w samym kodzie budowy (`build.py`, `buildcore/`) wymagają restartu.
-- **Dokumentacja feedów danych** ([docs/OPEN-DATA.md](docs/OPEN-DATA.md)): pliki JSON, na których działają narzędzia
-  stron („Porównaj grupy”, „Odrabianie”, „Wolne sale”, „Mapa planów”), mają opisany kształt — `groups.json`,
-  `rooms.json`, `profiles.json` i roczne `year/<rok>.json`, razem z regułami (dni od 2000-01-01, minuty od północy,
-  zerowe indeksy). Testy pilnują, by build nie zmienił tego kształtu po cichu; stabilnym interfejsem zostaje
-  `plan.ics`.
-- **Karta społecznościowa grupy** (`buildcore/og.py`, `.github/workflows/pages.yml`): publikowana strona
-  (budowa z `--site-url` i `--og`) dostaje dla każdej grupy własną kartę — ciemny obraz 1200×630 z kodem grupy,
-  wydziałem i semestrem, strzelany Playwrightem z szablonu składanego przy budowie. Link do planu grupy
-  wysłany w komunikatorze czy na profil społecznościowy pokazuje kod grupy zamiast ogólnego logo; strony bez
-  karty (lista grup, mapa, /stan/) dalej have logo. Budowy lokalne kart nie strzelają — nie mają publicznego
-  adresu, do którego odnosiłaby się karta.
-- **Skrót „Następne zajęcia” w aplikacji grupy** (`buildcore/seo.py`): zainstalowany na ekranie telefonu plan grupy
-  dostaje w swoim menu skrót, który otwiera jej stronę i skacze do najbliższych zajęć (adres `#nastepne`). Aplikacja
-  z listy grup zostaje bez tego skrótu: jej stroną startową jest lista, a nie plan.
 - **Zegar poza GitHubem** (`tools/refresh/ticker.py`, usługa `ticker` w `deploy/runner/compose.yml` i we fragmencie
   plebanii, [`deploy/runner/README.md`](deploy/runner/README.md) „Zegar”): harmonogram GitHuba uruchamiał przebiegi
   około 3 razy na dobę zamiast 12, więc te same pory uruchamiają też oracle1, oracle2, oracle3 i plebania, każdy kilka
