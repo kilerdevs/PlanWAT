@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s tests -v
 import base64
 import datetime as dt
 import hashlib
+import html
 import json
 import re
 import shutil
@@ -190,7 +191,7 @@ class StatusPageTest(unittest.TestCase):
                        {'id': 'ioe', 'runner': 'oracle', 'fresh': True},
                        {'id': 'wlo', 'runner': 'northflank', 'fresh': True, 'via_pool': ['northflank'],
                         'via_tor': ['northflank']}])
-        e = lambda v: build.html.escape(str(v), quote=True)  # noqa: E731
+        e = lambda v: html.escape(str(v), quote=True)  # noqa: E731
         graph = build._status_graph(run, e)
         # 3 servers need 6 rows (12 half-rows), the 3 faculties spread over them too; each server's own next to it
         self.assertIn('viewBox="0 0 100 12"', graph)

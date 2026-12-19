@@ -410,7 +410,9 @@ Konwencje i listę kontrolną pull requesta opisuje [CONTRIBUTING.md](CONTRIBUTI
 ## Struktura repozytorium
 
 ```
-build.py                  generator strony (tylko biblioteka standardowa)
+build.py                  generator strony (tylko biblioteka standardowa): wiersz poleceń i przebieg budowy
+buildcore/                części build.py: kalendarze i semestry, dane, zasoby i CSP, strony, historia
+                          odświeżeń (/stan/), wyszukiwarki i pliki aplikacji
 src/group.html            szablon strony grupy: znaczniki oraz styl i skrypt wynoszone do wspólnych plików assets/
 src/index.html, 404.html  lista grup i strona błędu
 src/mapa.html             mapa kampusu (/mapa/)

@@ -5,6 +5,7 @@
 FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS build
 WORKDIR /src
 COPY build.py profiles.py ./
+COPY buildcore/ buildcore/
 COPY src/ src/
 COPY timetables/ timetables/
 COPY deploy/nginx.conf deploy/nginx.conf
