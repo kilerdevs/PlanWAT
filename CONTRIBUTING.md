@@ -63,14 +63,22 @@ npx playwright install chromium               # dodaj firefox webkit, by uruchom
 python3 build.py && node tests/e2e/serve.js   # podgląd na http://127.0.0.1:4173
 ```
 
+Podczas poprawiania stron albo kalendarzy uruchom zamiast tego `python3 build.py --watch` — strona przebuduje się
+sama przy każdej zmianie w `src/` lub `timetables/` (`--interval N` ustawia co ile sekund sprawdzać zmianę).
+Kod budowy sam w sobie (`build.py`, `buildcore/`) jest już wczytany, więc po jego zmianach uruchom od nowa.
+
 ## Sprawdzenia przed pull requestem
 
 ```bash
-npm test        # testy czytnika i budowy, potem testy przeglądarkowe na świeżej budowie
+npm test            # testy czytnika i budowy, potem testy przeglądarkowe na świeżej budowie
+npm run lint        # ESLint po skryptach i testach (reguły minimum: złe błędy, nie styl)
+npm run typecheck   # tsc po tych samych źródłach (typy z JSDoc, nic nie jest generowane)
+npm run budget      # mity rozmiaru assetów (tests/check_budget.py); podnieść sufit można tylko z powodu w commicie
+uvx ruff check .    # Ruff po Pythonie (albo: pip install ruff==0.17.8 && ruff check .)
 ```
 
-CI uruchamia te same sprawdzenia oraz Firefoksa i WebKit, skan i test dymny obrazu Docker oraz CodeQL. Przy zmianach
-interfejsu obejrzyj wynik także na prawdziwym telefonie i z włączonym ograniczeniem ruchu.
+CI uruchamia te same sprawdzenia oraz bramę lintu i typechecku, Firefoksa i WebKit, skan i test dymny obrazu Docker
+oraz CodeQL. Przy zmianach interfejsu obejrzyj wynik także na prawdziwym telefonie i z włączonym ograniczeniem ruchu.
 
 ## Konwencje
 

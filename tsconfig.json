@@ -1,0 +1,28 @@
+// Type checking without a build step: `npm run typecheck` runs tsc over the plain JavaScript sources
+// (JSDoc annotations included), nothing is emitted. The scripts in src/ are classic scripts and the
+// tests are CommonJS, so no module system is imposed. sw.js is left out: a service worker lives in
+// its own scope (self.registration, caches, clients) that neither lib.dom nor @types/node describes,
+// and it is 69 lines whose types would mostly describe the platform, not PlanWAT.
+// group.html's inline scripts are not covered either — tsc does not read HTML; extracting them into
+// checked modules is a possible future step, not a prerequisite.
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2022", "dom"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    /* Lenient at first, by decision: the sources carry no annotations yet, and turning the
+       implicit-any and null checks on now would bury the real findings under hundreds of
+       stylistic ones. Flip strict on gradually, per module, as JSDoc types land. */
+    "strict": false,
+    "noImplicitAny": false,
+    "strictNullChecks": false
+  },
+  "include": ["src/*.js", "tests/*.js", "tests/e2e/*.js", "tests/e2e/*.d.ts", "playwright.config.js"],
+  "exclude": ["node_modules", "site", "src/sw.js"]
+}

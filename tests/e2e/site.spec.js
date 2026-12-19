@@ -246,6 +246,60 @@ test('on a weekend without classes the next week is shown', async ({ page }) => 
   expect(problems).toEqual([]);
 });
 
+test('the address bar follows the week and a week link reopens it', async ({ page }) => {
+  await openGroup(page);
+  const current = await weekLabel(page).textContent();
+  const hist = await page.evaluate(() => history.length);
+  // navigating writes the week into the address bar, without adding history entries
+  await page.locator('#nextBtn').click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#d=2026-10-19');
+  await expect(weekLabel(page)).toHaveText('19.10–24.10');
+  await page.locator('#prevBtn').click();
+  // back on the current week the address goes clean, so a later reload opens "now"
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
+  await expect(weekLabel(page)).toHaveText(current);
+  expect(await page.evaluate(() => history.length)).toBe(hist);
+
+  // the week sheet's button copies the link to the week on screen
+  await page.evaluate(() => {
+    window.__copied = null;
+    navigator.clipboard.writeText = function (/** @type {string} */ t) { window.__copied = t; return Promise.resolve(); };
+  });
+  await page.locator('#nextBtn').click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#d=2026-10-19');
+  await page.locator('#weekBtn').click();
+  await page.locator('#weekCopyLink').click();
+  await expect(page.locator('#toast')).toContainText('Skopiowano link do tygodnia');
+  expect(await page.evaluate(() => window.__copied)).toBe(await page.evaluate(() => location.origin + '/WCY26KY3S1/#d=2026-10-19'));
+  await page.keyboard.press('Escape');
+
+  // a week link opens that week and keeps its hash — mid-week dates included; one outside the term is ignored
+  await page.goto(GROUP + '#d=2026-10-21');
+  await expect(weekLabel(page)).toHaveText('19.10–24.10');
+  await expect(page).toHaveURL(/#d=2026-10-21$/);
+  await page.reload();
+  await expect(page.locator('.lesson').first()).toBeVisible();
+  await expect(weekLabel(page)).toHaveText('19.10–24.10');
+  await page.goto(GROUP + '#d=2026-01-01');
+  await page.reload();
+  await expect(page.locator('.lesson').first()).toBeVisible();
+  await expect(weekLabel(page)).toHaveText(current);
+});
+
+test('#nastepne jumps to the next class and leaves a clean address bar', async ({ page }) => {
+  // Thursday 10:30: the next class is later the same day, in the week already on screen
+  const problems = await openGroup(page, { path: GROUP + '#nastepne' });
+  await expect(page).toHaveURL(ON_GROUP);
+  await expect(page.locator('#weekBody .lesson[data-date="2026-10-15"][data-start="13:30"]')).toBeInViewport();
+  // Friday after the last class: the next one is Monday, a week ahead — and the jump still leaves no hash
+  await page.clock.setFixedTime(new Date('2026-10-16T13:30:00+02:00'));
+  await page.goto(GROUP + '#nastepne');
+  await expect(weekLabel(page)).toHaveText('19.10–24.10');
+  await expect(page.locator('#weekBody .lesson[data-date="2026-10-19"][data-start="09:50"]')).toBeVisible();
+  await expect(page).toHaveURL(ON_GROUP);
+  expect(problems).toEqual([]);
+});
+
 test('every group page renders its calendar without errors', async ({ page }) => {
   test.slow(); // visits every group page in one test; grows with timetables/
   test.setTimeout(120_000 + GROUPS.length * 1_000);
@@ -573,7 +627,7 @@ test('subject progress counts classes and finds where to catch up in other group
 test('a class found in "Gdzie odrobić?" opens in its group plan and can be added to mine and removed', async ({ page }) => {
   await openGroup(page);
   const findMath = async () => {
-    if (!(await page.locator('#progress').evaluate((d) => d.open))) await page.locator('#progress summary').click();
+    if (!(await page.locator('#progress').evaluate((/** @type {HTMLDetailsElement} */ d) => d.open))) await page.locator('#progress summary').click();
     const row = page.locator('.subj-row', { hasText: 'Matematyka II' });
     const tile = row.locator('.ptype', { hasText: 'Ćwiczenia' });
     if ((await tile.getAttribute('aria-expanded')) !== 'true') await tile.click();
@@ -1241,7 +1295,7 @@ test('"Moje przedmioty" can hide one kind of a subject\'s classes and keep the r
   await expect(item.locator('.mysub-toggle')).toHaveAttribute('aria-expanded', 'true');
   await expect(parts.locator('label')).toHaveText(['wykłady', 'ćwiczenia']);
   await parts.locator('label').filter({ hasText: 'ćwiczenia' }).locator('input').uncheck();
-  expect(await item.locator('.mysub-head input').evaluate((n) => n.indeterminate)).toBe(true);
+  expect(await item.locator('.mysub-head input').evaluate((/** @type {HTMLInputElement} */ n) => n.indeterminate)).toBe(true);
   await page.getByRole('button', { name: 'Zastosuj' }).click();
 
   await expect(page.locator('#hiddenText')).toContainText('Ukryto 1 rodzaj zajęć');
@@ -1260,7 +1314,7 @@ test('"Moje przedmioty" can hide one kind of a subject\'s classes and keep the r
   await closeTools(page);
   await page.locator('#hiddenEdit').click();
   await expect(item.locator('.mysub-parts')).toBeVisible();  // opened where part of a subject is hidden
-  expect(await item.locator('.mysub-head input').evaluate((n) => n.indeterminate)).toBe(true);
+  expect(await item.locator('.mysub-head input').evaluate((/** @type {HTMLInputElement} */ n) => n.indeterminate)).toBe(true);
   await item.locator('.mysub-head input').check();  // a mixed subject's box shows all of it again
   await expect(item.locator('.mysub-parts input:checked')).toHaveCount(2);
   await page.getByRole('button', { name: 'Zastosuj' }).click();

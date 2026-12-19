@@ -85,3 +85,4 @@ ręcznie, nigdy przez serwis). Dane mapy © współtwórcy OpenStreetMap, dostę
 | [@playwright/test](https://playwright.dev) | Testy przeglądarkowe | Apache-2.0 |
 | [@axe-core/playwright](https://github.com/dequelabs/axe-core-npm), [axe-core](https://github.com/dequelabs/axe-core) | Kontrole dostępności | MPL-2.0 |
 | `python:3.13-alpine`, `nginxinc/nginx-unprivileged` | Obrazy Docker do budowy i uruchomienia | Zob. każdy obraz |
+| [python-qrcode 8.3.1](https://github.com/lincolnloop/python-qrcode) (`vendor/qrcode/`) | Budowa z `--site-url` rysuje każdemu grupie kod QR (`<grupa>/qr.svg`); publikacji służy wygenerowany SVG, a nie biblioteka | BSD-3-Clause, [`vendor/qrcode/LICENSE`](vendor/qrcode/LICENSE) |

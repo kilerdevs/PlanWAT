@@ -48,7 +48,10 @@ znaczniki budowy `.planwat-site`.
 Każda strona ma własny tytuł i opis pod frazy, których ludzie szukają („plan zajęć WAT”, „plan zajęć WCY26KY3S1”), kartę
 Open Graph do podglądu linków i dane strukturalne JSON-LD (`WebSite` na stronie głównej, okruszki `BreadcrumbList` na
 stronach grup). Produkcja budowana jest z `--site-url` (adres `base_url` z `actions/configure-pages`), więc strony dostają też
-adres kanoniczny, a serwis `sitemap.xml` ze wszystkimi grupami i datą ostatniej zmiany planu. Po przejściu na własną domenę
+adres kanoniczny, a serwis `sitemap.xml` ze wszystkimi grupami i datą ostatniej zmiany planu. Budowa produkcyjna dostaje
+także `--og`: Playwright strzela wtedy dla każdej grupie własną kartę społecznościową (ciemny obraz 1200×630 z kodem
+grupy, wydziałem i semestrem; `buildcore/og.py`), więc link do planu wysłany w komunikatorze pokazuje grupę, a nie
+ogólne logo. Strony bez grupy (lista, mapa, /stan/) zostają z logo. Po przejściu na własną domenę
 adresy zmienią się same. Podgląd dev nie dostaje mapy witryny.
 
 Pod `kilerdevs.github.io/PlanWAT/` są dwa ograniczenia, których kod nie obejdzie: Google ustala **nazwę witryny i favicon dla

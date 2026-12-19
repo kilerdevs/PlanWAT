@@ -202,7 +202,6 @@ def legend_subs(path, base_year):
         words = page.get_text('words')
         fonts = word_fonts(page)
         fmap = {id(w): b for w, b in zip(words, fonts)}
-        xmin = lastx.get(pi, lastx.get(pi - 1, 745.0)) + 3.0
         cands = []
         for w, bold in zip(words, fonts):
             if bold:

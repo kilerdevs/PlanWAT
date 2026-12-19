@@ -280,7 +280,7 @@ test('subjectsOf lists every subject with its count, sorted', () => {
 
 test('hidden subjects drop out of the plan and out of the calendar text', () => {
   const ev = (n, s) => event(['UID:' + n, 'DTSTART:20261015T100000', 'DTEND:20261015T113000', 'SUMMARY:' + s]);
-  const raw = cal([...ev(1, 'Fizyka'), ...ev(2, 'Algebra\, liniowa'), 'X-KEEP:1']);
+  const raw = cal([...ev(1, 'Fizyka'), ...ev(2, 'Algebra\\, liniowa'), 'X-KEEP:1']);
   const parsed = PlanICS.parse(raw);
   assert.deepEqual(allLessons(PlanICS.toPlan(PlanICS.withoutSubjects(parsed, ['Fizyka']))).map((l) => l.subject_full), ['Algebra, liniowa']);
   const text = PlanICS.filterText(raw, ['Algebra, liniowa']);
@@ -301,8 +301,8 @@ test('subjectsOf counts each subject per class type, the usual parts first', () 
 
 test('a hidden [subject, type] pair drops only those classes, from the plan and from the calendar text', () => {
   const ev = (n, s, t) => event(['UID:' + n, 'DTSTART:20261015T' + (10 + n) + '0000', 'DTEND:20261015T' + (10 + n) + '3000', 'SUMMARY:' + s, 'CATEGORIES:' + t]);
-  const raw = cal([...ev(1, 'Fizyka', 'Wykład'), ...ev(2, 'Fizyka', 'Ćwiczenia'), ...ev(3, 'Algebra\, liniowa', 'Wykład'),
-    ...ev(4, 'Algebra\, liniowa', 'Lab\\, wyjazd')]);
+  const raw = cal([...ev(1, 'Fizyka', 'Wykład'), ...ev(2, 'Fizyka', 'Ćwiczenia'), ...ev(3, 'Algebra\\, liniowa', 'Wykład'),
+    ...ev(4, 'Algebra\\, liniowa', 'Lab\\, wyjazd')]);
   const parsed = PlanICS.parse(raw);
   const kept = (hidden) => allLessons(PlanICS.toPlan(PlanICS.withoutSubjects(parsed, hidden))).map((l) => l.subject_full + '/' + l.type_full);
   assert.deepEqual(kept([['Fizyka', 'Ćwiczenia']]), ['Fizyka/Wykład', 'Algebra, liniowa/Wykład', 'Algebra, liniowa/Lab, wyjazd']);

@@ -1,0 +1,23 @@
+# Ruff's configuration: a mistake detector, not a style police — the same policy eslint.config.mjs
+# follows for the JavaScript. The classic flake8 core (E4/E7/E9 + F) is kept: undefined names,
+# unused imports, syntax-level problems, suspicious comparisons. The wider default rule sets of
+# recent ruff versions fight the codebase's deliberate style (tools/ import after sys.path setup,
+# printf-style formatting in the crawler's logs) and would only generate noise, so they stay off.
+
+# vendor/ holds third-party code as published (vendor/qrcode, python-qrcode) -- it is not ours to
+# restyle, and the notices live in THIRD-PARTY-NOTICES.md.
+extend-exclude = ["vendor/"]
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
+# E402: tools/ and tests/ set up sys.path before importing, on purpose.
+# E741: `l` is the crawler's deliberate word for a lesson (a block of the timetable); renaming it
+# across the drivers would be churn, not clarity.
+ignore = ["E402", "E741"]
+
+[lint.per-file-ignores]
+# build.py is the old single-file face, now a facade: it star-imports every buildcore module to
+# re-export the whole surface `import build` used to have (tests and tools/ rely on it). Ruff
+# cannot follow star imports at analysis time, so F405 (name may come from a star import) stays off
+# for that one file -- the modules themselves are checked normally.
+"build.py" = ["F405"]

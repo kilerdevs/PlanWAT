@@ -3,8 +3,11 @@
 Run: python3 -m unittest discover -s tests -v
 """
 import base64
+import contextlib
 import datetime as dt
 import hashlib
+import html
+import io
 import json
 import re
 import shutil
@@ -190,7 +193,7 @@ class StatusPageTest(unittest.TestCase):
                        {'id': 'ioe', 'runner': 'oracle', 'fresh': True},
                        {'id': 'wlo', 'runner': 'northflank', 'fresh': True, 'via_pool': ['northflank'],
                         'via_tor': ['northflank']}])
-        e = lambda v: build.html.escape(str(v), quote=True)  # noqa: E731
+        e = lambda v: html.escape(str(v), quote=True)  # noqa: E731
         graph = build._status_graph(run, e)
         # 3 servers need 6 rows (12 half-rows), the 3 faculties spread over them too; each server's own next to it
         self.assertIn('viewBox="0 0 100 12"', graph)
@@ -441,10 +444,10 @@ class BuildRealSiteTest(unittest.TestCase):
 
         group_dir = root_dir / 'WCY26KY3S1'
         group = json.loads((group_dir / 'manifest.webmanifest').read_text(encoding='utf-8'))
-        self.assertEqual([s['name'] for s in group['shortcuts']], ['Mój plan', 'Mapa kampusu'])
-        self.assertEqual([s['url'] for s in group['shortcuts']], ['./', '../mapa/'])
+        self.assertEqual([s['name'] for s in group['shortcuts']], ['Mój plan', 'Następne zajęcia', 'Mapa kampusu'])
+        self.assertEqual([s['url'] for s in group['shortcuts']], ['./', './#nastepne', '../mapa/'])
         for shortcut in group['shortcuts']:
-            self.assertTrue((group_dir / shortcut['url']).resolve().is_dir(), shortcut['url'])
+            self.assertTrue((group_dir / shortcut['url'].split('#')[0]).resolve().is_dir(), shortcut['url'])
             for icon in shortcut['icons']:
                 self.assertTrue(icon['src'].startswith('../icons/'), icon['src'])
                 self.assertTrue((group_dir / icon['src']).resolve().is_file(), icon['src'])
@@ -892,8 +895,226 @@ class SearchEngineTest(unittest.TestCase):
         with self.assertRaisesRegex(build.BuildError, 'site-url'):
             self.make(site_url='kilerdevs.github.io/PlanWAT')
 
+    def test_every_group_gets_a_qr_code_of_its_public_address(self):
+        out = self.make(site_url=self.SITE)
+        for group in ('ABC26X1', 'WCY26KY3S1'):
+            svg = (out / group / 'qr.svg').read_text(encoding='utf-8')
+            self.assertTrue(svg.startswith('<svg width="290" height="290" version="1.1" viewBox="0 0 '), svg[:80])
+            self.assertIn('xmlns="http://www.w3.org/2000/svg"', svg)
+            self.assertIn('<path d="', svg)  # the encoder draws one path, not thousands of rects
+            html = (out / group / 'index.html').read_text(encoding='utf-8')
+            self.assertIn('id="qrBtn" type="button" aria-haspopup="dialog">', html)  # the button is shown
+        # without --site-url there is no public address to encode: no code, no button
+        out = self.make()
+        for group in ('ABC26X1', 'WCY26KY3S1'):
+            self.assertFalse((out / group / 'qr.svg').exists())
+            html = (out / group / 'index.html').read_text(encoding='utf-8')
+            self.assertIn('id="qrBtn" type="button" aria-haspopup="dialog" hidden>', html)
+
+    def test_the_qr_encoder_output_is_pinned_by_a_golden_file(self):
+        golden = (Path(__file__).resolve().parent / 'fixtures' / 'qr-golden.svg').read_text(encoding='utf-8')
+        self.assertEqual(build.qr_svg('https://kilerdevs.github.io/PlanWAT/WCY26KY3S1/'), golden)
+
+    def test_the_card_carries_the_group_faculty_and_term(self):
+        card = build.card_html({'group': 'ZZZ26X1', 'faculty': '<Czegoś>', 'term': '2026-27-zima',
+                                'semester_start': D(2026, 9, 29), 'semester_end': D(2027, 1, 31)},
+                               '<svg id="ic"></svg>', '.faces{}')
+        self.assertIn('<h1>ZZZ26X1</h1>', card)
+        self.assertIn('Plan zajęć · Wydział &lt;Czegoś&gt;', card)  # the calendar's free text is escaped
+        self.assertIn('Zima 2026/27 · 29.09.2026 – 31.01.2027', card)
+        self.assertIn('<svg id="ic"></svg>', card)  # the logo travels inside the card
+        self.assertIn('.faces{}', card)  # and so do the fonts
+        self.assertIn('width: 1200px', card)
+        self.assertIn('document.fonts.ready', card)  # the shot waits for the faces, not for luck
+        self.assertNotIn('src="http', card)  # nothing is fetched: the shot works offline, from a file
+        # the real faces must be well-formed CSS: one stray brace pair and the parser swallows the
+        # rules after them (the card would then render with default margins, not as designed)
+        from buildcore import og
+        faces = og._font_faces()
+        self.assertIn('@font-face { font-family: "Inter"', faces)
+        self.assertNotIn('{{', faces)
+        card = build.card_html({'group': 'ZZZ26X1'}, '<svg></svg>', faces)
+        self.assertNotIn('{{', card)
+        self.assertIn('* { margin: 0', card)  # the rule right after the faces survives
+
+    def test_the_card_counts_subjects_classes_and_hours(self):
+        d = dt.date(2026, 10, 5)
+        lessons = [(d, 480, 570, 'Matematyka', 'Wykład', ''), (d, 600, 690, 'Matematyka', 'Ćwiczenia', ''),
+                   (d, 720, 810, 'Fizyka', 'Wykład', '')]
+        self.assertEqual(build.card_stats(lessons), ((2, 'przedmioty'), (3, 'zajęcia'), (4, 'godziny')))
+        self.assertEqual(build.card_stats([]), ())
+        card = build.card_html({'group': 'ZZZ26X1'}, '<svg></svg>', '', build.card_stats(lessons))
+        self.assertIn('<div><b>3</b><span>zajęcia</span></div>', card)
+
+    def test_a_failing_shooter_never_stops_the_build(self):
+        from buildcore import og
+
+        def broken(cards, out):
+            raise build.BuildError('og: no browser')
+
+        real, og.shoot = og.shoot, broken
+        try:
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                out = self.make(site_url=self.SITE, og=True)
+        finally:
+            og.shoot = real
+        self.assertIn('keep the logo', err.getvalue())
+        html = (out / 'WCY26KY3S1' / 'index.html').read_text(encoding='utf-8')
+        self.assertIn(f'<meta property="og:image" content="{self.SITE}/icons/icon-512.png">', html)
+
+    def test_a_group_with_a_shot_card_advertises_it_instead_of_the_logo(self):
+        # the real shooter needs node and chromium (pages.yml runs it); the wiring is what this checks
+        real = build.make_og_cards
+
+        def stub(out, terms):
+            for group in terms:
+                (out / group).mkdir(parents=True, exist_ok=True)
+                (out / group / 'og.png').write_bytes(b'\x89PNG\r\n\x1a\n')
+
+        build.make_og_cards = stub
+        try:
+            out = self.make(site_url=self.SITE, og=True)
+        finally:
+            build.make_og_cards = real
+        html = (out / 'WCY26KY3S1' / 'index.html').read_text(encoding='utf-8')
+        self.assertIn(f'<meta property="og:image" content="{self.SITE}/WCY26KY3S1/og.png">', html)
+        self.assertIn('<meta property="og:image:width" content="1200">', html)
+        self.assertIn('<meta property="og:image:height" content="630">', html)
+        self.assertIn('<meta name="twitter:card" content="summary_large_image">', html)
+        # the map page never gets a card and keeps advertising the logo
+        mapa = (out / build.MAP_DIR / 'index.html').read_text(encoding='utf-8')
+        self.assertIn(f'<meta property="og:image" content="{self.SITE}/icons/icon-512.png">', mapa)
+
     def test_structured_data_cannot_close_its_script_block(self):
         self.assertEqual(build._json_ld({'name': '</script><script>x'}), '{"name":"\\u003c/script>\\u003cscript>x"}')
+
+
+class DataFeedsTest(unittest.TestCase):
+    """The JSON feeds in site/data/ keep the shape docs/OPEN-DATA.md describes: the keys, the flat
+    arrays of the documented width, indices inside their pools."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.tt = self.tmp / 'timetables'
+        term = self.tt / '2026-27-zima'
+        term.mkdir(parents=True)
+        # two groups of one year; one has rooms, so rooms.json has bookings to check
+        (term / 'WCY26KY3S1.ics').write_text(
+            calendar('WCY26KY3S1', '2026-09-28', '2027-02-22', '2026-10-05',
+                     'CATEGORIES:Wykład\r\nLOCATION:1.16/ 16\\;1.17/16'),
+            encoding='utf-8', newline='')
+        (term / 'WCY26KY1S1.ics').write_text(
+            calendar('WCY26KY1S1', '2026-09-28', '2027-02-22', '2026-10-05'), encoding='utf-8', newline='')
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def feeds(self):
+        out = self.tmp / 'site'
+        build.build(self.tt, out, today=D(2026, 10, 15), nginx_conf=None, state_path=self.tmp / 'no-state.json')
+        data = out / 'data'
+        return {p.relative_to(data).as_posix(): json.loads(p.read_text(encoding='utf-8'))
+                for p in sorted(data.rglob('*.json'))}
+
+    def test_groups_json_is_a_list_of_triples(self):
+        self.assertEqual(self.feeds()['groups.json'], [['WCY26KY1S1', 'term 2026-09-28', 'WCY26'],
+                                                       ['WCY26KY3S1', 'term 2026-09-28', 'WCY26']])
+
+    def test_rooms_json_has_its_bookings_flat_in_fours(self):
+        rooms = self.feeds()['rooms.json']
+        self.assertEqual(set(rooms), {'epoch', 'asof', 'groups', 'rooms', 'b'})
+        self.assertEqual(rooms['epoch'], '2000-01-01')
+        self.assertIsNone(rooms['asof'])  # a build without a refresh state claims no check date
+        self.assertEqual(rooms['groups'], 2)
+        self.assertEqual(rooms['rooms'], ['1.16/16', '1.17/16'])  # sorted, whitespace normalised
+        self.assertEqual(len(rooms['b']) % 4, 0)  # [room, day, start, end] per booking
+        for room, day, start, end in zip(*(rooms['b'][i::4] for i in range(4))):
+            self.assertLess(room, len(rooms['rooms']))
+            self.assertGreater(day, 0)  # days counted from 2000-01-01
+            self.assertLess(start, end)
+
+    def test_profiles_json_needs_enough_plans_to_compare(self):
+        self.assertNotIn('profiles.json', self.feeds())  # two plans: "Mapa planów" has too little to say
+
+    def test_year_files_hold_flat_septuples_pointing_at_the_name_pool(self):
+        year = self.feeds()['year/WCY26.json']
+        self.assertEqual(set(year), {'epoch', 'groups', 'names', 'e'})
+        self.assertEqual(year['epoch'], '2000-01-01')
+        self.assertEqual(year['groups'], ['WCY26KY1S1', 'WCY26KY3S1'])
+        self.assertEqual(len(year['e']) % 7, 0)
+        for group, subject, category, room, day, start, end in zip(*(year['e'][i::7] for i in range(7))):
+            self.assertLess(group, len(year['groups']))
+            for pool in (subject, category, room):
+                self.assertLess(pool, len(year['names']))
+            self.assertLess(start, end)
+
+
+class WatchTest(unittest.TestCase):
+    """--watch: the change detection sees every file the build reads, rebuilds on a change and
+    stops quietly on Ctrl-C."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.tt = self.tmp / 'timetables'
+        (self.tt / '2026-27-zima').mkdir(parents=True)
+        self.ics = self.tt / '2026-27-zima' / 'WCY26KY3S1.ics'
+        self.ics.write_text(calendar('WCY26KY3S1', '2026-09-28', '2027-02-22', '2026-10-05'),
+                            encoding='utf-8', newline='')
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_the_snapshot_follows_runs_when_given(self):
+        runs = self.tmp / 'elsewhere-runs.json'
+        runs.write_text('[]', encoding='utf-8')
+        args = types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json', runs=runs)
+        self.assertIn(runs, build._watch_stamps(args))
+
+    def test_watch_refuses_og(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            build.main(['--watch', '--og', '--timetables', str(self.tt)])
+
+    def test_the_snapshot_covers_the_sources_the_calendars_and_the_state(self):
+        stamps = build._watch_stamps(types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json'))
+        self.assertIn(build.SRC / 'group.html', stamps)
+        self.assertIn(self.ics, stamps)
+        self.assertNotIn(self.tmp / 'refresh-state.json', stamps)  # not there yet
+        (self.tmp / 'refresh-state.json').write_text('{}', encoding='utf-8')
+        stamps = build._watch_stamps(types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json'))
+        self.assertIn(self.tmp / 'refresh-state.json', stamps)
+        self.assertNotIn(self.tmp / 'refresh-runs.json', stamps)  # the runs file next to it, once it exists
+        (self.tmp / 'refresh-runs.json').write_text('[]', encoding='utf-8')
+        stamps = build._watch_stamps(types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json'))
+        self.assertIn(self.tmp / 'refresh-runs.json', stamps)
+
+    def test_a_rewritten_file_changes_the_snapshot(self):
+        args = types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json')
+        before = build._watch_stamps(args)
+        self.ics.write_text(self.ics.read_text(encoding='utf-8'), encoding='utf-8', newline='')  # same bytes, new mtime
+        self.assertNotEqual(before, build._watch_stamps(args))
+
+    def test_watch_builds_first_rebuilds_on_change_and_stops_on_ctrl_c(self):
+        args = types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json', interval=0.01)
+        built = []
+        real_once, real_time = build.build_once, build.time
+
+        def fake_build_once(parsed):
+            built.append(parsed)
+            return {'WCY26KY3S1': '2026-27-zima'}
+
+        def fake_sleep(seconds):
+            if len(built) >= 2:
+                raise KeyboardInterrupt  # the session ends after the rebuild the change triggered
+            self.ics.write_text(self.ics.read_text(encoding='utf-8'), encoding='utf-8', newline='')
+
+        build.build_once = fake_build_once
+        build.time = types.SimpleNamespace(sleep=fake_sleep)
+        try:
+            code = build.watch(args)
+        finally:
+            build.build_once, build.time = real_once, real_time
+        self.assertEqual(code, 0)
+        self.assertEqual(len(built), 2)  # the first build and the one the calendar change triggered
 
 
 class RemindersTest(unittest.TestCase):

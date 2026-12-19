@@ -257,7 +257,20 @@
     margin-bottom: var(--sp-2);
   }
   .semprog-top .num { font-size: var(--fs-17); }
-  .semprog .track { height: 8px; }
+  .semprog .track { position: relative; height: 8px; }
+  /* the week on screen, when it is not this one: a quiet segment of the bar that slides as the weeks change */
+  .semprog .wk {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--wl, 0) * 1%);
+    width: max(6px, calc(var(--ww, 0) * 1%));
+    border-radius: var(--r-pill);
+    background: var(--t1);
+    opacity: 0;
+    transition: left 360ms var(--ease-out), opacity var(--dur-fast);
+  }
+  .semprog .wk.on { opacity: 0.9; }
   .semdates { margin: 6px 0 0; font-size: var(--fs-13); color: var(--t3); }
   .semdates dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .semdates dd { margin: 0; font-variant-numeric: tabular-nums; }
@@ -433,6 +446,8 @@
   :root[data-vt] .bar { view-transition-name: bar; }
   :root[data-vt] .bar.stuck::before { background: var(--glass-solid); }
   :root[data-vt] .todaypill { view-transition-name: todaypill; }
+  /* the view switch and Narzędzia ride on their own layer above the stuck week bar, or its solid fill hides them mid-switch */
+  :root[data-vt] .viewbar { view-transition-name: viewbar; }
   .bar::before {
     content: '';
     position: absolute;
@@ -511,6 +526,8 @@
     padding-bottom: var(--sp-6);
     touch-action: pan-y;
     view-transition-name: week;
+    /* at least a screen tall, so the bar can stay stuck over a short (empty) week: switching to one never jumps the page */
+    min-height: 100dvh;
   }
   .week.is-leaving { opacity: 0; transform: translateX(calc(var(--vt-x, 0px) * -1)); transition: opacity var(--dur-fast) var(--ease-in), transform var(--dur-fast) var(--ease-in); }
   .week.is-entering { animation: week-in 420ms var(--ease-out); }
@@ -969,6 +986,28 @@
   .opt-check path { stroke-dasharray: 24; stroke-dashoffset: 0; }
   .opt[aria-selected="true"] .opt-check { visibility: visible; }
   .opt[aria-selected="true"] .opt-check path { animation: draw 500ms 180ms var(--ease-out) both; }
+  .sheet-foot {
+    display: flex;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4) var(--sp-4);
+    border-top: 1px solid var(--line);
+  }
+  .sheet-foot button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-2);
+    flex: 1;
+    min-height: 44px;
+    padding: 10px var(--sp-4);
+    border-radius: 14px;
+    background: var(--s3);
+    font-size: var(--fs-15);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--dur-fast);
+  }
+  .sheet-foot button:active { background: var(--s4); }
 
 
   /* ================= tools: one panel opened from the view bar ================= */
@@ -1029,6 +1068,22 @@
   }
   .tools .dl:hover, .tools .dl:active { transform: none; background: var(--s3); }
   .toolpanel > * + * { border-top: 1px solid var(--line); }
+  /* the QR dialog: the code on a white card (it scans against white on any theme), the group and its address under it */
+  .qr-card {
+    display: grid;
+    justify-items: center;
+    max-width: 296px;
+    margin: var(--sp-4) auto 0;
+    padding: var(--sp-2) var(--sp-2) var(--sp-4);
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--line);  /* the edge of a white card on the light theme's white sheet */
+    color: #1d1d1f;
+    text-align: center;
+  }
+  .qr-card img { display: block; width: 100%; height: auto; }
+  .qr-card b { margin-top: calc(-1 * var(--sp-2)); font-size: var(--fs-20); font-weight: 700; letter-spacing: 0.01em; }
+  .qr-card span { margin-top: 2px; padding: 0 var(--sp-3); font-size: var(--fs-13); color: #6e6e73; }
   #installRow:not([hidden]) { display: grid; gap: var(--sp-1); padding-bottom: var(--sp-3); }
   #installHint:not(:empty) { padding: 0 var(--sp-4); font-size: var(--fs-13); }
   .scrim {
@@ -1337,6 +1392,8 @@
   }
   .choice:active { transform: scale(0.97); }
   .choice[aria-pressed="true"] { background: var(--t1); color: var(--bg); }
+  .choices.even { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; }
+  .choices.even .choice { padding-inline: 0; }
   .sheet-body > .field { margin-top: var(--sp-3); }
   /* the quick-date row belongs to the field above it, but still needs air before it */
   #toolBody > .field + #shareQuick { margin-top: var(--sp-4); }
@@ -1362,12 +1419,17 @@
   @starting-style { .mysub-parts { block-size: 0; opacity: 0; } }
   .mysub-parts[hidden] { display: none; }
   #toolBody > .dl { margin: 0 var(--sp-2) var(--sp-2) 0; }
+  /* a button right under a paragraph sat flush on its last line */
+  #toolBody > p + .dl, #toolBody > .field + .dl { margin-top: var(--sp-3); }
+  /* a standalone link sat flush under the paragraph above it */
+  #toolBody > .link { margin: var(--sp-3) 0; }
   /* the calendar download button gets the same breathing room as the choice row's label */
   #toolBody > .field + #calFile { margin-top: var(--sp-4); }
   /* the sheet is as light as a pill is, so the buttons inside it take the chips' fill */
   #toolBody .dl { background: var(--s3); }
   .check { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; font-size: var(--fs-13); color: var(--t2); }
-  .check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  /* margin 0: the native box carried a few px of its own and sat indented from the labels above it */
+  .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--sp-2); }
   .tile { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-card); background: var(--s3); }
   .tile b { display: block; font-size: var(--fs-28); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -1415,14 +1477,14 @@
   .session-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
   .session-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 2px var(--sp-3);
     align-items: center;
     padding: 10px var(--sp-4);
     border-radius: var(--r-card);
     background: var(--s3);
   }
-  .session-time { font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .session-time { font-variant-numeric: tabular-nums; }
   .session-main { display: grid; gap: 1px; min-width: 0; }
   .session-main b { font-size: var(--fs-15); overflow-wrap: anywhere; }
   .session-main span { font-size: var(--fs-13); color: var(--t2); }
@@ -1434,9 +1496,9 @@
      into a tall oval beside it */
   .session-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
   .session-actions .dl, .session-actions .link { min-height: 40px; margin-top: 0; padding: 8px 18px; }
-  #toolBody .session-actions .dl.primary { background: var(--accent); color: #fff; box-shadow: none; }
+  #toolBody .dl.primary { background: var(--accent); color: #fff; box-shadow: none; }
   @media (hover: hover) and (pointer: fine) {
-    #toolBody .session-actions .dl.primary:hover { background: var(--accent-text); }
+    #toolBody .dl.primary:hover { background: var(--accent-text); }
   }
 
   /* sharing one day as text or an image */
@@ -1600,16 +1662,18 @@
   /* "Gdzie odrobić?": the class opens its group's plan, the button below adds it to mine */
   .cu-rows li { padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr); }
   .cu-open { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px var(--sp-3); align-items: baseline; padding: 12px var(--sp-4) 8px; color: inherit; text-decoration: none; transition: background-color var(--dur-fast); }
-  .cu-open:hover { background: color-mix(in srgb, var(--t1) 4%, transparent); }
+  /* the whole row (link and its tag/button line) shades together, not only the link half */
+  .cu-rows li:has(.cu-open:hover) { background: color-mix(in srgb, var(--t1) 4%, transparent); }
   .cu-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
   .cu-open .x { color: var(--accent-text); font-weight: 600; }
   .rows .cu-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 0 var(--sp-4) 12px; }
-  /* a pill the size of the tag beside it; the hit area still reaches 44 px */
-  .rows .cu-add { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 11px 0 9px; border-radius: var(--r-pill);
+  /* a compact accent pill with an icon for secondary actions beside small text or tags; the hit area still
+     reaches 44 px */
+  .link.tint { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 11px 0 9px; border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); font-size: var(--fs-13); font-weight: 600; }
-  .rows .cu-add::after { content: ''; position: absolute; inset: -8px -4px; }
-  .rows .cu-add .i { width: 14px; height: 14px; }
-  .rows .cu-add[aria-pressed="true"] { background: var(--s4); color: var(--t2); }
+  .link.tint::after { content: ''; position: absolute; inset: -8px -4px; }
+  .link.tint .i { flex: none; width: 14px; height: 14px; }
+  .link.tint[aria-pressed="true"] { background: var(--s4); color: var(--t2); }
   .tag { display: inline-block; padding: 1px 8px; border-radius: var(--r-pill); background: var(--s4); color: var(--t1); font-size: var(--fs-12); font-weight: 600; }
   .tag.warn { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--t2); }
   .gchips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
@@ -1695,7 +1759,11 @@
     .sheet-head { cursor: default; padding-top: 20px; }
   }
   @media (pointer: coarse) {
-    .chip, .link, .seg button, .choice { min-height: 44px; }
+    .chip, .seg button, .choice { min-height: 44px; }
+    /* text links stay 32px pills like on desktop (44px turned them into tall ovals beside 12px tags); the touch
+       target is still 44px through an invisible extension */
+    .link { position: relative; }
+    .link::after { content: ""; position: absolute; inset: -6px 0; }
     .weekbtn { min-height: 44px; }
     /* the tool buttons stay compact (a 44px pill of 13px text read as a big oval on phones); the touch target is
        still 44px tall through an invisible extension */
@@ -1934,6 +2002,7 @@
     .tm-ptile-on, .tm-chips, .tm-chip-pick, .tm-res, .tm-chipbtn, .tm-bubble, .tm-printer, .tm-paper { animation: none; }
     .tm-chips, .tm-res, .tm-bubble { opacity: 1; }
     .tm-paper { transform: none; }
+    .semprog .wk { transition: opacity var(--dur-fast); }
     .tm-ptile-on { box-shadow: var(--edge), 0 0 0 2px var(--accent); }
     .tm-tool, .tm-list, .tm-found { opacity: 1; }
     .tm-list span:nth-child(2) { background: rgba(var(--hl), 0.1); color: var(--t1); font-weight: 600; }
@@ -1965,19 +2034,21 @@
       position: sticky;
       top: env(safe-area-inset-top);
       z-index: 21;
-      min-height: 68px;
+      min-height: 76px;
       padding-block: 0;
       pointer-events: none;
     }
     .viewbar > * { pointer-events: auto; }
-    body:not([data-view="list"]):not([data-view="month"]) .viewbar ~ .bar { margin-top: calc(-68px - env(safe-area-inset-top)); }
-    .bar-inner { grid-template-columns: minmax(0, 1fr) 44px auto 44px minmax(0, 1fr); grid-template-areas: ". p c n ."; gap: var(--sp-3); }
+    body:not([data-view="list"]):not([data-view="month"]) .viewbar ~ .bar { margin-top: calc(-76px - env(safe-area-inset-top)); }
+    /* both bars share one fixed height so the view switch and Narzędzia sit on the week's centre line; a padded
+       week bar grew with the font (taller on some systems) and left them riding high */
+    .bar-inner { grid-template-columns: minmax(0, 1fr) 44px auto 44px minmax(0, 1fr); grid-template-areas: ". p c n ."; gap: var(--sp-3); min-height: 76px; padding-block: 0; }
     .navcenter { display: block; text-align: center; }
     .weekbtn { margin-left: 0; }
     /* the list keeps the page's width, so nothing above it moves: each day's name stands in a left column */
     .agenda > * { max-width: 960px; }
     .agenda .day { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: var(--sp-6); align-items: start; }
-    .agenda .dayhead { position: sticky; top: 84px; flex-direction: column; align-items: flex-start; gap: var(--sp-1); padding: var(--sp-2) 0 0; }
+    .agenda .dayhead { position: sticky; top: 92px; flex-direction: column; align-items: flex-start; gap: var(--sp-1); padding: var(--sp-2) 0 0; }
     .agenda .dsub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
     .agenda .count { margin-left: 0; }
     .agenda .today-pill { margin-left: 0; }
@@ -1992,6 +2063,7 @@
       /* stretch, not start: every block in a start-time row takes the row height, so blocks
          of the same slot line up across days instead of sizing to their own text */
       align-items: stretch;
+      align-content: start;  /* the screen-tall minimum is room below, never taller rows */
       padding-top: var(--sp-3);
     }
     .week .day, .week .group { display: contents; }
@@ -2107,7 +2179,11 @@
   :root { view-transition-name: none; }
   ::view-transition-old(bar), ::view-transition-old(todaypill) { display: none; }
   ::view-transition-new(bar), ::view-transition-new(todaypill) { animation: none; }
-  ::view-transition-group(week) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
+  ::view-transition-old(viewbar) { display: none; }
+  ::view-transition-new(viewbar) { animation: none; }
+  ::view-transition-group(viewbar) { z-index: 1; }
+  /* the week never morphs its box: a tall week into an empty one stretched and slid; the slide-and-fade is the motion */
+  ::view-transition-group(week) { animation: none; }
   ::view-transition-old(week) { animation: vt-out 180ms var(--ease-in) both; }
   ::view-transition-new(week) { animation: vt-in 420ms var(--ease-out) both; }
   ::view-transition-old(weeklabel) { animation: vt-label-out 160ms var(--ease-in) both; }
@@ -2161,6 +2237,7 @@
   /* ---------- print / "Zapisz jako PDF": the shown week as a plain A4 sheet ---------- */
   @page { size: A4; margin: 0; } /* no margin box, so the browser prints no URL/date header; the body pads instead */
   @media print {
+    .week { min-height: 0; }
     :root:root:root {
       --hl: 0, 0, 0; --bg: #fff; --s1: #fff; --s2: #fff; --s2-hover: #fff; --s3: #f2f2f2; --s4: #e5e5e5;
       --t1: #111; --t2: #444; --t3: #555; --past-1: #111; --past-2: #444; --line: #ddd; --accent-text: #0a5ec0;
@@ -2256,11 +2333,13 @@
   <symbol id="i-door" viewBox="0 0 24 24"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></symbol>
   <symbol id="i-scatter" viewBox="0 0 24 24"><circle cx="7" cy="16" r="2.2"/><circle cx="12" cy="8" r="2.2"/><circle cx="18" cy="14" r="2.2"/><circle cx="18" cy="5.5" r="1.4"/><circle cx="5.5" cy="7" r="1.4"/></symbol>
   <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-2.9 2.6-2.9 4"/><path d="M12 17.5h.01"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
 </svg>
 
@@ -2274,7 +2353,7 @@
         @@TERM_SWITCH@@
         <div class="semprog enter d2" id="semProg">
           <div class="semprog-top"><span>Postęp semestru</span><span class="num" id="semPct">0%</span></div>
-          <div class="track" role="progressbar" aria-label="Postęp semestru" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="semTrack"><div class="fill" id="semFill"></div></div>
+          <div class="track" role="progressbar" aria-label="Postęp semestru" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="semTrack"><div class="fill" id="semFill"></div><span class="wk" id="semWeek" aria-hidden="true"></span></div>
           <dl class="semdates"><div id="factSemester"><dt>Semestr</dt><dd>@@SEMESTER@@</dd></div></dl>
         </div>
         <dl class="facts enter d3">
@@ -2295,6 +2374,7 @@
         <button class="dl" id="subjectsBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-user"/></svg>Moje przedmioty</button>
         <button class="dl" id="extrasBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-calendar-plus"/></svg>Moje dodatkowe zajęcia</button>
         <button class="dl" id="tourBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-help"/></svg>Jak korzystać</button>
+        <button class="dl" id="qrBtn" type="button" aria-haspopup="dialog"@@QR@@><svg class="i" aria-hidden="true" focusable="false"><use href="#i-qr"/></svg>Kod QR</button>
         <span id="installRow" hidden><button class="dl" id="installBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Zainstaluj aplikację</button><span id="installHint" class="muted"></span></span>
       </div>
       <div class="toolpanel" id="tp-export" role="tabpanel" aria-labelledby="tt-export" hidden>
@@ -2580,6 +2660,9 @@
     <button class="round round-sm" id="sheetClose" type="button" aria-label="Zamknij"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>
   </div>
   <div class="sheet-list" id="weekList" role="listbox" aria-labelledby="sheetTitle"></div>
+  <div class="sheet-foot">
+    <button id="weekCopyLink" type="button"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Kopiuj link do tygodnia</button>
+  </div>
 </dialog>
 <script data-asset="group-support">@@ICS_JS@@</script>
 <script data-asset="group-app">
@@ -2898,6 +2981,7 @@
     var first = !state.booted;
 
     $('weekLabel').textContent = week.label;
+    markSemWeek();
 
     var meta = $('weekMeta');
     meta.replaceChildren();
@@ -3098,6 +3182,27 @@
     return [];
   }
 
+  /* the next class after now — where the #nastepne home-screen shortcut goes: today's rest first, then the days after */
+  function nextTarget() {
+    var now = new Date();
+    var today = isoOf(now);
+    var mins = now.getHours() * 60 + now.getMinutes();
+    var weeks = state.data.weeks;
+    for (var i = 0; i < weeks.length; i++) {
+      var mon = isoToLocalDate(weeks[i].monday);
+      for (var k = 0; k < DAY_ORDER.length; k++) {
+        var iso = isoOf(addDays(mon, k));
+        if (iso < today) continue;
+        var list = ((weeks[i].days && weeks[i].days[DAY_ORDER[k]]) || []).filter(function (l) { return isShownLesson(l) && !isReservation(l); });
+        list.sort(function (a, b) { return toMin(a.start) - toMin(b.start); });
+        for (var j = 0; j < list.length; j++) {
+          if (iso !== today || toMin(list[j].start) > mins) return { date: iso, start: list[j].start };
+        }
+      }
+    }
+    return null;
+  }
+
   function updateLiveCard(today, mins) {
     var card = $('live');
     var list = lessonsOn(today).filter(function (l) { return !isReservation(l); });
@@ -3173,10 +3278,23 @@
     });
   }
 
-  function renderSemester() {
+  /* the term on the progress bar: from the first Monday to the last week's Sunday, in ms */
+  function semBounds() {
     var weeks = state.data.weeks;
-    var start = isoToLocalDate(weeks[0].monday).getTime();
-    var end = addDays(isoToLocalDate(weeks[weeks.length - 1].monday), 6).getTime();
+    return [isoToLocalDate(weeks[0].monday).getTime(), addDays(isoToLocalDate(weeks[weeks.length - 1].monday), 6).getTime()];
+  }
+  /* marks the week on screen on the semester bar, forwards or back; the current week needs no mark (the fill ends there) */
+  function markSemWeek() {
+    var wk = $('semWeek');
+    if (!wk) return;
+    var b = semBounds(), span = b[1] - b[0];
+    var from = isoToLocalDate(state.data.weeks[state.weekIndex].monday).getTime();
+    wk.style.setProperty('--wl', String(Math.max(0, (from - b[0]) / span * 100)));
+    wk.style.setProperty('--ww', String(Math.min(100, 7 * 864e5 / span * 100)));
+    wk.classList.toggle('on', state.weekIndex !== state.currentIndex);
+  }
+  function renderSemester() {
+    var bounds = semBounds(), start = bounds[0], end = bounds[1];
     var pct = Math.round(Math.max(0, Math.min(1, (Date.now() - start) / (end - start))) * 100);
     var label = $('semPct');
     $('semTrack').setAttribute('aria-valuenow', String(pct));
@@ -3244,12 +3362,37 @@
   }
 
   /* ---------- navigation ---------- */
+  /* the address bar follows the week on screen: navigating writes #d=<monday> with replaceState (no history
+     noise), so the link can be copied or reloaded. Programmatic jumps (a link being consumed, a reset) mute it. */
+  var suppressHash = false;
+  function writeWeekHash(i) {
+    /* back on the current week, the address goes clean: a reload days later must open "now", not a stale week */
+    if (i === state.currentIndex) { if (location.hash) history.replaceState(null, '', location.pathname + location.search); return; }
+    var m = /^#d=(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
+    if (m && weekIndexOf(m[1]) === i) return;  /* the hash already points into this week */
+    history.replaceState(null, '', '#d=' + state.data.weeks[i].monday);
+  }
   function setWeek(i, dir, after) {
     if (i < 0 || i >= state.data.weeks.length) return;
     if (i === state.weekIndex) { if (after) after(); return; }
     state.dir = dir != null ? dir : (i > state.weekIndex ? 1 : -1);
     var body = $('weekBody');
-    var apply = function () { state.weekIndex = i; render(); };
+    var sync = !suppressHash;
+    var apply = function () {
+      state.weekIndex = i;
+      render();
+      /* the reading position stays; only a shorter week that would end mid-screen pulls the page up, just far enough
+         to end at the screen's foot (never above the week's start, under the stuck bar) */
+      var top = docTop(body) - $('nav').offsetHeight;
+      if (window.scrollY > top) {
+        /* the week's real end: its lowest box (the desktop days are display: contents, so no child stands for it) */
+        var end = -Infinity, all = body.querySelectorAll('*');
+        for (var k = 0; k < all.length; k++) { var r = all[k].getBoundingClientRect(); if (r.height) end = Math.max(end, r.bottom); }
+        var gap = end === -Infinity ? 0 : window.innerHeight - end - 24;
+        if (gap > 0) window.scrollTo({ top: Math.max(top, window.scrollY - gap), behavior: 'auto' });
+      }
+      if (sync) writeWeekHash(i);
+    };
     if (state.pending) {
       clearTimeout(state.pending);
       state.pending = null;
@@ -3498,6 +3641,10 @@
     sheet = $('weekSheet');
     buildWeekList();
     $('weekBtn').addEventListener('click', openSheet);
+    $('weekCopyLink').addEventListener('click', function () {
+      var monday = state.data.weeks[state.weekIndex].monday;
+      copyText(location.href.split('#')[0] + '#d=' + monday, 'Skopiowano link do tygodnia');
+    });
     initDialog(sheet, $('sheetHead'), $('sheetClose'), function () {
       $('weekBtn').setAttribute('aria-expanded', 'false');
       $('weekBtn').focus({ preventScroll: true });
@@ -3795,6 +3942,19 @@
     return o;
   }
   /* one-of-several choice as toggle chips; used instead of <select>, whose WebKit rendering trips the CSP */
+  /* a choice row as one line of equal buttons; short labels replace long ones, the long one stays the label */
+  function evenChoices(wrap, short) {
+    var row = wrap.querySelector('.choices');
+    row.classList.add('even');
+    Array.prototype.forEach.call(row.children, function (b, i) {
+      var long = b.textContent;
+      if (short[i] === long) return;
+      // the spoken name must contain the visible text (WCAG 2.5.3): "Nd" is not in "Niedziela"
+      b.setAttribute('aria-label', long.toLowerCase().indexOf(short[i].toLowerCase()) >= 0 ? long : long + ' (' + short[i] + ')');
+      b.textContent = short[i];
+    });
+    return wrap;
+  }
   function choices(label, id, items, current, onPick) {
     var wrap = el('div', 'field');
     wrap.appendChild(el('span', null, label));
@@ -3807,7 +3967,11 @@
       b.type = 'button';
       b.setAttribute('data-value', String(it[0]));
       b.setAttribute('aria-pressed', String(String(it[0]) === String(current)));
-      b.addEventListener('click', function () { onPick(it[0]); });
+      b.addEventListener('click', function () {
+        // the pressed state moves here once, for callers that do not redraw (the day picker kept the old day lit)
+        Array.prototype.forEach.call(row.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        onPick(it[0]);
+      });
       row.appendChild(b);
     });
     wrap.appendChild(row);
@@ -4064,8 +4228,9 @@
     var head = panel.appendChild(el('div', 'meet-head'));
     head.appendChild(el('span', null, makeUp ? 'Wybierz spotkanie, aby znaleźć, gdzie je odrobić.' : label + ': wszystkie spotkania.'));
     if (makeUp) {
-      var all = head.appendChild(el('button', 'link', 'Gdzie odrobić?'));
+      var all = head.appendChild(el('button', 'link tint'));
       all.type = 'button';
+      all.append(icon('search'), 'Gdzie odrobić?');
       all.setAttribute('aria-label', 'Gdzie odrobić: ' + subject);
       all.addEventListener('click', function () { openCatchUp(subject, [t.type]); });
     }
@@ -4226,14 +4391,11 @@
 
       h3(body, 'Pobierz plik .ics');
       para(body, 'Jednorazowy import do dowolnego kalendarza. Plik zawiera przedmioty widoczne w planie (ukryte są pominięte) i wybrane przypomnienie. Subskrypcja powyżej ma stałe przypomnienie 15 min.', 'muted');
-      var remRow = body.appendChild(choices('Przypomnienie w pobranym pliku', 'calFileRemind',
-        [[0, 'Bez przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
+      body.appendChild(evenChoices(choices('Przypomnienie w pobranym pliku', 'calFileRemind',
+        [[0, 'Brak przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
         function (v) {
           remind = Number(v);
-          Array.prototype.forEach.call(remRow.querySelectorAll('.choice'), function (b) {
-            b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-value')) === remind));
-          });
-        }));
+        }), ['Brak', '15 min', '30 min', '1 h', '1 dzień']));
       var dl = body.appendChild(el('button', 'dl', 'Pobierz plan (.ics)'));
       dl.type = 'button';
       dl.id = 'calFile';
@@ -4242,6 +4404,38 @@
         var suffix = remind ? '-przypomnienie-' + remind + 'min' : '';
         downloadIcs(icsLessons(), base + suffix + '.ics', remind ? [remind] : []);
       });
+    });
+  }
+
+  /* ---------- QR code: the page's public address, drawn at build time (published builds only) ---------- */
+  function openQr() {
+    var canon = document.querySelector('link[rel="canonical"]');
+    var url = canon ? canon.href : location.href.split('#')[0];  /* the code holds the public address, not this copy's */
+    openTool('Kod QR', function (body) {
+      para(body, 'Zeskanuj telefonem, żeby otworzyć plan tej grupy. Kod możesz też pobrać i wydrukować — na tablicę roku albo drzwi pokoju.', 'muted');
+      var card = body.appendChild(el('figure', 'qr-card'));
+      var img = card.appendChild(el('img'));
+      img.src = 'qr.svg';
+      img.alt = 'Kod QR z linkiem do planu grupy ' + groupCode();
+      img.width = 280;
+      img.height = 280;
+      card.appendChild(el('b', null, groupCode()));
+      var addr = card.appendChild(el('span'));
+      /* the address breaks only after a slash, never inside the group's code */
+      url.replace(/^https?:\/\//, '').replace(/\/$/, '').split('/').forEach(function (part, k) {
+        if (k) addr.append('/', el('wbr'));
+        addr.append(part);
+      });
+      var actions = body.appendChild(el('div', 'share-grid'));
+      var dl = actions.appendChild(el('a', 'action'));
+      dl.href = 'qr.svg';
+      dl.download = 'plan-' + groupCode() + '-qr.svg';
+      dl.append(icon('download'), 'Pobierz kod');
+      dl.title = 'Plik SVG: ostry w każdym rozmiarze wydruku';
+      var copy = actions.appendChild(el('button', 'action'));
+      copy.type = 'button';
+      copy.append(icon('copy'), 'Kopiuj link');
+      copy.addEventListener('click', function () { copyText(url, 'Skopiowano link do planu'); });
     });
   }
 
@@ -4297,11 +4491,14 @@
             var ul = body.appendChild(el('ul', 'session-list'));
             by[date].forEach(function (x) {
               var li = el('li', 'session-row');
-              li.appendChild(el('span', 'session-time', x.start + '–' + x.end));
+              var kindLabel = x.kind === 'exam' ? 'Egzamin' : 'Zaliczenie';
+              var typeText = TYPE_SHORT[x.type] || x.type;
               var main = li.appendChild(el('span', 'session-main'));
               main.appendChild(el('b', null, x.subject));
-              main.appendChild(el('span', null, (TYPE_SHORT[x.type] || x.type) + (x.room && x.room !== '-' ? ' · ' + x.room : '')));
-              li.appendChild(el('span', 'tag session-tag', x.kind === 'exam' ? 'Egzamin' : 'Zaliczenie'));
+              // the tag already names the kind: the type is repeated only when it says something else
+              main.appendChild(el('span', 'session-time', [x.start + '–' + x.end, typeText && typeText !== kindLabel ? typeText : '', x.room && x.room !== '-' ? x.room : '']
+                .filter(Boolean).join(' · ')));
+              li.appendChild(el('span', 'tag session-tag', kindLabel));
               ul.appendChild(li);
             });
           });
@@ -4309,19 +4506,17 @@
 
         h3(body, 'Kalendarz');
         para(body, 'Pobierz tylko egzaminy i zaliczenia — bez zwykłych zajęć. Plik jest jednorazowy; wybierz przypomnienie.', 'muted');
-        var remRow = body.appendChild(choices('Przypomnienie', 'sessionRemind',
-          [[0, 'Bez przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
+        body.appendChild(evenChoices(choices('Przypomnienie', 'sessionRemind',
+          [[0, 'Brak przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
           function (v) {
             remind = Number(v);
-            Array.prototype.forEach.call(remRow.querySelectorAll('.choice'), function (b) {
-              b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-value')) === remind));
-            });
-          }));
+          }), ['Brak', '15 min', '30 min', '1 h', '1 dzień']));
         var future = all.filter(function (x) {
           return x.date >= today && (kind === 'all' || x.kind === kind);
         });
-        var dl = body.appendChild(el('button', 'dl', 'Pobierz terminy (.ics)'));
+        var dl = body.appendChild(el('button', 'dl primary'));
         dl.type = 'button';
+        dl.append(icon('download'), 'Pobierz terminy (.ics)');
         dl.id = 'sessionDownload';
         dl.disabled = !future.length;
         dl.addEventListener('click', function () {
@@ -4408,6 +4603,8 @@
           if (on) on.focus({ preventScroll: true });
         });
       form.appendChild(dowWrap);
+      // seven short days on one even row (full names wrapped onto two uneven lines); the full name stays the label
+      evenChoices(dowWrap, DOW_SHORT.map(function (d) { return d[0].toUpperCase() + d.slice(1); }));
       var times = form.appendChild(el('div', 'fields'));
       var start = el('input');
       start.type = 'time';
@@ -5350,8 +5547,9 @@
         if (meeting) {
           para(body, 'Spotkanie: ' + (meeting.type || 'zajęcia') + ' nr ' + meeting.n + ' z ' + meeting.of + ' (' + shortDate(meeting.date) + '). ' +
             'Poniżej to samo spotkanie, o tym samym numerze, w innych grupach Twojego kierunku i rocznika, od dziś do końca semestru. Udział w zajęciach innej grupy uzgodnij z prowadzącym.');
-          var all = body.appendChild(el('button', 'link', 'Pokaż wszystkie terminy przedmiotu'));
+          var all = body.appendChild(el('button', 'link tint'));
           all.type = 'button';
+          all.append(icon('search'), 'Pokaż wszystkie terminy przedmiotu');
           all.id = 'cuAll';
           all.addEventListener('click', function () { meeting = null; opts.type = ''; opts.limit = 40; draw(data); $('cuType').querySelector('[aria-pressed="true"]').focus(); });
         } else {
@@ -5394,12 +5592,12 @@
           a.setAttribute('aria-label', 'Otwórz w planie grupy ' + f.group + ': ' + shortDate(f.date) + ', ' + start);
           a.appendChild(el('span', 't', shortDate(f.date)));
           a.appendChild(el('span', 'm', start + '–' + end + (f.type ? ' · ' + f.type : '') + ' · nr ' + f.n +
-            (f.room && f.room !== '-' ? ' · ' + f.room : '')));
+            (f.room && f.room !== '-' ? ' · ' + f.room.replace(/ /g, '\u00a0') : '')));
           a.appendChild(el('span', 'x', f.group));
           var foot = li.appendChild(el('span', 'wide cu-foot'));
           foot.appendChild(el('span', f.clash ? 'tag warn' : 'tag', f.clash ? 'Masz wtedy zajęcia' : 'Możesz dołączyć'));
           var added = addedCatchup(f.group, f.date, start);
-          var btn = foot.appendChild(el('button', 'link cu-add'));
+          var btn = foot.appendChild(el('button', 'link tint cu-add'));
           btn.appendChild(icon(added ? 'x' : 'calendar-plus'));
           btn.appendChild(document.createTextNode(added ? 'Usuń z planu' : 'Dodaj do planu'));
           btn.type = 'button';
@@ -5486,6 +5684,7 @@
     /* subject progress is built when its panel is first opened */
     $('progress').addEventListener('toggle', function () { if ($('progress').open) renderProgress(); });
     $('calBtn').addEventListener('click', openCalendar);
+    $('qrBtn').addEventListener('click', openQr);
     $('shareBtn').addEventListener('click', openShare);
     $('statsBtn').addEventListener('click', openStats);
     $('sessionBtn').addEventListener('click', openSession);
@@ -5617,13 +5816,38 @@
     openLinkedClass();
     window.addEventListener('hashchange', openLinkedClass);
   }
-  /* a link to one class (from another group's "Gdzie odrobić?"): its week, the class flashed; a reload goes to now */
+  /* a link to one class (from another group's "Gdzie odrobić?"): its week, the class flashed; a reload goes to now.
+     #d=<date> alone opens that week and keeps the hash (a shareable week); #nastepne — the home-screen shortcut —
+     jumps to the next class and leaves a clean address bar. */
   function openLinkedClass() {
     var link = /^#d=(\d{4}-\d{2}-\d{2})&s=((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(location.hash);
-    if (!link || weekIndexOf(link[1]) < 0) return;
+    if (link) {
+      if (weekIndexOf(link[1]) < 0) return;
+      history.replaceState(null, '', location.pathname + location.search);
+      toWeekView();
+      suppressHash = true;  /* the class link is spent: a reload still goes to now */
+      goToLesson({ date: link[1], start: link[2] });
+      suppressHash = false;
+      return;
+    }
+    var week = /^#d=(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
+    if (week) {
+      if (weekIndexOf(week[1]) < 0) return;  /* a date outside this term: the address bar stays as it is */
+      toWeekView();
+      setWeek(weekIndexOf(week[1]));
+      return;
+    }
+    if (location.hash !== '#nastepne') return;
     history.replaceState(null, '', location.pathname + location.search);
+    var next = nextTarget();
+    if (!next) { toast('Brak nadchodzących zajęć w tym semestrze'); return; }
+    toWeekView();
+    suppressHash = true;  /* an action, not a state: the address bar stays clean */
+    goToLesson(next);
+    suppressHash = false;
+  }
+  function toWeekView() {
     if (state.view !== 'week') { var pref = state.view; setView('week', true); store.set('view', pref); }  /* a visit, not a new habit */
-    goToLesson({ date: link[1], start: link[2] });
   }
 
   /* header text comes from the calendar's metadata; a field the file does not carry is hidden */

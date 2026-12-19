@@ -19,6 +19,7 @@ RUN apt-get update \
 WORKDIR /app
 # Only what the crawl needs: the crawler, the volunteer tools, the site's validator and the version.
 COPY package.json build.py profiles.py ./
+COPY buildcore/ buildcore/
 COPY tools/refresh/ tools/refresh/
 COPY tools/volunteer/ tools/volunteer/
 RUN chmod 0555 tools/volunteer/entrypoint.sh && find /app -type d -exec chmod 0555 {} + \

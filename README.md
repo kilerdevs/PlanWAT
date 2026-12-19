@@ -345,6 +345,7 @@ Jak przenieść własną domenę na Pages i jak odtworzyć nagłówki, których 
 | [PRODUCT.md](PRODUCT.md) | Użytkownicy, cel produktu, ograniczenia i zasady |
 | [DESIGN.md](DESIGN.md) | System wizualny: kolory, typografia, komponenty, ruch |
 | [docs/ICS-FORMAT.md](docs/ICS-FORMAT.md) | Format kalendarza, który czyta PlanWAT |
+| [docs/OPEN-DATA.md](docs/OPEN-DATA.md) | Pliki JSON na stronie (`site/data/`): kształty feedów dla chętnych |
 | [docs/REFRESH.md](docs/REFRESH.md) | Automatyczna aktualizacja planów i model zagrożeń runnera |
 | [docs/EGRESS.md](docs/EGRESS.md) | Proxy wyjściowe runnera |
 | [docs/WOLONTARIUSZE.md](docs/WOLONTARIUSZE.md) | Crawlery wolontariuszy: dołączanie, uruchomienie, zasady, model zaufania |
@@ -410,7 +411,9 @@ Konwencje i listę kontrolną pull requesta opisuje [CONTRIBUTING.md](CONTRIBUTI
 ## Struktura repozytorium
 
 ```
-build.py                  generator strony (tylko biblioteka standardowa)
+build.py                  generator strony (tylko biblioteka standardowa): wiersz poleceń i przebieg budowy
+buildcore/                części build.py: kalendarze i semestry, dane, zasoby i CSP, strony, historia
+                          odświeżeń (/stan/), wyszukiwarki i pliki aplikacji
 src/group.html            szablon strony grupy: znaczniki oraz styl i skrypt wynoszone do wspólnych plików assets/
 src/index.html, 404.html  lista grup i strona błędu
 src/mapa.html             mapa kampusu (/mapa/)

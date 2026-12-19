@@ -118,7 +118,8 @@ jobs:
     # stays cancelled.
     if: ${{ !cancelled() && needs.gate.outputs.rebuild != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # the card pass (--og) shoots one screenshot per group; a few hundred groups take minutes
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -188,6 +189,21 @@ jobs:
               echo "$tree: keeps the campus map committed with it"
             fi
           done
+      # The social cards are screenshots, and the shooter is Playwright — a node devDependency the
+      # Python build only shells out to behind --og. The production tree gets its own node_modules;
+      # the dev preview advertises no absolute URLs, so it never builds cards.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: prod/package-lock.json
+      - name: Install the card shooter
+        # without a shooter the build still deploys: groups keep the logo card
+        continue-on-error: true
+        working-directory: prod
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
@@ -199,6 +215,8 @@ jobs:
         # base_url (absolute) gives the pages canonical URLs and social cards, and the site a sitemap.xml.
         # This workflow comes from the pushed branch but production is master's build.py, which may not
         # know --site-url yet (a push to dev before the release that adds it): pass it only when it does.
+        # --og is passed the same way, and only alongside --site-url: a card is linked where there is an
+        # absolute address to make it absolute with.
         run: |
           site_url=()
           if python prod/build.py --help | grep -q -- --site-url; then
@@ -208,7 +226,11 @@ jobs:
           if [ -d data/timetables ] && python prod/build.py --help | grep -q -- --overlay; then
             overlay=(--overlay data/timetables)
           fi
-          python prod/build.py --out site --base-path "${{ steps.pages.outputs.base_path }}" "${site_url[@]}" "${overlay[@]}"
+          og=()
+          if [ -n "${site_url[*]}" ] && python prod/build.py --help | grep -q -- --og; then
+            og=(--og)
+          fi
+          python prod/build.py --out site --base-path "${{ steps.pages.outputs.base_path }}" "${site_url[@]}" "${overlay[@]}" "${og[@]}"
       - name: Build the dev preview
         run: |
           overlay=()

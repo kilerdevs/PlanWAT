@@ -60,7 +60,7 @@ test('an install button appears when the browser offers installation, and asks i
   await page.goto('/WCY26KY3S1/');
   await expect(page.locator('#installBtn')).toBeHidden();
   await page.evaluate(() => {
-    const e = new Event('beforeinstallprompt', { cancelable: true });
+    const e = /** @type {any} */ (new Event('beforeinstallprompt', { cancelable: true }));
     e.prompt = () => { window.__prompted++; return Promise.resolve(); };
     window.dispatchEvent(e);
   });

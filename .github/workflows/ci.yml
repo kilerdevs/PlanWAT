@@ -45,7 +45,36 @@ jobs:
           node --test --experimental-test-coverage
           --test-coverage-include='src/**'
           --test-coverage-lines=95 --test-coverage-branches=80 --test-coverage-functions=100
-          tests/ics.test.js tests/insights.test.js tests/campus.test.js
+          tests/ics.test.js tests/ics-fuzz.test.js tests/insights.test.js tests/campus.test.js
+
+  # The mistake detectors: ESLint over the browser scripts and tests, tsc over the same sources
+  # (JSDoc types, nothing emitted), Ruff over the Python. Style stays with the codebase's own
+  # conventions -- eslint.config.mjs and ruff.toml keep the rule sets minimal on purpose.
+  lint:
+    name: lint and typecheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install
+        run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: TypeScript (checkJs over the plain sources)
+        run: npm run typecheck
+      - name: Ruff
+        run: |
+          # pinned by hash like the actions are by SHA: the manylinux x86_64 wheel this runner installs
+          echo 'ruff==0.17.8 --hash=sha256:c7bd5ecaa7d7546b337e0219be60a935b1bb9ef390fa337c7879b691bc022824' > "$RUNNER_TEMP/ruff.txt"
+          python -m pip install --disable-pip-version-check --require-hashes -r "$RUNNER_TEMP/ruff.txt"
+          ruff check .
 
   # build.py validates every calendar, picks each group's current term and
   # writes the site. Its tests cover term selection, the per-page CSP, the
@@ -71,6 +100,9 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Build the site
         run: python build.py
+      # The performance budget measures the built assets against their ceilings (tests/check_budget.py)
+      - name: Performance budget
+        run: python tests/check_budget.py site
       # Calendars must keep CRLF line endings (RFC 5545, needed by calendar
       # subscribers); .gitattributes stores them byte-for-byte.
       - name: Calendars use CRLF line endings
