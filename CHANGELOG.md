@@ -15,6 +15,12 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+### Naprawiono
+
+- **Karty społecznościowe grup trafiają do wdrożenia** (`buildcore/og.py`): przy budowie z względną ścieżką wyjścia
+  (jak w `pages.yml`) karty zapisywały się w katalogu kodu zamiast w budowanej stronie, więc strony dalej pokazywały
+  logo. Strzelanie dostaje teraz ścieżki bezwzględne.
+
 ## [2.1.0] - 2026-12-19
 
 ### Dodano
