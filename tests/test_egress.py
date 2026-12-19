@@ -468,7 +468,6 @@ class MaintainOnceTest(unittest.TestCase):
         self.assertEqual(server.maintain_once(Stub()), 'fresh')
 
     def test_list_failure_shortens_the_maintenance_sleep(self):
-        import time as _t
         class Stub:
             retry_after = 0.0
 
@@ -1280,7 +1279,6 @@ class Report(unittest.TestCase):
 
     def test_open_runs_banner_in_dashboard(self):
         import threading
-        import time
         import urllib.request
         from types import SimpleNamespace
         tmp = Path(tempfile.mkdtemp())
@@ -2008,7 +2006,8 @@ class HostHygiene(unittest.TestCase):
     def test_a_direct_route_connects_to_public_addresses_only(self):
         answers = {'evil.blob.core.windows.net': ['169.254.169.254', '10.0.0.5', '100.64.0.1'],
                    'mixed.github.com': ['127.0.0.1', '140.82.121.4']}
-        resolve = lambda host, port, type=0: [(2, 1, 6, '', (ip, port)) for ip in answers[host]]
+        def resolve(host, port, type=0):
+            return [(2, 1, 6, '', (ip, port)) for ip in answers[host]]
         dialled = []
         with unittest.mock.patch.object(server.socket, 'getaddrinfo', resolve), \
                 unittest.mock.patch.object(server.socket, 'create_connection',

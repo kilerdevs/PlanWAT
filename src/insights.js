@@ -1,7 +1,7 @@
 /* Plan insights: pure functions over the plan model from PlanICS.toPlan and the JSON files written by
    build.py (data/year/<PREFIX>.json). No DOM access, so node:test covers them.
    Times are "HH:MM" strings in the plan model and minutes after midnight everywhere else. */
-(function (root) {
+(function (/** @type {any} */ root) {
   'use strict';
 
   var DAY_KEYS = ['PONIEDZIAŁEK', 'WTOREK', 'ŚRODA', 'CZWARTEK', 'PIĄTEK', 'SOBOTA', 'NIEDZIELA'];

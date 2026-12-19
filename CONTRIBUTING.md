@@ -66,11 +66,14 @@ python3 build.py && node tests/e2e/serve.js   # podgląd na http://127.0.0.1:417
 ## Sprawdzenia przed pull requestem
 
 ```bash
-npm test        # testy czytnika i budowy, potem testy przeglądarkowe na świeżej budowie
+npm test            # testy czytnika i budowy, potem testy przeglądarkowe na świeżej budowie
+npm run lint        # ESLint po skryptach i testach (reguły minimum: złe błędy, nie styl)
+npm run typecheck   # tsc po tych samych źródłach (typy z JSDoc, nic nie jest generowane)
+uvx ruff check .    # Ruff po Pythonie (albo: pip install ruff==0.17.8 && ruff check .)
 ```
 
-CI uruchamia te same sprawdzenia oraz Firefoksa i WebKit, skan i test dymny obrazu Docker oraz CodeQL. Przy zmianach
-interfejsu obejrzyj wynik także na prawdziwym telefonie i z włączonym ograniczeniem ruchu.
+CI uruchamia te same sprawdzenia oraz bramę lintu i typechecku, Firefoksa i WebKit, skan i test dymny obrazu Docker
+oraz CodeQL. Przy zmianach interfejsu obejrzyj wynik także na prawdziwym telefonie i z włączonym ograniczeniem ruchu.
 
 ## Konwencje
 

@@ -1,7 +1,7 @@
 /* Campus map data and helpers: WAT buildings, room → building, search and the day's stops.
    Pure (no DOM), so node:test covers it; inlined into the group page and the map page.
    Building coordinates: © OpenStreetMap contributors, ODbL 1.0 (see THIRD-PARTY-NOTICES.md). */
-(function (root) {
+(function (/** @type {any} */ root) {
   'use strict';
 
   /* faculty code → label and marker colour; '' is everything else */
@@ -18,6 +18,7 @@
   ];
 
   /* [code, name, description, faculty, lat, lng]; code is what rooms refer to (null: not a teaching building) */
+  /** @type {[string|null, string, string, string, number, number][]} */
   var ROWS = [
     ['100', 'Budynek główny WAT (Sztab 100)', 'Rektorat, sale „bud. S”', '', 52.253203, 20.900203],
     [null, 'Wejście główne', 'Wejście A do budynku głównego', '', 52.253155, 20.899481],

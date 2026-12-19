@@ -2,7 +2,7 @@
    decode(bytes) -> text, parse(text) -> { calendar, events }, toPlan(parsed) -> { meta, subjectColors, weeks },
    toIcs(lessons, opts) -> text.
    Runs in the browser (window.PlanICS) and in Node (module.exports) for tests. */
-(function (root) {
+(function (/** @type {any} */ root) {
   'use strict';
 
   /* index = Date#getDay() */
@@ -65,7 +65,7 @@
   }
 
   function parse(text) {
-    var lines = String(text).replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+    var lines = String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
     var stack = [], calendar = null, events = [], cur = null;
     function add(obj, p) { (obj[p.name] = obj[p.name] || []).push(p); }
     for (var i = 0; i < lines.length; i++) {
@@ -175,7 +175,7 @@
     var durMs = 0;
     if (ev.DTEND) {
       var e = parseDateValue(ev.DTEND[0].value, ev.DTEND[0].params);
-      if (e && !e.allDay) durMs = e.date - s.date;
+      if (e && !e.allDay) durMs = e.date.getTime() - s.date.getTime();
     } else if (ev.DURATION) {
       durMs = parseDuration(ev.DURATION[0].value);
     }

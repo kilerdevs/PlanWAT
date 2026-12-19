@@ -1,7 +1,7 @@
 (function () {
   var root = document.documentElement;
   function stored() {
-    try { var t = window.localStorage.getItem('planwat:theme'); return t === 'light' || t === 'dark' ? t : 'auto'; } catch (e) { return 'auto'; }
+    try { var t = window.localStorage.getItem('planwat:theme'); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; }
   }
   function isDark(t) {
     return t === 'dark' || (t === 'auto' && !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
@@ -38,8 +38,8 @@
     }
     for (var i = 0; i < buttons.length; i++) {
       buttons[i].addEventListener('click', function (e) {
-        var t = e.currentTarget.getAttribute('data-theme-set');
-        try { if (t === 'auto') window.localStorage.removeItem('planwat:theme'); else window.localStorage.setItem('planwat:theme', t); } catch (err) { /* private mode: the choice lasts until the page closes */ }
+        var t = /** @type {HTMLElement} */ (e.currentTarget).getAttribute('data-theme-set');
+        try { if (t === 'auto') window.localStorage.removeItem('planwat:theme'); else window.localStorage.setItem('planwat:theme', t); } catch { /* private mode: the choice lasts until the page closes */ }
         fade();
         apply(t);
         mark();
@@ -58,14 +58,15 @@
       btn.setAttribute('aria-expanded', String(on));
     }
     show(stored());
-    btn.addEventListener('click', function () { open(true); (row.querySelector('[aria-pressed="true"]') || row.querySelector('button')).focus(); });
+    btn.addEventListener('click', function () { open(true); (/** @type {HTMLElement} */ (row.querySelector('[aria-pressed="true"]') || row.querySelector('button'))).focus(); });
     row.addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('[data-theme-set]');
+      var t = /** @type {Element} */ (e.target);
+      var b = t.closest && t.closest('[data-theme-set]');
       if (!b) return;
       show(b.getAttribute('data-theme-set'));
       setTimeout(function () { open(false); btn.focus(); }, 220);
     });
     row.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); open(false); btn.focus(); } });
-    document.addEventListener('click', function (e) { if (!row.hidden && !row.contains(e.target) && !btn.contains(e.target)) open(false); });
+    document.addEventListener('click', function (e) { var t = /** @type {Node} */ (e.target); if (!row.hidden && !row.contains(t) && !btn.contains(t)) open(false); });
   });
 })();

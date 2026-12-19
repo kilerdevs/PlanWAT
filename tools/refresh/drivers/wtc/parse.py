@@ -13,7 +13,6 @@ takes `base_year`.
 import os
 import re
 
-from . import cells as C
 from . import legend2 as L2
 from . import match as M
 

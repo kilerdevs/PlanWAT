@@ -1,0 +1,12 @@
+# Ruff's configuration: a mistake detector, not a style police — the same policy eslint.config.mjs
+# follows for the JavaScript. The classic flake8 core (E4/E7/E9 + F) is kept: undefined names,
+# unused imports, syntax-level problems, suspicious comparisons. The wider default rule sets of
+# recent ruff versions fight the codebase's deliberate style (tools/ import after sys.path setup,
+# printf-style formatting in the crawler's logs) and would only generate noise, so they stay off.
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
+# E402: tools/ and tests/ set up sys.path before importing, on purpose.
+# E741: `l` is the crawler's deliberate word for a lesson (a block of the timetable); renaming it
+# across the drivers would be churn, not clarity.
+ignore = ["E402", "E741"]

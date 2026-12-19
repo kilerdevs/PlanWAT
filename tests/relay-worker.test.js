@@ -40,7 +40,7 @@ function stubFetch(respond) {
 
 function stubCaches(initial = []) {
   const store = new Map(initial);
-  globalThis.caches = {
+  globalThis.caches = /** @type {any} */ ({
     default: {
       async match(request) {
         const body = store.get(request.url);
@@ -53,7 +53,7 @@ function stubCaches(initial = []) {
         store.delete(request.url);
       },
     },
-  };
+  });
   return { store, restore: () => { delete globalThis.caches; } };
 }
 
@@ -192,7 +192,7 @@ test('redirects are followed manually and must stay on the allowlist', async () 
 
 test('a same-URL redirect that sets a cookie is retried with it', async () => {
   const handler = (await worker()).default;
-  const stub = stubFetch((url, init) => {
+  const stub = stubFetch(() => {
     if (stub.calls.length === 1) {
       return new Response(null, {
         status: 307,
@@ -222,7 +222,7 @@ test('a same-URL redirect that sets a cookie is retried with it', async () => {
 test('upstream cookies are kept per host between requests', async () => {
   const handler = (await worker()).default;
   const store = new Map();
-  globalThis.caches = {
+  globalThis.caches = /** @type {any} */ ({
     default: {
       async match(request) {
         const body = store.get(request.url);
@@ -232,7 +232,7 @@ test('upstream cookies are kept per host between requests', async () => {
         store.set(request.url, await response.text());
       },
     },
-  };
+  });
   let first = true;
   const stub = stubFetch((url, init) => {
     if (first) {

@@ -573,7 +573,7 @@ test('subject progress counts classes and finds where to catch up in other group
 test('a class found in "Gdzie odrobić?" opens in its group plan and can be added to mine and removed', async ({ page }) => {
   await openGroup(page);
   const findMath = async () => {
-    if (!(await page.locator('#progress').evaluate((d) => d.open))) await page.locator('#progress summary').click();
+    if (!(await page.locator('#progress').evaluate((/** @type {HTMLDetailsElement} */ d) => d.open))) await page.locator('#progress summary').click();
     const row = page.locator('.subj-row', { hasText: 'Matematyka II' });
     const tile = row.locator('.ptype', { hasText: 'Ćwiczenia' });
     if ((await tile.getAttribute('aria-expanded')) !== 'true') await tile.click();
@@ -1241,7 +1241,7 @@ test('"Moje przedmioty" can hide one kind of a subject\'s classes and keep the r
   await expect(item.locator('.mysub-toggle')).toHaveAttribute('aria-expanded', 'true');
   await expect(parts.locator('label')).toHaveText(['wykłady', 'ćwiczenia']);
   await parts.locator('label').filter({ hasText: 'ćwiczenia' }).locator('input').uncheck();
-  expect(await item.locator('.mysub-head input').evaluate((n) => n.indeterminate)).toBe(true);
+  expect(await item.locator('.mysub-head input').evaluate((/** @type {HTMLInputElement} */ n) => n.indeterminate)).toBe(true);
   await page.getByRole('button', { name: 'Zastosuj' }).click();
 
   await expect(page.locator('#hiddenText')).toContainText('Ukryto 1 rodzaj zajęć');
@@ -1260,7 +1260,7 @@ test('"Moje przedmioty" can hide one kind of a subject\'s classes and keep the r
   await closeTools(page);
   await page.locator('#hiddenEdit').click();
   await expect(item.locator('.mysub-parts')).toBeVisible();  // opened where part of a subject is hidden
-  expect(await item.locator('.mysub-head input').evaluate((n) => n.indeterminate)).toBe(true);
+  expect(await item.locator('.mysub-head input').evaluate((/** @type {HTMLInputElement} */ n) => n.indeterminate)).toBe(true);
   await item.locator('.mysub-head input').check();  // a mixed subject's box shows all of it again
   await expect(item.locator('.mysub-parts input:checked')).toHaveCount(2);
   await page.getByRole('button', { name: 'Zastosuj' }).click();

@@ -1261,7 +1261,7 @@ class DoctorTest(unittest.TestCase):
             report, text = self.doctor()
             self.assertEqual(report.failed, 1, text)
             self.assertIn(f'✗ crawler: {runner.STATES[state]}', text)
-            self.assertIn(f'→ ', text.split(runner.STATES[state])[1].split('\n', 2)[1])
+            self.assertIn('→ ', text.split(runner.STATES[state])[1].split('\n', 2)[1])
             self.assertIn(fix, text)
 
     def test_waiting_on_an_error_is_a_warning_not_a_tick(self):
