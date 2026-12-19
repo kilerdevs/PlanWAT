@@ -98,6 +98,9 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Build the site
         run: python build.py
+      # The performance budget measures the built assets against their ceilings (tests/check_budget.py)
+      - name: Performance budget
+        run: python tests/check_budget.py site
       # Calendars must keep CRLF line endings (RFC 5545, needed by calendar
       # subscribers); .gitattributes stores them byte-for-byte.
       - name: Calendars use CRLF line endings

@@ -73,6 +73,7 @@ Kod budowy sam w sobie (`build.py`, `buildcore/`) jest już wczytany, więc po j
 npm test            # testy czytnika i budowy, potem testy przeglądarkowe na świeżej budowie
 npm run lint        # ESLint po skryptach i testach (reguły minimum: złe błędy, nie styl)
 npm run typecheck   # tsc po tych samych źródłach (typy z JSDoc, nic nie jest generowane)
+npm run budget      # mity rozmiaru assetów (tests/check_budget.py); podnieść sufit można tylko z powodu w commicie
 uvx ruff check .    # Ruff po Pythonie (albo: pip install ruff==0.17.8 && ruff check .)
 ```
 
