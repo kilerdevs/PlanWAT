@@ -57,6 +57,7 @@ from buildcore.status import *  # noqa: F401,F403
 from buildcore.seo import *  # noqa: F401,F403
 from buildcore.qr import *  # noqa: F401,F403
 from buildcore.og import *  # noqa: F401,F403
+from buildcore.history import *  # noqa: F401,F403
 
 
 def _prepare_out(out):
@@ -107,7 +108,7 @@ def overlay(src, timetables):
 
 
 def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None, noindex=False, site_url='',
-          runs_path=None, skipped=(), og=False, only=()):
+          runs_path=None, skipped=(), og=False, only=(), history=None):
     files = sorted(Path(timetables).glob('*/*.ics'))
     if not files:
         raise BuildError(f'no calendars found in {timetables}/<term>/<GROUP>.ics')
@@ -127,6 +128,11 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
         raise BuildError(f'group code "{clash[0]}" is reserved for the site\'s own pages and data files')
     fix_semester_bounds(by_group)
     current = {group: pick_term(terms, today) for group, terms in by_group.items()}
+    if history is not None:
+        # the git history of the data branch: each group's recent changes from successive calendar versions
+        history_feeds = build_history(history, current)
+    else:
+        history_feeds = None
 
     group_tpl = (SRC / 'group.html').read_text(encoding='utf-8')
     ics_js = (SRC / 'ics.js').read_text(encoding='utf-8')
@@ -167,7 +173,10 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
         og_card = (f'{group}/og.png', CARD_W, CARD_H, f'Plan zajęć grupy {group} — {SITE_NAME}') if shot else ()
         write(f'{group}/index.html', render_group(group_tpl, '\n'.join((ics_js, insights_js, campus_js)), term,
                                                   refreshed.get(group), by_group[group], assets=assets, site_url=site_url,
-                                                  og=og_card))
+                                                  og=og_card, history=history_feeds is not None))
+        if history_feeds is not None:
+            (out / group / HISTORY_FILE).write_text(
+                json.dumps(history_feeds[group], ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
         published = with_type_titles(term.data())
         (out / group / 'plan.ics').write_bytes(published)
         (out / group / REMINDER_FILE).write_bytes(with_reminders(published))
@@ -222,7 +231,7 @@ def build_once(args):
     try:
         skipped = overlay(args.overlay, args.timetables) if args.overlay else ()
         picked = build(args.timetables, args.out, args.today or _today_in_warsaw(), args.base_path, args.nginx, args.state, args.noindex,
-                       args.site_url, args.runs, skipped, args.og, only)
+                       args.site_url, args.runs, skipped, args.og, only, args.history)
     except BuildError as err:
         print(f'build failed: {err}', file=sys.stderr)
         return None
@@ -308,6 +317,9 @@ def main(argv=None):
     ap.add_argument('--only', action='append', metavar='GROUP',
                     help='build only these groups (comma separated, repeatable): a fast preview of one page '
                          'and the data feeds made from just those calendars')
+    ap.add_argument('--history', type=Path,
+                    help='git checkout of the data branch: write each group\'s recent plan changes (zmiany.json) '
+                         'from the history of its current-term calendar, and show the "Historia zmian" tool')
     args = ap.parse_args(argv)
     if args.watch:
         if args.og:

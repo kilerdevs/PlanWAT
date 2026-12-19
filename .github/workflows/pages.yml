@@ -131,13 +131,16 @@ jobs:
           path: devsrc
       # Refreshed calendars live on the `data` branch (see refresh.yml). They are laid over the timetables
       # committed in each tree, so the site shows the latest plans without a commit to master or dev. Before the
-      # branch exists, or if it cannot be fetched, the committed timetables are published as they are.
+      # branch exists, or if it cannot be fetched, the committed timetables are published as they are. The full
+      # history is fetched for `--history data`: successive versions of each calendar become the group's
+      # "Historia zmian" (zmiany.json) and its button on the page.
       - id: data
         continue-on-error: true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: data
           path: data
+          fetch-depth: 0
       # Calendars on `data` from before the converter dropped lecturer aliases from LOCATION would make build.py
       # refuse the build (and be published if it did not). Scrub this checkout before it is laid over the trees; the
       # branch itself is untouched, and a calendar the tool cannot verify is left as it is, for the overlay to skip.
@@ -230,12 +233,20 @@ jobs:
           if [ -n "${site_url[*]}" ] && python prod/build.py --help | grep -q -- --og; then
             og=(--og)
           fi
-          python prod/build.py --out site --base-path "${{ steps.pages.outputs.base_path }}" "${site_url[@]}" "${overlay[@]}" "${og[@]}"
+          history=()
+          if [ -e data/.git ] && python prod/build.py --help | grep -q -- --history; then
+            history=(--history data)
+          fi
+          python prod/build.py --out site --base-path "${{ steps.pages.outputs.base_path }}" "${site_url[@]}" "${overlay[@]}" "${og[@]}" "${history[@]}"
       - name: Build the dev preview
         run: |
           overlay=()
           if [ -d data/timetables ]; then overlay=(--overlay data/timetables); fi
-          python devsrc/build.py --out site/dev --base-path "${{ steps.pages.outputs.base_path }}/dev" --noindex "${overlay[@]}"
+          history=()
+          if [ -e data/.git ] && python devsrc/build.py --help | grep -q -- --history; then
+            history=(--history data)
+          fi
+          python devsrc/build.py --out site/dev --base-path "${{ steps.pages.outputs.base_path }}/dev" --noindex "${overlay[@]}" "${history[@]}"
       # Cross-link the two front pages. Plain anchors only: no inline script or
       # style changes, so the hash-pinned CSPs stay valid.
       - name: Link production and preview

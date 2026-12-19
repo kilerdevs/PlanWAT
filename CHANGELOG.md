@@ -24,6 +24,11 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   plany ostatnio sprawdzono (z podziałem na sprawdzone w ostatnich 6 h), wynik ostatniego odświeżania i link do
   zgłoszenia prośby o brakujący plan. Kod wydziału prowadzi do jego grup na stronie głównej; strona nie uruchamia
   skryptów i jest linkowana z `/stan/`, README i sitemapy.
+- **Historia zmian planu** (`src/group.html`, `--history`): narzędzie „Historia zmian” w panelu Analiza pokazuje
+  ostatnie 30 dni zmian planu grupy — dodane i usunięte zajęcia z datą i godziną, na podstawie kolejnych wersji
+  kalendarza z historii gałęzi `data`. Każda zmiana to nowa wersja pliku `.ics`; commity zmieniające tylko metadane są
+  pomijane, a wersje z nazwiskami kadry nigdy nie trafiają do feedu `zmiany.json`. Bez historii (zwykła budowa lokalna)
+  przycisk jest ukryty.
 
 ### Naprawiono
 

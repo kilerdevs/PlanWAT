@@ -1068,6 +1068,49 @@ test('a plan that changed since the last visit says what changed', async ({ page
   await expect(page.locator('#changeNotice')).toBeHidden();
 });
 
+test('the plan history tool stays hidden without a feed and renders documented changes when opened', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const problems = await openGroup(page);
+  // the test build has no --history: no button, no request for zmiany.json
+  await expect(page.locator('#historyBtn')).toBeHidden();
+  await showTool(page, '#historyBtn');
+  const feed = {
+    days: 30,
+    changes: [
+      { at: '2026-12-05T06:30',
+        added: [['2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '314 S']],
+        removed: [['2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '1.16/16']] },
+      { at: '2026-12-03T12:15', added: [],
+        removed: [['2026-10-07', '12:00', '13:35', '-', 'Egzamin', '2 S']] },
+    ],
+  };
+  await page.route('**/WCY26KY3S1/zmiany.json', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(feed) }));
+  await page.locator('#historyBtn').evaluate((el) => { el.removeAttribute('hidden'); });
+  await page.locator('#historyBtn').click();
+  const sheet = tool(page);
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('#toolTitle')).toHaveText('Historia zmian');
+  await expect(sheet).toContainText('Zmiany planu z ostatnich 30 dni, od najnowszej.');
+  await expect(sheet.locator('.skel')).toHaveCount(0);
+  await expect(sheet.locator('h3')).toHaveText(['05.12.2026, 06:30', '03.12.2026, 12:15']);
+  await expect(sheet.locator('.history-sub')).toHaveText([
+    'Nowe lub przeniesione (1)', 'Usunięte lub przeniesione (1)', 'Usunięte lub przeniesione (1)',
+  ]);
+  await expect(sheet.locator('.rows li')).toHaveCount(3);
+  await expect(sheet.locator('.rows li').nth(0)).toContainText('pon 05.10');
+  await expect(sheet.locator('.rows li').nth(0)).toContainText('Matematyka · Wykład');
+  await expect(sheet.locator('.rows li').nth(0)).toContainText('314 S');
+  await expect(sheet.locator('.rows li').nth(1)).toContainText('1.16/16');
+  await expect(sheet.locator('.rows li').nth(2)).toContainText('12:00–13:35 · Egzamin');
+  await expect(sheet.locator('.rows li').nth(2)).toContainText('2 S');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#toolSheet')).opacity === '1');
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  expect(await page.evaluate(() => window.__csp)).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
 test('the list view and the tool sheets have no serious or critical accessibility violations', async ({ page }) => {
   test.slow(); // several full axe scans
   await page.emulateMedia({ reducedMotion: 'reduce' });

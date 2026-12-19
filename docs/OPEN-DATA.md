@@ -97,6 +97,27 @@ Wszystkie zajęcia grup jednego roku studiów (`ROK` to prefiks roku z kodu grup
 Oznacza to: pierwsza grupa, przedmiot `names[0]`, kategoria `names[1]`, sala `names[2]`, poniedziałek 28.09.2026
 (`9767`), 11:40–13:15.
 
+### `<GRUPA>/zmiany.json`
+
+Historia zmian planu grupy, budowana tylko z `--history` (pełna historia gałęzi `data`; w `pages.yml` checkout `data`
+ma `fetch-depth: 0`). Leży obok `plan.ics`, bo dotyczy bieżącego semestru grupy. Obiekt:
+
+- `days` — okno historii w dniach (domyślnie 30, liczone wstecz od najnowszego commitu),
+- `changes` — lista zmian od najnowszej, najwyżej 20: `at` (czas commitu w czasie warszawskim,
+  `YYYY-MM-DDTHH:MM`), `added` i `removed` — listy zajęć w kolejności
+  `[data, początek, koniec, przedmiot, typ, sala]`. Zajęcie, któremu zmieniła się sala lub godzina, jest na obu
+  listach; duplikaty z kalendarza są pokazywane raz; rezerwacja ma przedmiot `-` i typ jako nazwę.
+
+```json
+{"days": 30, "changes": [{"at": "2026-12-05T06:30",
+  "added": [["2026-10-05", "08:00", "09:35", "Matematyka", "Wykład", "314 S"]],
+  "removed": [["2026-10-05", "08:00", "09:35", "Matematyka", "Wykład", "1.16/16"]]}]}
+```
+
+Commity zmieniające tylko metadane kalendarza (np. datę wygenerowania) nie tworzą zmiany, pierwsza publikacja
+kalendarza też nie, a wersja, której tekst wskazuje kadrę, jest pomijana. Bez `--history` pliku nie ma i przycisk
+„Historia zmian” zostaje ukryty.
+
 ## Stabilność
 
 Publicznym, stabilnym interfejsem PlanWAT jest **`plan.ics`** wraz z formatem z [docs/ICS-FORMAT.md]. Pliki w

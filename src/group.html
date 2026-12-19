@@ -1655,6 +1655,7 @@
   .rows { list-style: none; margin: var(--sp-2) 0 0; padding: 0; border-radius: var(--r-card); background: var(--s3); overflow: hidden; }
   .rows li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px var(--sp-3); align-items: baseline; padding: 10px var(--sp-4); font-size: var(--fs-13); }
   .rows li + li { border-top: 1px solid var(--line); }
+  .history-sub { margin: var(--sp-3) 0 0; font-size: var(--fs-13); font-weight: 600; color: var(--t2); }
   .rows .t { font-weight: 600; font-variant-numeric: tabular-nums; }
   .rows .m { color: var(--t2); }
   .rows .x { color: var(--t2); text-align: right; font-variant-numeric: tabular-nums; }
@@ -2389,6 +2390,7 @@
         <button class="dl" id="compareBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-users"/></svg>Porównaj grupy</button>
         <button class="dl" id="roomsBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-door"/></svg>Wolne sale</button>
         <button class="dl" id="profileBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-scatter"/></svg>Mapa planów</button>
+        <button class="dl" id="historyBtn" type="button" aria-haspopup="dialog"@@HISTORY@@><svg class="i" aria-hidden="true" focusable="false"><use href="#i-rotate-ccw"/></svg>Historia zmian</button>
       </div>
       </div>
       <div class="scrim" id="toolsScrim"></div>
@@ -4302,6 +4304,58 @@
     });
   }
 
+  /* ---------- server-built plan history (zmiany.json from the data branch's git history) ---------- */
+  var historyFeed = null;
+  function historyRow(l) {
+    var dash = l[3] === '-' || l[3] === '–';
+    var label = dash ? (l[4] || 'Rezerwacja') : l[3];
+    var type = dash ? '' : l[4];
+    return rowItem(shortDate(l[0]), l[1] + '–' + l[2] + ' · ' + label + (type ? ' · ' + type : ''),
+                   l[5] && l[5] !== '-' ? l[5] : '');
+  }
+  function drawHistory(body, feed) {
+    body.replaceChildren();
+    var days = Number(feed && feed.days) || 30;
+    para(body, 'Zmiany planu z ostatnich ' + days + ' dni, od najnowszej. Zajęcia, którym zmieniła się sala albo godzina, są na obu listach.', 'muted');
+    if (planFile !== 'plan.ics') para(body, 'Historia dotyczy bieżącego semestru grupy.', 'muted');
+    var changes = (feed && feed.changes) || [];
+    if (!changes.length) {
+      para(body, 'Brak zmian w planie w ostatnich ' + days + ' dniach.', 'muted');
+      return;
+    }
+    changes.forEach(function (change) {
+      var at = String((change && change.at) || '');
+      var title = at.length >= 10 ? fmtFullDate(at.slice(0, 10)) : 'Zmiana';
+      if (at.length >= 16) title += ', ' + at.slice(11, 16);
+      h3(body, title);
+      [['Nowe lub przeniesione', change.added || []], ['Usunięte lub przeniesione', change.removed || []]].forEach(function (sec) {
+        if (!sec[1].length) return;
+        para(body, sec[0] + ' (' + sec[1].length + ')', 'history-sub');
+        var ul = body.appendChild(el('ul', 'rows'));
+        sec[1].forEach(function (l) { ul.appendChild(historyRow(l)); });
+      });
+    });
+    para(body, 'Listy pochodzą z kolejnych wersji kalendarza grupy publikowanych po odświeżeniu planów.', 'muted');
+  }
+  function openHistory() {
+    openTool('Historia zmian', function (body) {
+      if (historyFeed) { drawHistory(body, historyFeed); return; }
+      skeleton(body, 'rows', 'Wczytywanie historii zmian…');
+      fetch('zmiany.json', { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (feed) {
+        historyFeed = feed;
+        if (!tool || !tool.open || $('toolTitle').textContent !== 'Historia zmian') return;
+        drawHistory(body, feed);
+      }, function () {
+        if (!tool || !tool.open || $('toolTitle').textContent !== 'Historia zmian') return;
+        body.replaceChildren();
+        para(body, 'Nie udało się wczytać historii zmian. Spróbuj ponownie później.', 'muted');
+      });
+    });
+  }
+
   /* ---------- share and calendar ---------- */
   function sharePlan() {
     var url = location.href.split('#')[0];
@@ -5688,6 +5742,7 @@
     $('shareBtn').addEventListener('click', openShare);
     $('statsBtn').addEventListener('click', openStats);
     $('sessionBtn').addEventListener('click', openSession);
+    $('historyBtn').addEventListener('click', openHistory);
     $('subjectsBtn').addEventListener('click', openSubjects);
     $('extrasBtn').addEventListener('click', openExtras);
     $('hiddenEdit').addEventListener('click', openSubjects);
