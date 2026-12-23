@@ -1,8 +1,8 @@
 {
  "blocks": {
   "wat-edge": {
-   "blocked_at": null,
-   "cause": null,
+   "blocked_at": "2026-12-23T20:26:54",
+   "cause": "wall",
    "durations": [
     {
      "at_iso": "2026-10-16T15:35:04",
@@ -13,12 +13,22 @@
      "at_iso": "2026-10-17T09:55:50",
      "cause": "wall",
      "dur": 3332.0
+    },
+    {
+     "at_iso": "2026-12-21T22:34:54",
+     "cause": "wall",
+     "dur": 582.0
+    },
+    {
+     "at_iso": "2026-12-22T00:33:12",
+     "cause": "wall",
+     "dur": 488.0
     }
    ]
   },
   "wcy": {
-   "blocked_at": "2026-12-20T02:28:22",
-   "cause": "flaky",
+   "blocked_at": null,
+   "cause": null,
    "durations": [
     {
      "at_iso": "2026-10-16T15:42:47",
@@ -136,41 +146,40 @@
   "wcy": {
    "blocked_at": null,
    "last_count": 188,
-   "last_ok": "2026-12-23T18:27:24",
+   "last_ok": "2026-12-23T20:27:14",
    "run": {
     "ahead": false,
-    "at": "2026-12-23T18:27:24",
+    "at": "2026-12-23T20:27:14",
     "blocked": false,
     "cause": null,
     "changed": 0,
-    "checked": 33,
+    "checked": 43,
     "degraded": false,
     "not_ready": 51,
     "skipped": 0,
     "term": "2026-27-zima"
-   },
-   "walled_at": "2026-12-17T18:24:50"
+   }
   },
   "wel": {
    "blocked_at": null,
-   "last_count": 297,
-   "last_ok": "2026-12-23T18:30:25",
+   "last_count": 307,
+   "last_ok": "2026-12-23T20:33:10",
    "run": {
     "ahead": false,
-    "at": "2026-12-23T18:30:25",
+    "at": "2026-12-23T20:33:10",
     "blocked": false,
     "cause": null,
     "changed": 0,
-    "checked": 45,
+    "checked": 65,
     "degraded": false,
     "not_ready": 0,
     "skipped": 0,
     "term": "2026-27-zima"
    },
    "wait": {
-    "probes": 0,
-    "recovered": false,
-    "waited": 60
+    "probes": 1,
+    "recovered": true,
+    "waited": 48
    }
   },
   "wig": {
@@ -193,14 +202,14 @@
   "wim": {
    "blocked_at": null,
    "last_count": 89,
-   "last_ok": "2026-12-23T18:25:42",
+   "last_ok": "2026-12-23T20:24:37",
    "run": {
     "ahead": false,
-    "at": "2026-12-23T18:25:42",
+    "at": "2026-12-23T20:24:37",
     "blocked": false,
     "cause": null,
     "changed": 0,
-    "checked": 24,
+    "checked": 10,
     "degraded": false,
     "not_ready": 0,
     "skipped": 0,
@@ -286,10 +295,10 @@
  "groups": {
   "IOE23HX1S0": {
    "changed": "2026-12-16T16:24:43",
-   "checked": "2026-12-23T18:24:54",
-   "hash": "edc49040786ace03892e644f7d98bbd1ebe5ca4404371e924f7e0d63676afff5",
+   "checked": "2026-12-23T20:24:52",
+   "hash": "f2fe3896be96597f3f35ba2f4190192afac1407d9684b5d21aea8e3a9c5e5fa7",
    "modified": "Tue, 22 Dec 2026 14:29:33 GMT",
-   "streak": 42,
+   "streak": 43,
    "term": "2026-27-zima"
   },
   "IOE23VX1S1": {
@@ -342,10 +351,10 @@
   },
   "IOE25VX1S1": {
    "changed": "2026-12-21T14:27:10",
-   "checked": "2026-12-23T18:25:01",
-   "hash": "e2546ba5973f66c387e509ee2e2d4619c2fdcfbf226b1c91ade6d098d8625d87",
+   "checked": "2026-12-23T20:24:58",
+   "hash": "9da20a7381ca7ef561f36db3cba3469371b1852d573eb951484691945b72f1f6",
    "modified": "Tue, 22 Dec 2026 14:29:44 GMT",
-   "streak": 14,
+   "streak": 15,
    "term": "2026-27-zima"
   },
   "IOE25VX1S4": {
@@ -382,10 +391,10 @@
   },
   "IOE26HX1S0": {
    "changed": "2026-12-21T14:27:16",
-   "checked": "2026-12-23T18:24:57",
-   "hash": "28a4d956f23e05696fe72972344d0151cf7fafbd88c31d8788e1fef132fec98f",
+   "checked": "2026-12-23T20:24:56",
+   "hash": "eea24b0588cea86073c963796a4cb04fa677267101519c46286ffcb1e37e08ca",
    "modified": "Tue, 22 Dec 2026 14:29:52 GMT",
-   "streak": 13,
+   "streak": 14,
    "term": "2026-27-zima"
   },
   "IOE26VX1S1": {
@@ -406,8 +415,8 @@
   },
   "WCY20IT1S0": {
    "not_ready": {
-    "at": "2026-12-23T16:24:00",
-    "streak": 186,
+    "at": "2026-12-23T20:23:53",
+    "streak": 187,
     "term": "2026-27-zima"
    }
   },
@@ -420,8 +429,8 @@
   },
   "WCY21IL1S0": {
    "not_ready": {
-    "at": "2026-12-23T16:24:03",
-    "streak": 186,
+    "at": "2026-12-23T20:23:58",
+    "streak": 187,
     "term": "2026-27-zima"
    }
   },
@@ -448,15 +457,15 @@
   },
   "WCY21KC1S0": {
    "not_ready": {
-    "at": "2026-12-23T16:24:09",
-    "streak": 187,
+    "at": "2026-12-23T20:24:01",
+    "streak": 188,
     "term": "2026-27-zima"
    }
   },
   "WCY21KC2S0": {
    "not_ready": {
-    "at": "2026-12-23T16:24:12",
-    "streak": 187,
+    "at": "2026-12-23T20:24:05",
+    "streak": 188,
     "term": "2026-27-zima"
    }
   },
@@ -498,6 +507,10 @@
    "changed": "2026-12-18T00:25:03",
    "checked": "2026-12-23T16:25:51",
    "etag": "\"1798039970-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:27:37",
+    "term": "2026-27-zima"
+   },
    "hash": "f48ffde9c102d2536fa04348f75e9f312b4c51fe659f40cdab90ddedeb2e504c",
    "modified": "Wed, 23 Dec 2026 15:32:50 GMT",
    "streak": 34,
@@ -507,6 +520,10 @@
    "changed": "2026-12-16T00:26:24",
    "checked": "2026-12-23T16:25:46",
    "etag": "\"1798043144-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:27:06",
+    "term": "2026-27-zima"
+   },
    "hash": "d57c7b7d98c3f8fb19dd1d01dcf89bdeb72f46ab918cd96ac9079c9ab0b7e794",
    "modified": "Wed, 23 Dec 2026 16:25:44 GMT",
    "streak": 46,
@@ -514,15 +531,11 @@
   },
   "WCY22IX1S0": {
    "changed": "2026-10-26T14:04:14",
-   "checked": "2026-12-23T16:24:55",
-   "etag": "\"1798043094-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T16:26:34",
-    "term": "2026-27-zima"
-   },
-   "hash": "ad0b14ce3154c5b030ef1237b65ddcce3ff2b56b1f3cf258268bacb516ff7cd5",
-   "modified": "Wed, 23 Dec 2026 16:24:54 GMT",
-   "streak": 265,
+   "checked": "2026-12-23T20:27:05",
+   "etag": "\"1798057623-0-gzip\"",
+   "hash": "a37a0e2868a2cece22c04e1f696fd03de308be9593fa0a28c5414a7088b53fe6",
+   "modified": "Wed, 23 Dec 2026 20:27:03 GMT",
+   "streak": 266,
    "term": "2026-27-zima"
   },
   "WCY22IX5S0": {
@@ -569,6 +582,10 @@
    "changed": "2026-12-15T00:25:29",
    "checked": "2026-12-23T16:26:39",
    "etag": "\"1798043197-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:30:30",
+    "term": "2026-27-zima"
+   },
    "hash": "1a35648951ff6fb20b307a9347c143003f5bd325070fb274954095e3971304ab",
    "modified": "Wed, 23 Dec 2026 16:26:37 GMT",
    "streak": 53,
@@ -578,6 +595,10 @@
    "changed": "2026-10-26T14:04:38",
    "checked": "2026-12-23T16:26:05",
    "etag": "\"1798043163-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:28:32",
+    "term": "2026-27-zima"
+   },
    "hash": "a3c1ae4d2b8792cf43d0944f3bb981bfacffc10746e3d87f23116aff8116817d",
    "modified": "Wed, 23 Dec 2026 16:26:03 GMT",
    "streak": 264,
@@ -587,6 +608,10 @@
    "changed": "2026-11-17T03:03:19",
    "checked": "2026-12-23T16:25:46",
    "etag": "\"1798043145-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:27:15",
+    "term": "2026-27-zima"
+   },
    "hash": "772733a1a46ac9778f768c9c0cd06c314960acd5f89f3d92d332d5ceddd38bca",
    "modified": "Wed, 23 Dec 2026 16:25:45 GMT",
    "streak": 197,
@@ -596,6 +621,10 @@
    "changed": "2026-12-01T00:26:23",
    "checked": "2026-12-23T16:26:23",
    "etag": "\"1798043182-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:29:38",
+    "term": "2026-27-zima"
+   },
    "hash": "72be0daa7fd33e8dd4d123e2f56e7a782123f431c857f9dd38e52b56e00e540a",
    "modified": "Wed, 23 Dec 2026 16:26:22 GMT",
    "streak": 137,
@@ -605,6 +634,10 @@
    "changed": "2026-11-17T03:04:02",
    "checked": "2026-12-23T16:26:09",
    "etag": "\"1798043168-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:28:45",
+    "term": "2026-27-zima"
+   },
    "hash": "9eb96b2ce639d9283785c46ab70793075fbf5c8e55d592b127a2b97fa2984c49",
    "modified": "Wed, 23 Dec 2026 16:26:08 GMT",
    "streak": 197,
@@ -623,6 +656,10 @@
    "changed": "2026-12-11T00:24:16",
    "checked": "2026-12-23T16:25:50",
    "etag": "\"1798039498-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:27:21",
+    "term": "2026-27-zima"
+   },
    "hash": "3c08c3ff2ec76ef901ebf601add529438ddbcf3cba9cfc89d73ee3a3d361ac79",
    "modified": "Wed, 23 Dec 2026 15:24:58 GMT",
    "streak": 77,
@@ -675,17 +712,21 @@
   },
   "WCY23KC1S0": {
    "changed": "2026-11-27T00:25:39",
-   "checked": "2026-12-23T14:27:08",
-   "etag": "\"1798028840-0-gzip\"",
-   "hash": "1922ec8591b2290f2122de28c0ab62633cade6f2f5c92ebeaf20e81be063b06c",
-   "modified": "Wed, 23 Dec 2026 12:27:20 GMT",
-   "streak": 155,
+   "checked": "2026-12-23T20:25:55",
+   "etag": "\"1798057553-0-gzip\"",
+   "hash": "c38b7e79214c5e5dd8b9f9a02da3f122d600e6ead1eccfc1d303ccf7bd68a056",
+   "modified": "Wed, 23 Dec 2026 20:25:53 GMT",
+   "streak": 156,
    "term": "2026-27-zima"
   },
   "WCY23KC1S1": {
    "changed": "2026-12-01T00:27:04",
    "checked": "2026-12-23T16:25:42",
    "etag": "\"1798043141-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:26:09",
+    "term": "2026-27-zima"
+   },
    "hash": "2531830d710e8e18f145390f7131581469e630bbfa2bcca0c1eafec1bd159823",
    "modified": "Wed, 23 Dec 2026 16:25:41 GMT",
    "streak": 136,
@@ -693,21 +734,21 @@
   },
   "WCY23KC2S0": {
    "changed": "2026-12-15T08:25:54",
-   "checked": "2026-12-23T16:24:41",
-   "etag": "\"1798043079-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T16:25:21",
-    "term": "2026-27-zima"
-   },
-   "hash": "d17cd9dca28f8544ea65e67d1d1a8f46af66ce161f668b0acc05be92962e2070",
-   "modified": "Wed, 23 Dec 2026 16:24:39 GMT",
-   "streak": 51,
+   "checked": "2026-12-23T20:26:40",
+   "etag": "\"1798049960-0-gzip\"",
+   "hash": "eadae190b53422da1d6f1ecb0d4c7de094462d7bca831161eb573ca04ad1538b",
+   "modified": "Wed, 23 Dec 2026 18:19:20 GMT",
+   "streak": 52,
    "term": "2026-27-zima"
   },
   "WCY23KC2S1": {
    "changed": "2026-12-01T00:24:42",
    "checked": "2026-12-23T16:25:14",
    "etag": "\"1798043112-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:25:06",
+    "term": "2026-27-zima"
+   },
    "hash": "26c739938c7fa653e9631fd6e8044e8ae62428174332584c2720443c1857c7df",
    "modified": "Wed, 23 Dec 2026 16:25:12 GMT",
    "streak": 137,
@@ -715,15 +756,11 @@
   },
   "WCY23KC3S1": {
    "changed": "2026-12-01T00:26:32",
-   "checked": "2026-12-23T16:24:31",
-   "etag": "\"1798043070-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T16:25:02",
-    "term": "2026-27-zima"
-   },
-   "hash": "86813f647b68c876bc4a04213d9953654391e36cd3279f3143ec277300b65092",
-   "modified": "Wed, 23 Dec 2026 16:24:30 GMT",
-   "streak": 137,
+   "checked": "2026-12-23T20:26:30",
+   "etag": "\"1798057588-0-gzip\"",
+   "hash": "736cfb87739e1601c5fc5d9a162571abfddf1bf49ff497c4469202981b15e6e4",
+   "modified": "Wed, 23 Dec 2026 20:26:28 GMT",
+   "streak": 138,
    "term": "2026-27-zima"
   },
   "WCY23KS1S0": {
@@ -743,6 +780,10 @@
    "changed": "2026-12-01T00:27:01",
    "checked": "2026-12-23T16:26:18",
    "etag": "\"1798043177-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:29:05",
+    "term": "2026-27-zima"
+   },
    "hash": "779f3f46d53275448133598d9a2103ea5628e623b0ffaba827e0b2db8dfc9994",
    "modified": "Wed, 23 Dec 2026 16:26:17 GMT",
    "streak": 137,
@@ -757,15 +798,15 @@
   },
   "WCY23KX2S0": {
    "not_ready": {
-    "at": "2026-12-23T16:24:15",
-    "streak": 186,
+    "at": "2026-12-23T20:24:08",
+    "streak": 187,
     "term": "2026-27-zima"
    }
   },
   "WCY23KX3S0": {
    "not_ready": {
-    "at": "2026-12-23T16:24:20",
-    "streak": 186,
+    "at": "2026-12-23T20:24:11",
+    "streak": 187,
     "term": "2026-27-zima"
    }
   },
@@ -794,6 +835,10 @@
    "changed": "2026-12-12T00:25:51",
    "checked": "2026-12-23T16:26:54",
    "etag": "\"1798043212-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:31:37",
+    "term": "2026-27-zima"
+   },
    "hash": "43b4a32406871226282edeb7216d386de55d93ea92fb7c4631cdc191195b7091",
    "modified": "Wed, 23 Dec 2026 16:26:52 GMT",
    "streak": 71,
@@ -803,6 +848,10 @@
    "changed": "2026-12-09T00:26:14",
    "checked": "2026-12-23T16:25:42",
    "etag": "\"1798043140-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:26:20",
+    "term": "2026-27-zima"
+   },
    "hash": "a44cb56eb4863d718f08b05b9e6eeec56c9419b320c9757e36ac2159a71a6284",
    "modified": "Wed, 23 Dec 2026 16:25:40 GMT",
    "streak": 89,
@@ -832,21 +881,17 @@
   },
   "WCY24IM1S1": {
    "changed": "2026-12-12T02:25:58",
-   "checked": "2026-12-23T14:24:20",
-   "etag": "\"1798033728-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T18:25:13",
-    "term": "2026-27-zima"
-   },
-   "hash": "c76dba7a81fd7c8e2b4eab55e3bcbaf56990e5729f7e01ca2a861c808f1d8473",
-   "modified": "Wed, 23 Dec 2026 13:48:48 GMT",
-   "streak": 70,
+   "checked": "2026-12-23T20:25:42",
+   "etag": "\"1798048836-0-gzip\"",
+   "hash": "6498b3e4634f946447ec1c21c47dcf8e59304416160d395c3194c4fd9f5c3a62",
+   "modified": "Wed, 23 Dec 2026 18:00:36 GMT",
+   "streak": 71,
    "term": "2026-27-zima"
   },
   "WCY24IQ1S4": {
    "not_ready": {
-    "at": "2026-12-23T16:24:23",
-    "streak": 186,
+    "at": "2026-12-23T20:24:16",
+    "streak": 187,
     "term": "2026-27-zima"
    }
   },
@@ -854,6 +899,10 @@
    "changed": "2026-10-22T20:22:37",
    "checked": "2026-12-23T16:25:56",
    "etag": "\"1798043154-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:27:52",
+    "term": "2026-27-zima"
+   },
    "hash": "6feef3bcb6d22a648f0ba4affa8c257094dd2ffdb710b757d9da709dbbc7a3bd",
    "modified": "Wed, 23 Dec 2026 16:25:54 GMT",
    "streak": 270,
@@ -874,8 +923,8 @@
   },
   "WCY24IX2N1": {
    "not_ready": {
-    "at": "2026-12-23T16:24:27",
-    "streak": 186,
+    "at": "2026-12-23T20:24:21",
+    "streak": 187,
     "term": "2026-27-zima"
    }
   },
@@ -894,34 +943,30 @@
   },
   "WCY24IX3S0": {
    "changed": "2026-12-18T02:25:44",
-   "checked": "2026-12-23T14:24:15",
-   "etag": "\"1798027753-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T18:24:54",
-    "term": "2026-27-zima"
-   },
-   "hash": "d0c56293d8cc076fcb90b3dffbd1c203cfb68f7a32045ee7a4d85294cc98e9ef",
-   "modified": "Wed, 23 Dec 2026 12:09:13 GMT",
-   "streak": 34,
+   "checked": "2026-12-23T20:25:38",
+   "etag": "\"1798050127-0-gzip\"",
+   "hash": "834ea1bcd9573deaba5509ed92a53451e71ab4efa62089dab3cddf73b9aba319",
+   "modified": "Wed, 23 Dec 2026 18:22:07 GMT",
+   "streak": 35,
    "term": "2026-27-zima"
   },
   "WCY24IY1S1": {
    "changed": "2026-10-22T20:23:07",
-   "checked": "2026-12-23T16:25:03",
-   "etag": "\"1798043102-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T16:26:52",
-    "term": "2026-27-zima"
-   },
-   "hash": "ea5fc6bb887b778c3af8d01ca9d8fe2d3ca82f0d9bfd9449ddfd333c7446c0f2",
-   "modified": "Wed, 23 Dec 2026 16:25:02 GMT",
-   "streak": 270,
+   "checked": "2026-12-23T20:27:14",
+   "etag": "\"1798057633-0-gzip\"",
+   "hash": "4ebe65f2879e2b0aef69a0f105b7acd832da4f3a9ae770247c8d546709f86077",
+   "modified": "Wed, 23 Dec 2026 20:27:13 GMT",
+   "streak": 271,
    "term": "2026-27-zima"
   },
   "WCY24IY2S1": {
    "changed": "2026-10-22T20:23:12",
    "checked": "2026-12-23T16:26:35",
    "etag": "\"1798043193-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:30:09",
+    "term": "2026-27-zima"
+   },
    "hash": "4ca1d451e3e783cb2785198164150d51ed68839b0e55f61df7f6dbc1a28c43fa",
    "modified": "Wed, 23 Dec 2026 16:26:33 GMT",
    "streak": 271,
@@ -929,28 +974,24 @@
   },
   "WCY24IY3S1": {
    "changed": "2026-10-22T20:23:18",
-   "checked": "2026-12-23T16:24:22",
-   "etag": "\"1798043060-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T16:24:34",
-    "term": "2026-27-zima"
-   },
-   "hash": "46f192168648a6d464be0c48f397d230ab457060979b7232d1443e6870ef7528",
-   "modified": "Wed, 23 Dec 2026 16:24:20 GMT",
-   "streak": 272,
+   "checked": "2026-12-23T20:26:06",
+   "etag": "\"1798057564-0-gzip\"",
+   "hash": "389e545f6627fc68835a0041d368b22adf83408b40c06aa3af120be6642ae056",
+   "modified": "Wed, 23 Dec 2026 20:26:04 GMT",
+   "streak": 273,
    "term": "2026-27-zima"
   },
   "WCY24IY4S1": {
    "not_ready": {
-    "at": "2026-12-23T16:24:31",
-    "streak": 187,
+    "at": "2026-12-23T20:24:24",
+    "streak": 188,
     "term": "2026-27-zima"
    }
   },
   "WCY24IY5S1": {
    "not_ready": {
-    "at": "2026-12-23T16:24:34",
-    "streak": 187,
+    "at": "2026-12-23T20:24:29",
+    "streak": 188,
     "term": "2026-27-zima"
    }
   },
@@ -958,6 +999,10 @@
    "changed": "2026-12-12T00:24:51",
    "checked": "2026-12-23T16:26:44",
    "etag": "\"1798043202-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:31:02",
+    "term": "2026-27-zima"
+   },
    "hash": "5761dabfa11fee5fdc296223c0099dc823f5ccaff2c98eab3a4f0ac3aa525805",
    "modified": "Wed, 23 Dec 2026 16:26:42 GMT",
    "streak": 70,
@@ -990,11 +1035,11 @@
   },
   "WCY24KS1S1": {
    "changed": "2026-12-12T00:25:14",
-   "checked": "2026-12-23T16:24:17",
-   "etag": "\"1798043056-0-gzip\"",
-   "hash": "ba001f07b49e56e106fac8e3266571ca2916c198f9933e1bc19247242b5b84a0",
-   "modified": "Wed, 23 Dec 2026 16:24:16 GMT",
-   "streak": 71,
+   "checked": "2026-12-23T20:26:02",
+   "etag": "\"1798057560-0-gzip\"",
+   "hash": "da0bd9690be41b3df838624da9c2b0ba6a8eced9476c39fe8af14e54ed33456a",
+   "modified": "Wed, 23 Dec 2026 20:26:00 GMT",
+   "streak": 72,
    "term": "2026-27-zima"
   },
   "WCY24KX1S0": {
@@ -1010,6 +1055,10 @@
    "changed": "2026-12-19T04:25:50",
    "checked": "2026-12-23T16:26:47",
    "etag": "\"1798043205-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:31:10",
+    "term": "2026-27-zima"
+   },
    "hash": "8dea392ef2031518d677a6e0ea4b1f4df41786dd8b2ff0891649a069b9d3ff61",
    "modified": "Wed, 23 Dec 2026 16:26:45 GMT",
    "streak": 28,
@@ -1041,6 +1090,10 @@
    "changed": "2026-10-22T20:23:28",
    "checked": "2026-12-23T16:26:22",
    "etag": "\"1798043180-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:29:20",
+    "term": "2026-27-zima"
+   },
    "hash": "af0eda29f418851b15d24727281c7574be782909f84189e6c8ad54f7057e436e",
    "modified": "Wed, 23 Dec 2026 16:26:20 GMT",
    "streak": 270,
@@ -1057,24 +1110,24 @@
   },
   "WCY24KY4S1": {
    "changed": "2026-10-22T20:23:36",
-   "checked": "2026-12-23T20:26:36",
-   "etag": "\"1798057594-0-gzip\"",
-   "hash": "5936e193b68792deec2805cda384e61975b248006d6bc30e789859953a390591",
-   "modified": "Wed, 23 Dec 2026 20:26:34 GMT",
-   "streak": 272,
+   "checked": "2026-12-23T16:26:03",
+   "etag": "\"1798043161-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:28:25",
+    "term": "2026-27-zima"
+   },
+   "hash": "73df71ab362062a5876e33b89584385cc9adba6d83ac2c170d754e0c9f8fbfed",
+   "modified": "Wed, 23 Dec 2026 16:26:01 GMT",
+   "streak": 271,
    "term": "2026-27-zima"
   },
   "WCY25IB1N2": {
    "changed": "2026-10-23T14:34:30",
-   "checked": "2026-12-23T14:26:19",
-   "etag": "\"1798035978-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T18:29:15",
-    "term": "2026-27-zima"
-   },
-   "hash": "0d27591526ec68c4d43b9fb68b05e15da7acbfb03a10f13838003001e76ba127",
-   "modified": "Wed, 23 Dec 2026 14:26:18 GMT",
-   "streak": 268,
+   "checked": "2026-12-23T20:25:50",
+   "etag": "\"1798050362-0-gzip\"",
+   "hash": "e79aeef52292b172fb973e7ab51c674b1402bdacc7ada5894762ed488b90c185",
+   "modified": "Wed, 23 Dec 2026 18:26:02 GMT",
+   "streak": 269,
    "term": "2026-27-zima"
   },
   "WCY25IB1S4": {
@@ -1123,11 +1176,15 @@
   },
   "WCY25IQ1S4": {
    "changed": "2026-12-23T04:26:38",
-   "checked": "2026-12-23T20:26:31",
-   "etag": "\"1798057589-0-gzip\"",
-   "hash": "5d8b670733fa6ae0cb93ee4021b576a4e3d241a19cc72d4af4ed14d5bf1077dd",
-   "modified": "Wed, 23 Dec 2026 20:26:29 GMT",
-   "streak": 5,
+   "checked": "2026-12-23T16:26:01",
+   "etag": "\"1798043159-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:28:06",
+    "term": "2026-27-zima"
+   },
+   "hash": "2cac8e7b07de88464e29bd6d56f8c98c7ba61eccd8727b47d22c9eabb4e9a987",
+   "modified": "Wed, 23 Dec 2026 16:25:59 GMT",
+   "streak": 4,
    "term": "2026-27-zima"
   },
   "WCY25IV1N2": {
@@ -1176,11 +1233,15 @@
   },
   "WCY25IX1S4": {
    "changed": "2026-10-22T20:23:59",
-   "checked": "2026-12-23T20:27:03",
-   "etag": "\"1798057621-0-gzip\"",
-   "hash": "a79687f9a7ff99610c11941a48cca84c713a353b5b590d041f58caebc56f08b5",
-   "modified": "Wed, 23 Dec 2026 20:27:01 GMT",
-   "streak": 272,
+   "checked": "2026-12-23T16:25:27",
+   "etag": "\"1798043126-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:25:25",
+    "term": "2026-27-zima"
+   },
+   "hash": "7df8ccc8d6956d836f3bdc839795f298a01c56cd7c92091eb9e35041e43246e1",
+   "modified": "Wed, 23 Dec 2026 16:25:26 GMT",
+   "streak": 271,
    "term": "2026-27-zima"
   },
   "WCY25IX2N1": {
@@ -1200,6 +1261,10 @@
    "changed": "2026-12-21T04:27:05",
    "checked": "2026-12-23T16:26:50",
    "etag": "\"1798043209-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:31:28",
+    "term": "2026-27-zima"
+   },
    "hash": "c2cb5d6debb41d94518a1d2d1c9eb5aacd359e97cfe2134f34be81d6fa81ed70",
    "modified": "Wed, 23 Dec 2026 16:26:49 GMT",
    "streak": 16,
@@ -1318,17 +1383,25 @@
   },
   "WCY25KX1S0": {
    "changed": "2026-12-18T00:26:07",
-   "checked": "2026-12-23T20:26:59",
-   "etag": "\"1798049500-0-gzip\"",
-   "hash": "915a6395c94f691fe8eabb9975e867ca3bbea4c8d2d62994081642520ba02801",
-   "modified": "Wed, 23 Dec 2026 18:11:40 GMT",
-   "streak": 36,
+   "checked": "2026-12-23T16:25:17",
+   "etag": "\"1798040537-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:25:15",
+    "term": "2026-27-zima"
+   },
+   "hash": "81954b1a2fad9fc636af4cf0cad5d53615013831505c506a0a52e7b98ad1d079",
+   "modified": "Wed, 23 Dec 2026 15:42:17 GMT",
+   "streak": 35,
    "term": "2026-27-zima"
   },
   "WCY25KX1S4": {
    "changed": "2026-10-22T20:24:56",
    "checked": "2026-12-23T16:25:55",
    "etag": "\"1798043154-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:27:44",
+    "term": "2026-27-zima"
+   },
    "hash": "8f7e269f81f0323daf5fcf54bc9674100e7e41bb63b26538f44b04d1379d5407",
    "modified": "Wed, 23 Dec 2026 16:25:54 GMT",
    "streak": 271,
@@ -1345,8 +1418,8 @@
   },
   "WCY25KX2S4": {
    "not_ready": {
-    "at": "2026-12-23T16:24:39",
-    "streak": 187,
+    "at": "2026-12-23T20:24:34",
+    "streak": 188,
     "term": "2026-27-zima"
    }
   },
@@ -1363,6 +1436,10 @@
    "changed": "2026-12-18T00:25:33",
    "checked": "2026-12-23T16:26:48",
    "etag": "\"1798043206-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:31:17",
+    "term": "2026-27-zima"
+   },
    "hash": "7230f1108c1afe575ea0c7a85fd0c159930c4d71377c49738f640409e6adb8ce",
    "modified": "Wed, 23 Dec 2026 16:26:46 GMT",
    "streak": 34,
@@ -1379,34 +1456,30 @@
   },
   "WCY25KY3S1": {
    "changed": "2026-12-11T04:26:32",
-   "checked": "2026-12-23T16:24:36",
-   "etag": "\"1798039569-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T16:25:09",
-    "term": "2026-27-zima"
-   },
-   "hash": "7d6735de1ed4e19b1639c6dee0834d773bb5deb0577bc90e214fbccb3b6071f7",
-   "modified": "Wed, 23 Dec 2026 15:26:09 GMT",
-   "streak": 76,
+   "checked": "2026-12-23T20:26:35",
+   "etag": "\"1798053015-0-gzip\"",
+   "hash": "fa9b2fe2dc6d2e0b5426d515967638cd06893c3ae80280f4ed71faa6790edac4",
+   "modified": "Wed, 23 Dec 2026 19:10:15 GMT",
+   "streak": 77,
    "term": "2026-27-zima"
   },
   "WCY25KY4S1": {
    "changed": "2026-12-18T00:26:34",
-   "checked": "2026-12-23T16:25:00",
-   "etag": "\"1798043098-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T16:26:41",
-    "term": "2026-27-zima"
-   },
-   "hash": "1711fe829eeaf837a1ec2d91947e00d43ad3481b4d1eae18a5f9ddb72fc06023",
-   "modified": "Wed, 23 Dec 2026 16:24:58 GMT",
-   "streak": 35,
+   "checked": "2026-12-23T20:27:11",
+   "etag": "\"1798057629-0-gzip\"",
+   "hash": "b6171600e55daaf2a26021b18f642b17ebe0cc00ff7372f399e451da0c624470",
+   "modified": "Wed, 23 Dec 2026 20:27:09 GMT",
+   "streak": 36,
    "term": "2026-27-zima"
   },
   "WCY25KY5S1": {
    "changed": "2026-12-11T04:24:57",
    "checked": "2026-12-23T16:26:42",
    "etag": "\"1798043201-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:31:00",
+    "term": "2026-27-zima"
+   },
    "hash": "fbc16db54c154abbd9fc1ec4f4b2cd2b0c459252906c2c002ccf27d3797a0c31",
    "modified": "Wed, 23 Dec 2026 16:26:41 GMT",
    "streak": 76,
@@ -1427,8 +1500,8 @@
   },
   "WCY25_BD": {
    "not_ready": {
-    "at": "2026-12-23T16:24:43",
-    "streak": 185,
+    "at": "2026-12-23T20:24:38",
+    "streak": 186,
     "term": "2026-27-zima"
    }
   },
@@ -1443,49 +1516,41 @@
   },
   "WCY26IB1S6": {
    "not_ready": {
-    "at": "2026-12-23T16:24:47",
-    "streak": 186,
+    "at": "2026-12-23T20:24:42",
+    "streak": 187,
     "term": "2026-27-zima"
    }
   },
   "WCY26IB1bS6": {
    "not_ready": {
-    "at": "2026-12-23T16:24:51",
-    "streak": 187,
+    "at": "2026-12-23T20:24:46",
+    "streak": 188,
     "term": "2026-27-zima"
    }
   },
   "WCY26IB2S6": {
    "not_ready": {
-    "at": "2026-12-23T16:24:54",
-    "streak": 186,
+    "at": "2026-12-23T20:24:51",
+    "streak": 187,
     "term": "2026-27-zima"
    }
   },
   "WCY26IB4S6": {
    "changed": "2026-11-04T09:46:46",
-   "checked": "2026-12-23T16:24:45",
-   "etag": "\"1798043083-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T16:25:27",
-    "term": "2026-27-zima"
-   },
-   "hash": "27c92c2530e6d7ec2eb16d5230c52908a97f7ead6c51073f84c073753dfd4664",
-   "modified": "Wed, 23 Dec 2026 16:24:43 GMT",
-   "streak": 237,
+   "checked": "2026-12-23T20:26:45",
+   "etag": "\"1798057604-0-gzip\"",
+   "hash": "a6796176556152672291a96c19e7cb7a9fe7b905eb29efb766e62048555e1152",
+   "modified": "Wed, 23 Dec 2026 20:26:44 GMT",
+   "streak": 238,
    "term": "2026-27-zima"
   },
   "WCY26IB5S6": {
    "changed": "2026-12-10T04:25:27",
-   "checked": "2026-12-23T16:24:25",
-   "etag": "\"1798043063-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T16:24:40",
-    "term": "2026-27-zima"
-   },
-   "hash": "a19f40553a78235817fb265e933289f27846ff15bb40634563018c2047576fd8",
-   "modified": "Wed, 23 Dec 2026 16:24:23 GMT",
-   "streak": 82,
+   "checked": "2026-12-23T20:26:10",
+   "etag": "\"1798057568-0-gzip\"",
+   "hash": "d93afef4da93e9f70e69595b02a40e3a7f4fab88d35aaf3dfea82e2de429a5e7",
+   "modified": "Wed, 23 Dec 2026 20:26:08 GMT",
+   "streak": 83,
    "term": "2026-27-zima"
   },
   "WCY26ID1S6": {
@@ -1505,6 +1570,10 @@
    "changed": "2026-12-16T00:24:50",
    "checked": "2026-12-23T16:26:31",
    "etag": "\"1798043188-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:29:47",
+    "term": "2026-27-zima"
+   },
    "hash": "ca7b534dd135b3e0bc8b084f4a66e6bb3bcb16742f09ee0469fee5df4b32d353",
    "modified": "Wed, 23 Dec 2026 16:26:28 GMT",
    "streak": 47,
@@ -1550,6 +1619,10 @@
    "changed": "2026-12-06T00:25:50",
    "checked": "2026-12-23T16:25:35",
    "etag": "\"1798043134-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:25:51",
+    "term": "2026-27-zima"
+   },
    "hash": "7f73705efa17eca819cc122cc3e16036667709e80962e903d5640753f7bbba1b",
    "modified": "Wed, 23 Dec 2026 16:25:34 GMT",
    "streak": 107,
@@ -1568,6 +1641,10 @@
    "changed": "2026-12-06T00:25:08",
    "checked": "2026-12-23T16:26:57",
    "etag": "\"1798043216-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:31:45",
+    "term": "2026-27-zima"
+   },
    "hash": "d60cc518da270550ac95876308dbc19a65d2d8eaed956cce30912647a738b897",
    "modified": "Wed, 23 Dec 2026 16:26:56 GMT",
    "streak": 107,
@@ -1575,8 +1652,8 @@
   },
   "WCY26IS1S6": {
    "not_ready": {
-    "at": "2026-12-23T16:25:05",
-    "streak": 186,
+    "at": "2026-12-23T20:24:55",
+    "streak": 187,
     "term": "2026-27-zima"
    }
   },
@@ -1599,11 +1676,15 @@
   },
   "WCY26IX1N5": {
    "changed": "2026-10-26T14:25:49",
-   "checked": "2026-12-23T20:26:25",
-   "etag": "\"1798057584-0-gzip\"",
-   "hash": "866ab0787164434eac6167100a6c6fcb5bb9592835e48a6d715ccf1fa477a20d",
-   "modified": "Wed, 23 Dec 2026 20:26:24 GMT",
-   "streak": 264,
+   "checked": "2026-12-23T16:25:59",
+   "etag": "\"1798043158-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:28:01",
+    "term": "2026-27-zima"
+   },
+   "hash": "19c128b6bf911d3650ace7fc43a2f34de33b7598ed46c1342f743ec43290e70c",
+   "modified": "Wed, 23 Dec 2026 16:25:58 GMT",
+   "streak": 263,
    "term": "2026-27-zima"
   },
   "WCY26IX1S0": {
@@ -1618,6 +1699,10 @@
   "WCY26IX2N1": {
    "checked": "2026-12-23T16:27:01",
    "etag": "\"1798043220-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:31:57",
+    "term": "2026-27-zima"
+   },
    "hash": "82df33f7d4d4eaf397842990092a42f7a4a91497ac62107939e8783766440423",
    "modified": "Wed, 23 Dec 2026 16:27:00 GMT",
    "streak": 278,
@@ -1672,6 +1757,10 @@
    "changed": "2026-12-19T00:27:56",
    "checked": "2026-12-23T16:26:36",
    "etag": "\"1798043194-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:30:20",
+    "term": "2026-27-zima"
+   },
    "hash": "43aefd7000ee917fd86eb3eb505e94a2595b1cf952f07bf24eebcc4b79b099a8",
    "modified": "Wed, 23 Dec 2026 16:26:34 GMT",
    "streak": 29,
@@ -1688,17 +1777,25 @@
   },
   "WCY26IY5S1": {
    "changed": "2026-12-19T00:25:55",
-   "checked": "2026-12-23T20:27:08",
-   "etag": "\"1798050572-0-gzip\"",
-   "hash": "0606170ce8d4f81a698383858721dab92895f799c4ab47cdacd3d37c89386f09",
-   "modified": "Wed, 23 Dec 2026 18:29:32 GMT",
-   "streak": 30,
+   "checked": "2026-12-23T16:25:31",
+   "etag": "\"1798043130-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:25:42",
+    "term": "2026-27-zima"
+   },
+   "hash": "eb67d1b77122541106ca5bce26df41ea97211dcb6062cd7a1e9bdbf29ce2bd94",
+   "modified": "Wed, 23 Dec 2026 16:25:30 GMT",
+   "streak": 29,
    "term": "2026-27-zima"
   },
   "WCY26IY6S1": {
    "changed": "2026-12-19T00:26:06",
    "checked": "2026-12-23T16:25:50",
    "etag": "\"1798043149-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:27:29",
+    "term": "2026-27-zima"
+   },
    "hash": "2515f05fbe1f4d99423fe85ad5f36156145cd5afbd60300d18159de97aabc267",
    "modified": "Wed, 23 Dec 2026 16:25:49 GMT",
    "streak": 29,
@@ -1720,15 +1817,11 @@
   },
   "WCY26IZ3S6": {
    "changed": "2026-11-01T13:23:49",
-   "checked": "2026-12-23T14:24:11",
-   "etag": "\"1798035849-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T18:24:25",
-    "term": "2026-27-zima"
-   },
-   "hash": "6d831b39ff1fc0ccca82cf26bf34983dea762d88e237d0f1ae3772bba0595751",
-   "modified": "Wed, 23 Dec 2026 14:24:09 GMT",
-   "streak": 248,
+   "checked": "2026-12-23T20:25:35",
+   "etag": "\"1798050417-0-gzip\"",
+   "hash": "c6046cc5cb983092455cd5dc5ba51c0175adf52a55316c4e8d9e59bab3628d74",
+   "modified": "Wed, 23 Dec 2026 18:26:57 GMT",
+   "streak": 249,
    "term": "2026-27-zima"
   },
   "WCY26IZ4S6": {
@@ -1765,6 +1858,10 @@
    "changed": "2026-11-04T09:41:00",
    "checked": "2026-12-23T16:26:13",
    "etag": "\"1798043172-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:28:58",
+    "term": "2026-27-zima"
+   },
    "hash": "ffadc149fe9b9642991c261340c3770c0bb8a1176bdaa7425d8dc8848d6dc061",
    "modified": "Wed, 23 Dec 2026 16:26:12 GMT",
    "streak": 240,
@@ -1773,6 +1870,10 @@
   "WCY26KX1N1": {
    "checked": "2026-12-23T16:26:40",
    "etag": "\"1798040616-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:30:36",
+    "term": "2026-27-zima"
+   },
    "hash": "9dea6598fdac47c90dd6d9132a42e0d3ae86c4c8b253945c1aa9c5d957e5d6ec",
    "modified": "Wed, 23 Dec 2026 15:43:36 GMT",
    "streak": 278,
@@ -1837,15 +1938,11 @@
   },
   "WCY26KY2S1": {
    "changed": "2026-12-12T02:25:11",
-   "checked": "2026-12-23T14:26:10",
-   "etag": "\"1798027759-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T18:28:56",
-    "term": "2026-27-zima"
-   },
-   "hash": "39f624b0c90ae9c0b15e4cf1812a525b3c0e304cb1b78b1f6889be2d1f7fe7ab",
-   "modified": "Wed, 23 Dec 2026 12:09:19 GMT",
-   "streak": 70,
+   "checked": "2026-12-23T20:25:46",
+   "etag": "\"1798050359-0-gzip\"",
+   "hash": "28e35c3a543aa691ee363703951563e7f049328857bff3f4b48c4fd505c6f8bf",
+   "modified": "Wed, 23 Dec 2026 18:25:59 GMT",
+   "streak": 71,
    "term": "2026-27-zima"
   },
   "WCY26KY3S1": {
@@ -1916,28 +2013,24 @@
   },
   "WCY26TC2N5": {
    "changed": "2026-11-04T09:47:56",
-   "checked": "2026-12-23T16:24:49",
-   "etag": "\"1798043087-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T16:25:36",
-    "term": "2026-27-zima"
-   },
-   "hash": "5b2740d18e87a09145067c3cf99a36207c6584cdf8c624a1398bb3476eda79bb",
-   "modified": "Wed, 23 Dec 2026 16:24:47 GMT",
-   "streak": 238,
+   "checked": "2026-12-23T20:26:49",
+   "etag": "\"1798057608-0-gzip\"",
+   "hash": "f78a247ad3978118a0fa9cabc2f8dc3f9ed923c870bd9691ddb0327c38d163c3",
+   "modified": "Wed, 23 Dec 2026 20:26:48 GMT",
+   "streak": 239,
    "term": "2026-27-zima"
   },
   "WCY26_AM": {
    "not_ready": {
-    "at": "2026-12-23T16:25:10",
-    "streak": 185,
+    "at": "2026-12-23T20:25:01",
+    "streak": 186,
     "term": "2026-27-zima"
    }
   },
   "WCY26_BBD": {
    "not_ready": {
-    "at": "2026-12-23T16:25:13",
-    "streak": 186,
+    "at": "2026-12-23T20:25:06",
+    "streak": 187,
     "term": "2026-27-zima"
    }
   },
@@ -1976,15 +2069,15 @@
   },
   "WCY26_Fiz1b": {
    "not_ready": {
-    "at": "2026-12-23T16:25:16",
-    "streak": 186,
+    "at": "2026-12-23T20:25:11",
+    "streak": 187,
     "term": "2026-27-zima"
    }
   },
   "WCY26_Fiz1c": {
    "not_ready": {
-    "at": "2026-12-23T16:25:21",
-    "streak": 186,
+    "at": "2026-12-23T20:25:16",
+    "streak": 187,
     "term": "2026-27-zima"
    }
   },
@@ -1992,6 +2085,10 @@
    "changed": "2026-11-10T04:14:16",
    "checked": "2026-12-23T16:25:45",
    "etag": "\"1798043142-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:26:27",
+    "term": "2026-27-zima"
+   },
    "hash": "d8d9dd76e69d1f753052546bc0b00e02ab014a211efa73e86c47037623f99de1",
    "modified": "Wed, 23 Dec 2026 16:25:42 GMT",
    "streak": 223,
@@ -2041,6 +2138,10 @@
    "changed": "2026-10-27T20:55:48",
    "checked": "2026-12-23T16:25:38",
    "etag": "\"1798043137-0-gzip\"",
+   "gone": {
+    "at": "2026-12-23T20:26:00",
+    "term": "2026-27-zima"
+   },
    "hash": "547d7f5e0c839a0b936616a187e2837a9e6b5421853392ee5b8043937259a947",
    "modified": "Wed, 23 Dec 2026 16:25:37 GMT",
    "streak": 261,
@@ -2061,15 +2162,11 @@
   },
   "WCY26_WdP": {
    "changed": "2026-10-27T20:56:05",
-   "checked": "2026-12-23T16:24:52",
-   "etag": "\"1798043091-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T16:25:45",
-    "term": "2026-27-zima"
-   },
-   "hash": "3e1952357be18c4c0722dd53eafc909fc56247e73ac8e646394d226358b6abfd",
-   "modified": "Wed, 23 Dec 2026 16:24:51 GMT",
-   "streak": 262,
+   "checked": "2026-12-23T20:26:54",
+   "etag": "\"1798057613-0-gzip\"",
+   "hash": "72e6c0762c03fa9e19415cbe5b8b079a03cddd99f9da71183b5c5c259d427f78",
+   "modified": "Wed, 23 Dec 2026 20:26:53 GMT",
+   "streak": 263,
    "term": "2026-27-zima"
   },
   "WCY26_ZkSTa": {
@@ -2081,8 +2178,8 @@
   },
   "WCY26_ZkSTb": {
    "not_ready": {
-    "at": "2026-12-23T16:25:26",
-    "streak": 185,
+    "at": "2026-12-23T20:25:20",
+    "streak": 186,
     "term": "2026-27-zima"
    }
   },
@@ -2119,24 +2216,20 @@
   },
   "WCY27II1S6": {
    "changed": "2026-12-22T02:25:50",
-   "checked": "2026-12-23T16:24:28",
-   "etag": "\"1798043066-0-gzip\"",
-   "gone": {
-    "at": "2026-12-23T16:24:50",
-    "term": "2026-27-zima"
-   },
-   "hash": "a7a185f3a7a27bbd89dc4eb663792d7527812204f54e7d5043df1daa5b1bcd17",
-   "modified": "Wed, 23 Dec 2026 16:24:26 GMT",
-   "streak": 10,
+   "checked": "2026-12-23T20:26:14",
+   "etag": "\"1798057572-0-gzip\"",
+   "hash": "8b74434aaa20bafca29da6905dbe7ae8c65861f171b5a15554da9cced1da1cb4",
+   "modified": "Wed, 23 Dec 2026 20:26:12 GMT",
+   "streak": 11,
    "term": "2026-27-zima"
   },
   "WEL1PL26KP": {
    "changed": "2026-12-09T16:28:19",
-   "checked": "2026-12-23T16:25:30",
+   "checked": "2026-12-23T20:25:35",
    "etag": "\"1b9ad-660b125727580\"",
-   "hash": "b8674723b71731a4aea4300e5411ece4634228bd1f17f6699c095264ab75abb4",
+   "hash": "af819225473af4e76430e0204b65ed6c3910ac196b90f60ae2544398d5531919",
    "modified": "Tue, 22 Dec 2026 17:14:04 GMT",
-   "streak": 85,
+   "streak": 86,
    "term": "2026-27-zima"
   },
   "WEL1PL27KP": {
@@ -2195,11 +2288,11 @@
   },
   "WEL22EL4S0": {
    "changed": "2026-12-14T16:24:25",
-   "checked": "2026-12-23T16:26:02",
+   "checked": "2026-12-23T20:28:13",
    "etag": "\"361ac-660b126946040\"",
    "hash": "28fae59844bb76de4010da4144fa549d8d379514dd4e416c1caa94ee97e77182",
    "modified": "Tue, 22 Dec 2026 17:14:27 GMT",
-   "streak": 55,
+   "streak": 56,
    "term": "2026-27-zima"
   },
   "WEL22EN1S0": {
@@ -2222,11 +2315,11 @@
   },
   "WEL23DE1N1": {
    "changed": "2026-12-15T16:27:44",
-   "checked": "2026-12-23T16:25:08",
+   "checked": "2026-12-23T20:24:54",
    "etag": "\"19b07-6632766cf4d00\"",
-   "hash": "1cd2c09fc122150f461e725097003b32e7a36f7e7dcaec058f68d748e030a218",
+   "hash": "37d94a55c7020026349984babbde1d3dcef62dfa0fc88195af3153bd4779e6e9",
    "modified": "Tue, 22 Dec 2026 17:14:30 GMT",
-   "streak": 49,
+   "streak": 50,
    "term": "2026-27-zima"
   },
   "WEL23DE1S1": {
@@ -2267,11 +2360,11 @@
   },
   "WEL23EC1S1": {
    "changed": "2026-12-03T16:29:10",
-   "checked": "2026-12-23T16:26:55",
+   "checked": "2026-12-23T20:31:39",
    "etag": "\"19f43-661437ad8de00\"",
    "hash": "ca13875883ef1122df8a2aa1440760aeb5929ff9cf1e3898a2d2b24df70deda6",
    "modified": "Tue, 22 Dec 2026 17:14:34 GMT",
-   "streak": 121,
+   "streak": 122,
    "term": "2026-27-zima"
   },
   "WEL23EE1S0": {
@@ -2330,11 +2423,11 @@
   },
   "WEL23EV1S0": {
    "changed": "2026-12-14T16:24:20",
-   "checked": "2026-12-23T16:27:16",
+   "checked": "2026-12-23T20:32:54",
    "etag": "\"29f31-66119da8cc840\"",
    "hash": "3ee99568aa6618647c5afdf0086fa4450e13a54a1f06808f932c513242b43be8",
    "modified": "Tue, 22 Dec 2026 17:14:42 GMT",
-   "streak": 55,
+   "streak": 56,
    "term": "2026-27-zima"
   },
   "WEL23TX1S0": {
@@ -2708,11 +2801,11 @@
   },
   "WEL25EB1N4": {
    "changed": "2026-12-15T16:23:55",
-   "checked": "2026-12-23T16:27:19",
+   "checked": "2026-12-23T20:33:10",
    "etag": "\"1c24b-6612e676f4800\"",
    "hash": "5e725b1a999d2e7ec798116b9af978ed7a226ead626fdd3d877bc736d49de6cb",
    "modified": "Tue, 22 Dec 2026 17:15:13 GMT",
-   "streak": 49,
+   "streak": 50,
    "term": "2026-27-zima"
   },
   "WEL25EB1S4": {
@@ -3023,11 +3116,11 @@
   },
   "WEL25TL3S0": {
    "changed": "2026-10-26T14:32:52",
-   "checked": "2026-12-23T16:24:38",
+   "checked": "2026-12-23T20:24:45",
    "etag": "\"1a746-660b12b0cc900\"",
-   "hash": "b7577d664833ad3883e3c3cae0c0e514994a6507431b4a4df40fac16dd261156",
+   "hash": "3e23869a18ef8603288254385d5a1619b4e9709a7db7e077e1e1442b9a392af6",
    "modified": "Tue, 22 Dec 2026 17:15:46 GMT",
-   "streak": 272,
+   "streak": 273,
    "term": "2026-27-zima"
   },
   "WEL25TL4S0": {
@@ -3140,11 +3233,11 @@
   },
   "WEL26DX1N1": {
    "changed": "2026-12-14T16:28:29",
-   "checked": "2026-12-23T16:25:45",
+   "checked": "2026-12-23T20:26:36",
    "etag": "\"1b9cc-660b12b685680\"",
    "hash": "f0ec39a9f6b3eb95640aa2616c33649107644e1882e0bae055e0a7e76e41d550",
    "modified": "Tue, 22 Dec 2026 17:15:51 GMT",
-   "streak": 55,
+   "streak": 56,
    "term": "2026-27-zima"
   },
   "WEL26DX1S1": {
@@ -3238,20 +3331,20 @@
   },
   "WEL26EQ1S1": {
    "changed": "2026-12-15T16:26:12",
-   "checked": "2026-12-23T16:27:10",
+   "checked": "2026-12-23T20:32:34",
    "etag": "\"1fbf0-660b12bc3e400\"",
    "hash": "a869d70fa325d148d5aac95ad5e2b49e4bf0de94d851280b022784f5c92bc905",
    "modified": "Tue, 22 Dec 2026 17:15:58 GMT",
-   "streak": 49,
+   "streak": 50,
    "term": "2026-27-zima"
   },
   "WEL26EQ2S1": {
    "changed": "2026-12-15T16:28:27",
-   "checked": "2026-12-23T16:24:05",
+   "checked": "2026-12-23T20:24:16",
    "etag": "\"1fed4-660b12bd32640\"",
-   "hash": "6afabad0685b51d22a4552b0968a83c8c68cc0dac4b5f8db2740604b7e15fbd5",
+   "hash": "154d7e45d93d3443ab524544cff1cab6cec677cafaf9b52d865bf0547ec4ee83",
    "modified": "Tue, 22 Dec 2026 17:15:59 GMT",
-   "streak": 49,
+   "streak": 50,
    "term": "2026-27-zima"
   },
   "WEL26EQ3S1": {
@@ -3265,11 +3358,11 @@
   },
   "WEL26EQ4S1": {
    "changed": "2026-12-15T16:27:57",
-   "checked": "2026-12-23T16:26:08",
+   "checked": "2026-12-23T20:28:42",
    "etag": "\"2010e-660b12be26880\"",
    "hash": "92fb65e34bee101f86e624f5efcf76e76c0d12211110c69f258b4091e899d287",
    "modified": "Tue, 22 Dec 2026 17:16:01 GMT",
-   "streak": 49,
+   "streak": 50,
    "term": "2026-27-zima"
   },
   "WEL26EX1N1": {
@@ -3310,11 +3403,11 @@
   },
   "WEL26EX2S0": {
    "changed": "2026-12-18T20:24:14",
-   "checked": "2026-12-23T16:24:17",
+   "checked": "2026-12-23T20:24:30",
    "etag": "\"31a12-66119deb8e5c0\"",
-   "hash": "d22beb6dfcac29084ae1ad0949243648c45a0cd9c01d71b23aaabfe84c109ed0",
+   "hash": "f9c31aac24201ff06160e688ba5cbdf2304a4c679884ec5d9c69788879c208d7",
    "modified": "Tue, 22 Dec 2026 17:16:06 GMT",
-   "streak": 30,
+   "streak": 31,
    "term": "2026-27-zima"
   },
   "WEL26EX3S0": {
@@ -3400,11 +3493,11 @@
   },
   "WEL26EY3S0": {
    "changed": "2026-12-21T20:30:17",
-   "checked": "2026-12-23T16:26:32",
+   "checked": "2026-12-23T20:29:52",
    "etag": "\"3766b-663276ce3b280\"",
    "hash": "95bcc90b509aa34e46c27a2e1d1c30cbf233133d25f70cb620e3a56903aa1d80",
    "modified": "Tue, 22 Dec 2026 17:16:24 GMT",
-   "streak": 12,
+   "streak": 13,
    "term": "2026-27-zima"
   },
   "WEL26EY4S0": {
@@ -3427,11 +3520,11 @@
   },
   "WEL26EY6S0": {
    "changed": "2026-12-18T20:27:52",
-   "checked": "2026-12-23T16:27:06",
+   "checked": "2026-12-23T20:32:18",
    "etag": "\"31c13-660b12d9ce9c0\"",
    "hash": "131647c711ae86ff631ea86d64b485c3547bf9e7b3651b5a9d390637d727edff",
    "modified": "Tue, 22 Dec 2026 17:16:29 GMT",
-   "streak": 30,
+   "streak": 31,
    "term": "2026-27-zima"
   },
   "WEL26EY7S0": {
@@ -3526,11 +3619,11 @@
   },
   "WEL26TX4S0": {
    "changed": "2026-12-21T20:31:24",
-   "checked": "2026-12-23T16:24:33",
+   "checked": "2026-12-23T20:24:39",
    "etag": "\"3675d-663276de718c0\"",
-   "hash": "fbaef5a297765133e4d52c60e2050b24fce967b28ec5f22ead6d9764f95db90f",
+   "hash": "e7c27243051dacc1d207306188b7e51c88021cd75f3df646251ccfa5ad85e67b",
    "modified": "Tue, 22 Dec 2026 17:16:42 GMT",
-   "streak": 12,
+   "streak": 13,
    "term": "2026-27-zima"
   },
   "WEL26TX5S0": {
@@ -3781,15 +3874,23 @@
   },
   "WIG26AX1S0": {
    "changed": "2026-10-26T22:50:12",
-   "checked": "2026-12-23T20:25:58",
+   "checked": "2026-12-23T16:26:22",
+   "gone": {
+    "at": "2026-12-23T20:29:29",
+    "term": "2026-27-zima"
+   },
    "hash": "b6923ab2e457aabad314dca06a4eb561cf8b4ed1a27455f768b4a4a3e16c3f8c",
    "modified": "Thu, 01 Oct 2026 07:37:25 GMT",
-   "streak": 272,
+   "streak": 271,
    "term": "2026-27-zima"
   },
   "WIG26AX2S0": {
    "changed": "2026-10-26T22:50:15",
    "checked": "2026-12-23T16:27:08",
+   "gone": {
+    "at": "2026-12-23T20:32:29",
+    "term": "2026-27-zima"
+   },
    "hash": "ac51a25554b777b2aa0015404ffec9e25fcd0f97dc287aaad9d288e7a8fcd7ac",
    "modified": "Thu, 01 Oct 2026 07:37:29 GMT",
    "streak": 271,
@@ -3798,6 +3899,10 @@
   "WIG26AX3S0": {
    "changed": "2026-10-26T22:50:19",
    "checked": "2026-12-23T16:26:34",
+   "gone": {
+    "at": "2026-12-23T20:29:59",
+    "term": "2026-27-zima"
+   },
    "hash": "7b3b0e19801794c3e247bfa783beda1518cc2d23cb9fcfd9692fa2fa5a764722",
    "modified": "Thu, 01 Oct 2026 07:37:32 GMT",
    "streak": 271,
@@ -3873,10 +3978,14 @@
   },
   "WIG26BX2S1": {
    "changed": "2026-10-26T22:50:37",
-   "checked": "2026-12-23T20:25:55",
+   "checked": "2026-12-23T16:26:20",
+   "gone": {
+    "at": "2026-12-23T20:29:14",
+    "term": "2026-27-zima"
+   },
    "hash": "6843be3333c90927497201e1d6e9c7be3c83a6413896023bf4c0bba9668506c7",
    "modified": "Thu, 01 Oct 2026 07:35:57 GMT",
-   "streak": 272,
+   "streak": 271,
    "term": "2026-27-zima"
   },
   "WIG26BX3N1": {
@@ -3890,6 +3999,10 @@
   "WIG26BX3S1": {
    "changed": "2026-10-26T22:50:44",
    "checked": "2026-12-23T16:27:02",
+   "gone": {
+    "at": "2026-12-23T20:32:03",
+    "term": "2026-27-zima"
+   },
    "hash": "10cdfda1aa3ca303911ce83c3d271b2ee1a951e49e8a449ea93a52c393bfdd35",
    "modified": "Thu, 01 Oct 2026 07:36:02 GMT",
    "streak": 271,
@@ -3898,6 +4011,10 @@
   "WIG26BX4S1": {
    "changed": "2026-10-26T22:50:49",
    "checked": "2026-12-23T16:27:11",
+   "gone": {
+    "at": "2026-12-23T20:32:46",
+    "term": "2026-27-zima"
+   },
    "hash": "646de03a2f166f7e006581472d092e69db66ce50e4e5416d158363d1493de78f",
    "modified": "Thu, 01 Oct 2026 07:36:09 GMT",
    "streak": 271,
@@ -3906,6 +4023,10 @@
   "WIG26BX5S1": {
    "changed": "2026-10-26T22:50:53",
    "checked": "2026-12-23T16:27:17",
+   "gone": {
+    "at": "2026-12-23T20:33:01",
+    "term": "2026-27-zima"
+   },
    "hash": "0c9f12eef151ba79a1c075c2d104c257b782b0d5a8b65f13037617e3a96b3edd",
    "modified": "Thu, 01 Oct 2026 07:36:12 GMT",
    "streak": 271,
@@ -4006,6 +4127,10 @@
   "WIG26IX3S1": {
    "changed": "2026-10-26T22:51:36",
    "checked": "2026-12-23T16:26:40",
+   "gone": {
+    "at": "2026-12-23T20:30:48",
+    "term": "2026-27-zima"
+   },
    "hash": "25801c2ced657c502392025f64ef8adeee4efe2f06d91126d3469dc88d36fc51",
    "modified": "Thu, 01 Oct 2026 07:38:14 GMT",
    "streak": 270,
@@ -4046,6 +4171,10 @@
   "WIG26KX4S1": {
    "changed": "2026-10-26T22:51:48",
    "checked": "2026-12-23T16:27:14",
+   "gone": {
+    "at": "2026-12-23T20:32:52",
+    "term": "2026-27-zima"
+   },
    "hash": "69e2f77bfadb4727b26883433659cf3e80d21cff5899f29473ff1f1a04e085ac",
    "modified": "Thu, 01 Oct 2026 07:37:00 GMT",
    "streak": 271,
@@ -4054,6 +4183,10 @@
   "WIG26KX5S1": {
    "changed": "2026-10-26T22:51:51",
    "checked": "2026-12-23T16:27:05",
+   "gone": {
+    "at": "2026-12-23T20:32:10",
+    "term": "2026-27-zima"
+   },
    "hash": "1eb5fa34402c5532015df064bfb576a50f522f04c4f03fb3af6f058ad60008fb",
    "modified": "Thu, 01 Oct 2026 07:37:03 GMT",
    "streak": 270,
@@ -5174,8 +5307,8 @@
   },
   "WME22BE1S1": {
    "not_ready": {
-    "at": "2026-12-23T16:25:30",
-    "streak": 165,
+    "at": "2026-12-23T20:25:23",
+    "streak": 166,
     "term": "2026-27-zima"
    }
   },
@@ -5380,15 +5513,15 @@
   },
   "WME24BX1S1": {
    "not_ready": {
-    "at": "2026-12-23T16:25:35",
-    "streak": 165,
+    "at": "2026-12-23T20:25:27",
+    "streak": 166,
     "term": "2026-27-zima"
    }
   },
   "WME24BX2S1": {
    "not_ready": {
-    "at": "2026-12-23T16:25:38",
-    "streak": 165,
+    "at": "2026-12-23T20:25:30",
+    "streak": 166,
     "term": "2026-27-zima"
    }
   },
@@ -5402,10 +5535,10 @@
   },
   "WME24MD1N1": {
    "changed": "2026-12-10T17:26:12",
-   "checked": "2026-12-23T16:24:31",
-   "hash": "6b22b1c88c823e660f8fa9e632e51c19bc30b811a8d79f8cc961c3a6b4112b82",
+   "checked": "2026-12-23T20:24:13",
+   "hash": "22a78f77d542f2cbd1672e73846e3061f3b72bec45a51557627c7ce3e147fa4a",
    "modified": "Mon, 21 Dec 2026 10:49:05 GMT",
-   "streak": 79,
+   "streak": 80,
    "term": "2026-27-zima"
   },
   "WME24MI1S0": {
@@ -5474,10 +5607,10 @@
   },
   "WME24TC1S1": {
    "changed": "2026-12-18T08:24:48",
-   "checked": "2026-12-23T16:24:47",
-   "hash": "35cd793b7c0b54784a2d32101e2d9549d0b924b853847f46e7e8fda1327430e1",
+   "checked": "2026-12-23T20:24:37",
+   "hash": "c8eaec4f88c0b08bb417eea091ff51849634b31fa94ed9e97313199cec2a0c02",
    "modified": "Mon, 21 Dec 2026 10:49:38 GMT",
-   "streak": 33,
+   "streak": 34,
    "term": "2026-27-zima"
   },
   "WME25BM1S4": {
@@ -5523,10 +5656,10 @@
   },
   "WME25DX1S1": {
    "changed": "2026-12-16T12:24:24",
-   "checked": "2026-12-23T16:24:27",
-   "hash": "6a4f6167f9768c0229c025e3c38ec33690061264db2b080c931c9241fb2fbe9e",
+   "checked": "2026-12-23T20:24:00",
+   "hash": "35414fdea4bd787e29e69a9d80d7196070b6dc6a513c699cc9a46d13aa45d48c",
    "modified": "Mon, 21 Dec 2026 10:49:51 GMT",
-   "streak": 44,
+   "streak": 45,
    "term": "2026-27-zima"
   },
   "WME25MC1S0": {
@@ -5667,10 +5800,10 @@
   },
   "WME26BX4S1": {
    "changed": "2026-12-16T08:23:59",
-   "checked": "2026-12-23T16:24:18",
-   "hash": "cb5ae8f47f7e870ac471a8a5451b5e27493b6b51db57d6a561a2ac2c42bb4714",
+   "checked": "2026-12-23T20:23:50",
+   "hash": "f0d2995f4a7baa188732f57eeca18a682d47e5ae79fa521f418fd1e32d9755d7",
    "modified": "Mon, 21 Dec 2026 10:50:53 GMT",
-   "streak": 45,
+   "streak": 46,
    "term": "2026-27-zima"
   },
   "WME26DX1N1": {
@@ -5715,10 +5848,10 @@
   },
   "WME26MX1N1": {
    "changed": "2026-12-18T08:24:01",
-   "checked": "2026-12-23T16:24:34",
-   "hash": "ccac4a2c61df632f3e2de568abf7d25e32cdaaf0e4862aa2c45663f9cb313122",
+   "checked": "2026-12-23T20:24:16",
+   "hash": "f8163be9edf84fe1cb5386615a473c5fcc7d3a03925b64a64268b65f41e2b4e1",
    "modified": "Mon, 21 Dec 2026 10:51:15 GMT",
-   "streak": 33,
+   "streak": 34,
    "term": "2026-27-zima"
   },
   "WME26MX1S0": {
@@ -5739,10 +5872,10 @@
   },
   "WME26MX1S7": {
    "changed": "2026-11-09T13:45:34",
-   "checked": "2026-12-23T16:24:45",
-   "hash": "e11d93d601f8bbcab8f88494ad1e648fb76597908984acea14e2d17b73e7a700",
+   "checked": "2026-12-23T20:24:34",
+   "hash": "5a99ce38a274a6eb588a52bfc35ae5560c93d3d19ebc43ffffc5780c148d181a",
    "modified": "Mon, 21 Dec 2026 10:51:26 GMT",
-   "streak": 210,
+   "streak": 211,
    "term": "2026-27-zima"
   },
   "WME26MX2N1": {
@@ -5779,10 +5912,10 @@
   },
   "WME26MX3N1": {
    "changed": "2026-10-13T17:39:09",
-   "checked": "2026-12-23T16:24:37",
-   "hash": "13c2ef99c996a57e612cfe68a4e1e701fe11537ceda1807a4ed55ca4405ff724",
+   "checked": "2026-12-23T20:24:19",
+   "hash": "b4538961638a7736b17445357032b4399b398addffbfaa7234d62f996939e789",
    "modified": "Mon, 21 Dec 2026 10:51:42 GMT",
-   "streak": 263,
+   "streak": 264,
    "term": "2026-27-zima"
   },
   "WME26MX3S0": {
@@ -5803,10 +5936,10 @@
   },
   "WME26MX3S7": {
    "changed": "2026-12-10T17:24:59",
-   "checked": "2026-12-23T16:24:20",
-   "hash": "54076451dc4196fd53343ab2cee86cebe22bb9019726133e0a7d610522f56ee2",
+   "checked": "2026-12-23T20:23:53",
+   "hash": "fde4454b97bffc90950448460b14063b34e14923e6dfc58201180a0af597a2e3",
    "modified": "Mon, 21 Dec 2026 10:51:52 GMT",
-   "streak": 79,
+   "streak": 80,
    "term": "2026-27-zima"
   },
   "WME26MX4S0": {
@@ -5827,10 +5960,10 @@
   },
   "WME26MX4S7": {
    "changed": "2026-12-10T17:26:36",
-   "checked": "2026-12-23T16:24:40",
-   "hash": "d193f691c71da3c05c279cf41892822d8107c0295edd62bf6f96e8ffa9ef75aa",
+   "checked": "2026-12-23T20:24:30",
+   "hash": "0693669f1afacd6132f499dcef8e9b577dfdd4aaf8fa22d9647cd61cd6f68fd3",
    "modified": "Mon, 21 Dec 2026 10:52:02 GMT",
-   "streak": 79,
+   "streak": 80,
    "term": "2026-27-zima"
   },
   "WME26MX5S0": {
@@ -5851,10 +5984,10 @@
   },
   "WME26MX5S7": {
    "changed": "2026-11-25T12:24:13",
-   "checked": "2026-12-23T16:24:24",
-   "hash": "bbe9b219491ff677ee738e2e8b28524938adbd62f7647504bb90a6bb4446837b",
+   "checked": "2026-12-23T20:23:57",
+   "hash": "9122b05100193b2c639830b589348f81dde0e88e83e5de46a83ddb3dafc92d4b",
    "modified": "Mon, 21 Dec 2026 10:52:12 GMT",
-   "streak": 156,
+   "streak": 157,
    "term": "2026-27-zima"
   },
   "WME26MX6S0": {
@@ -7483,10 +7616,10 @@
   },
   "WTC24CN1S1": {
    "changed": "2026-12-21T16:27:08",
-   "checked": "2026-12-23T16:26:50",
+   "checked": "2026-12-23T20:26:26",
    "hash": "a99366c6b940131a16daf608438bb89f45faaa0052a66137148303f12d48e3a4",
    "modified": "Wed, 23 Dec 2026 07:54:17 GMT",
-   "streak": 13,
+   "streak": 14,
    "term": "2026-27-zima"
   },
   "WTC24CO1S0": {
@@ -7619,10 +7752,10 @@
   },
   "WTC26NX1S1": {
    "changed": "2026-12-18T12:26:09",
-   "checked": "2026-12-23T16:26:43",
+   "checked": "2026-12-23T20:26:19",
    "hash": "898a95222be64d4bee34b8ca36f2c8c37ebfc482dc4e5fffca9077f1fa6d7b10",
    "modified": "Wed, 23 Dec 2026 07:56:17 GMT",
-   "streak": 32,
+   "streak": 33,
    "term": "2026-27-zima"
   },
   "WTC26NX1S4": {
@@ -7643,10 +7776,10 @@
   },
   "WTC26TX1S1": {
    "changed": "2026-12-18T12:26:31",
-   "checked": "2026-12-23T16:26:47",
+   "checked": "2026-12-23T20:26:22",
    "hash": "6b5734a750d023b650e96bfc7717b44e1dc2cd2fabdb17e342b62bba9ff70fb0",
    "modified": "Wed, 23 Dec 2026 07:56:32 GMT",
-   "streak": 32,
+   "streak": 33,
    "term": "2026-27-zima"
   }
  },
