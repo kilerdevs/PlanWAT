@@ -52,7 +52,7 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 - **Zapis planu na urządzeniu** (`src/sw.js`, `src/group.html`): w zakładce Plan panelu narzędzi jest przycisk
   „Zapisz na urządzeniu”. Prosi on usługę (service workera) o zapamiętanie strony grupy, planu i manifestu w pamięci
   przeglądarki, więc plan otwiera się też bez internetu — nawet przy pierwszej wizycie offline. Po zapisie przycisk
-  pokazuje „Zapisano”, a gdy się nie uda, toast informuje o problemie. Zapis działa tylko po rejestracji usługi i na
+  pokazuje „Zapisano na urządzeniu”, a gdy się nie uda, toast informuje o problemie. Zapis działa tylko po rejestracji usługi i na
   adresach tej samej strony.
 - **Bot różnic planów w pull requestach** (`tools/plan_diff.py`, `.github/workflows/plan-diff.yml`): PR, który
   zmienia pliki w `timetables/`, dostaje komentarz dla każdej grupy — dodane i usunięte zajęcia, te, które tylko się
@@ -72,6 +72,9 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 - **Eksport** (`src/group.html`): „Dodaj do kalendarza” dzieli się na subskrypcję i jednorazowy plik, a uwaga
   o przypomnieniach stoi przy kalendarzu, którego dotyczy. W „Udostępnij” każdy przycisk jest pod tym, co wysyła. Obraz
   dnia ma wiersze jak w planie i większe litery, gdy zajęć jest mało.
+- **Zakładka Plan** (`src/group.html`): „Moje przedmioty” to lista z kolorem i liczbą zajęć każdego przedmiotu, a przyciski
+  są zawsze widoczne pod nią. „Przenieś ustawienia” wymienia z nazwy to, co przenosi i co zapisze. Najpierw stoją rzeczy
+  własne, potem zapis i instalacja, a na końcu pomoc. Teksty przewodnika są krótsze i mówią, w której zakładce szukać.
 
 ### Naprawiono
 
@@ -82,6 +85,8 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 - **Wydruk tygodnia na jednej kartce** (`src/group.html`): pełny tydzień zajmował dwie strony, a druga miała tylko stopkę.
   Każde zajęcia są znów jedną linią. Widoki Lista i Miesiąc drukują to, co widać, bez tygodnia i przycisku na początku,
   a dalsze strony listy mają marginesy.
+- **Przewodnik na małym telefonie** (`src/group.html`): rysunki nachodziły na siebie i wychodziły za ramkę, a końcówki
+  tekstów były ucięte.
 - **Zapisany plan przetrwa aktualizację strony** (`src/sw.js`): każda zmiana dowolnego planu tworzyła nową wersję pamięci
   offline i kasowała poprzednią, razem z planami z „Zapisz na urządzeniu”. Teraz pamięć jest jedna: aktualizacja usuwa
   tylko style i skrypty, których nie używa żadna zapisana strona, a plany zapisane przez starszą wersję są przenoszone.

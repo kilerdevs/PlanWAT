@@ -187,7 +187,7 @@ node tests/e2e/serve.js           # podgląd: http://127.0.0.1:4173 (tak jak Git
 
 ### Narzędzia
 
-Narzędzia są w trzech zakładkach pod tytułem planu: **Plan** (ulubione, moje przedmioty, przenoszenie ustawień, jak korzystać, instalacja), **Eksport**
+Narzędzia są w trzech zakładkach pod tytułem planu: **Plan** (ulubione, moje przedmioty i zajęcia, zapis na urządzeniu, instalacja, przenoszenie ustawień, kod QR, przewodnik), **Eksport**
 (pobranie `.ics`, kalendarz, udostępnianie, drukowanie) i **Analiza** (statystyki, porównanie grup, wolne sale, mapa planów).
 
 - **Gdzie odrobić?** znajduje te same zajęcia (ten sam przedmiot, rodzaj i numer) w innych grupach rocznika i zaznacza

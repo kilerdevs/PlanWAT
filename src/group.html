@@ -1066,11 +1066,8 @@
   }
   .qr-card img, .qr-card svg { display: block; width: 100%; height: auto; }
   .qr-card svg + b { margin-top: 0; }
-  #toolBody .qr-card + .dl { margin-top: var(--sp-4); }
   .qr-card b { margin-top: calc(-1 * var(--sp-2)); font-size: var(--fs-20); font-weight: 700; letter-spacing: 0.01em; }
   .qr-card span { margin-top: 2px; padding: 0 var(--sp-3); font-size: var(--fs-13); color: #6e6e73; }
-  #installRow:not([hidden]) { display: grid; gap: var(--sp-1); padding-bottom: var(--sp-3); }
-  #installHint:not(:empty) { padding: 0 var(--sp-4); font-size: var(--fs-13); }
   .scrim {
     display: block;
     position: fixed;
@@ -1381,22 +1378,25 @@
   .sheet-body > .field { margin-top: var(--sp-3); }
   /* the quick-date row belongs to the field above it, but still needs air before it */
   #toolBody > .field + #shareQuick { margin-top: var(--sp-4); }
-  .mysubjects { display: grid; gap: 2px; margin: var(--sp-3) 0; }
-  .mysubjects .check { align-items: flex-start; padding: 6px 0; }
-  .mysubjects .check input { flex: none; margin-top: 1px; }
   /* a subject taught in several forms opens into them: untick only the lectures, only the exercises, … */
-  .mysub-head { display: flex; align-items: flex-start; gap: var(--sp-2); }
-  .mysub-head .check { flex: 1; min-width: 0; }
+  .mylist .mysub { display: block; padding: 0; }
+  .mysub-head { display: flex; }
+  .mysub-head .check { flex: 1; gap: var(--sp-3); min-width: 0; padding: 8px 0 8px var(--sp-4); cursor: pointer; }
+  .mysub .check input { flex: none; }
+  .mysub-row { display: grid; flex: 1; grid-template-columns: 4px minmax(0, 1fr); gap: 0 var(--sp-3); align-self: stretch; }
+  .mysub-row .my-main { gap: 0; }
+  .mysub.is-off b { color: var(--t2); }
+  .mysub.is-off .cap { opacity: 0.45; }
   .mysub-toggle {
-    flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -10px 0 0;
-    border: 0; border-radius: 999px; background: transparent; color: var(--t3); cursor: pointer; touch-action: manipulation;
+    flex: none; display: grid; place-items: center; width: 44px; min-height: 44px;
+    border: 0; border-radius: var(--r-card); background: transparent; color: var(--t3); cursor: pointer; touch-action: manipulation;
     transition: background-color var(--dur-fast), color var(--dur-fast), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
   }
-  .mysub-toggle:active { background: var(--s3); }
+  .mysub-toggle:active { background: var(--s4); }
   .mysub-toggle .i { width: 18px; height: 18px; transition: transform var(--dur-base) var(--spring); }
   .mysub-toggle[aria-expanded="true"] .i { transform: rotate(180deg); }
   .mysub-parts {
-    display: grid; padding-left: calc(20px + var(--sp-2));
+    display: grid; padding: 0 var(--sp-4) 0 calc(24px + var(--sp-4) + 2 * var(--sp-3));
     interpolate-size: allow-keywords; overflow: clip; overflow-clip-margin: 6px;
     transition: block-size var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
   }
@@ -1489,9 +1489,15 @@
      into a tall oval beside it */
   .session-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
   .session-actions .dl, .session-actions .link { min-height: 40px; margin-top: 0; padding: 8px 18px; }
+  /* the bar brings the bottom padding itself: with the sheet's own under it, the list showed through below the bar */
+  .sheet-body:has(.sheet-foot) { padding-bottom: 0; scroll-padding-bottom: 88px; }  /* a focused row is never under the buttons */
+  .sheet-foot { position: sticky; bottom: 0; z-index: 1; margin: 0 calc(-1 * var(--sp-5)); padding: var(--sp-3) var(--sp-5) var(--sp-5); border-top: 1px solid var(--line); background: var(--s2); }
+  .sheet-foot .session-actions { margin-top: 0; }
+  .sheet-foot .link { flex: none; white-space: nowrap; }
+  .sheet-foot p { margin-bottom: var(--sp-2); }
   #toolBody .dl.primary { background: var(--accent); color: #fff; box-shadow: none; }
   .dl.primary .i { color: inherit; }
-  .dl:disabled, .choice:disabled { opacity: 0.4; pointer-events: none; }
+  .dl:disabled, .link:disabled, .choice:disabled { opacity: 0.4; pointer-events: none; }
   @media (hover: hover) and (pointer: fine) {
     #toolBody .dl.primary:hover { background: var(--accent-text); }
   }
@@ -1650,6 +1656,9 @@
   .rows li + li { border-top: 1px solid var(--line); }
   .history-sub + .mylist { margin-top: var(--sp-2); }
   .history-sub { margin: var(--sp-3) 0 0; font-size: var(--fs-13); font-weight: 600; color: var(--t2); }
+  .rows.stack li { grid-template-columns: minmax(0, 1fr); }
+  .rows.stack .t { font-size: var(--fs-15); }
+  .rows.stack .m { overflow-wrap: anywhere; }
   .rows .t { font-weight: 600; font-variant-numeric: tabular-nums; }
   .rows .m { color: var(--t2); }
   .rows .x { color: var(--t2); text-align: right; font-variant-numeric: tabular-nums; }
@@ -1682,7 +1691,10 @@
   .cmp-day h4 { margin: 0 0 4px; font-size: var(--fs-15); font-weight: 600; }
   .cmp-free b { color: var(--free); font-weight: 600; white-space: nowrap; }
   .muted { color: var(--t2); font-size: var(--fs-13); }
-  .install-steps { margin: var(--sp-3) 0; padding-left: 1.3em; display: grid; gap: var(--sp-2); }
+  .install-steps { margin: var(--sp-3) 0; padding: 0; border-radius: var(--r-card); background: var(--s3); list-style: none; counter-reset: step; }
+  .install-steps li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--sp-3); padding: 12px var(--sp-4); counter-increment: step; }
+  .install-steps li + li { border-top: 1px solid var(--line); }
+  .install-steps li::before { content: counter(step); font-size: var(--fs-20); font-weight: 600; line-height: 1.15; text-align: center; font-variant-numeric: tabular-nums; }
   .row-add { display: flex; gap: var(--sp-2); align-items: end; margin-top: var(--sp-2); }
   .row-add .field { flex: 1; min-width: 0; }
   .row-add input { width: 100%; }
@@ -1727,7 +1739,7 @@
     .mday:not(:disabled):hover { background: var(--s3); }
     .todaypill.show:hover { background: var(--pill-hover); }
     .legend > summary:hover .i, .mysub-toggle:hover { color: var(--t1); }
-    .mysub-toggle:hover { background: var(--s3); }
+    .mysub-toggle:hover { background: var(--s4); }
     .tour-skip:hover { color: var(--t1); }
     .termswitch a:not([aria-current]):hover { color: var(--t1); }
   }
@@ -1811,6 +1823,8 @@
   }
   .tour-next:active { transform: scale(0.97); }
   .tour-skip:focus-visible, .tour-next:focus-visible, .tour-dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* the drawings are laid out for 320 px; a narrower phone shows them smaller instead of cutting them off */
+  @media (max-width: 359px) { .tour-art { zoom: 0.8; } }
   /* ten dots, Pomiń and Dalej in one row on the narrowest phones */
   @media (max-width: 400px) {
     .tour-foot { padding-left: var(--sp-4); padding-right: var(--sp-4); gap: var(--sp-2); }
@@ -2370,6 +2384,7 @@
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
   <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
   <symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol>
   <symbol id="i-calendar-plus" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M3 10h18"/><path d="M16 19h6"/><path d="M19 16v6"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></symbol>
@@ -2418,11 +2433,11 @@
         <button class="dl" id="favBtn" type="button" aria-pressed="false"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-star"/></svg><span id="favText">Dodaj do ulubionych</span></button>
         <button class="dl" id="subjectsBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-user"/></svg>Moje przedmioty</button>
         <button class="dl" id="extrasBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-calendar-plus"/></svg>Moje dodatkowe zajęcia</button>
-        <button class="dl" id="tourBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-help"/></svg>Jak korzystać</button>
-        <button class="dl" id="qrBtn" type="button" aria-haspopup="dialog"@@QR@@><svg class="i" aria-hidden="true" focusable="false"><use href="#i-qr"/></svg>Kod QR</button>
-        <button class="dl" id="moveBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-smartphone"/></svg>Przenieś ustawienia</button>
         <button class="dl" id="saveBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-wifi-off"/></svg><span id="saveBtnText">Zapisz na urządzeniu</span></button>
-        <span id="installRow" hidden><button class="dl" id="installBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-smartphone"/></svg>Zainstaluj aplikację</button><span id="installHint" class="muted"></span></span>
+        <button class="dl" id="installBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-smartphone"/></svg>Zainstaluj aplikację</button>
+        <button class="dl" id="moveBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg>Przenieś ustawienia</button>
+        <button class="dl" id="qrBtn" type="button" aria-haspopup="dialog"@@QR@@><svg class="i" aria-hidden="true" focusable="false"><use href="#i-qr"/></svg>Kod QR</button>
+        <button class="dl" id="tourBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-help"/></svg>Jak korzystać</button>
       </div>
       <div class="toolpanel" id="tp-export" role="tabpanel" aria-labelledby="tt-export" hidden>
         <button class="dl" id="calBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-calendar-plus"/></svg>Dodaj do kalendarza</button>
@@ -2600,8 +2615,7 @@
         <div class="tm-found"><b>Gdzie odrobić?</b><span><em>WCY26KY2S1</em>śr 16.10 · 09:50</span><span><em>WCY26KY4S1</em>czw 17.10 · 11:40</span></div>
       </div>
       <h3>Dotknij zajęć, aby je odrobić</h3>
-      <p>Nie byłeś na ćwiczeniach albo laboratorium? Dotknij ich, a PlanWAT pokaże, kiedy i gdzie te same zajęcia mają inne grupy kierunku.</p>
-      <p>Przedmiot możesz też podświetlić w legendzie na dole strony.</p>
+      <p>Nie było Cię na ćwiczeniach albo laboratorium? Dotknij ich, a PlanWAT pokaże, kiedy i gdzie te same zajęcia mają inne grupy kierunku.</p>
     </section>
     <section class="tour-slide" aria-label="Krok 4 z 10">
       <div class="tour-art" aria-hidden="true">
@@ -2612,8 +2626,8 @@
         <div class="tm-res"><b>Gdzie odrobić?</b>Ćwiczenia nr 4 · 2 grupy</div>
       </div>
       <h3>Postęp przedmiotów</h3>
-      <p>Na dole strony zobaczysz, ile zajęć każdego przedmiotu już się odbyło, osobno wykładów, ćwiczeń i laboratoriów. Dotknij rodzaju zajęć, a pokażą się wszystkie jego spotkania.</p>
-      <p>Opuściłeś ćwiczenia dwa tygodnie temu? Wybierz to spotkanie, a PlanWAT pokaże, gdzie je odrobić.</p>
+      <p>Na dole strony widać, ile wykładów, ćwiczeń i laboratoriów już się odbyło.</p>
+      <p>Dotknij rodzaju zajęć, a potem spotkania, które Cię ominęło. PlanWAT pokaże, gdzie je odrobić.</p>
     </section>
     <section class="tour-slide" aria-label="Krok 5 z 10">
       <div class="tour-art" aria-hidden="true">
@@ -2623,8 +2637,8 @@
         <span class="tm-tap2"></span>
       </div>
       <h3>Zajęcia na mapie kampusu</h3>
-      <p>Przycisk „Mapa” przy dniu pokazuje na mapie wszystkie budynki, w których tego dnia masz zajęcia.</p>
-      <p>Podkreślona sala otwiera mapę przy jej budynku, a stamtąd wyznaczysz drogę pieszo.</p>
+      <p>Przycisk „Mapa” przy dniu pokazuje budynki, w których masz wtedy zajęcia.</p>
+      <p>Podkreślona sala otwiera mapę przy swoim budynku. Stamtąd wyznaczysz drogę pieszo.</p>
     </section>
     <section class="tour-slide" aria-label="Krok 6 z 10">
       <div class="tour-art" aria-hidden="true">
@@ -2636,8 +2650,8 @@
         </div>
       </div>
       <h3>Porównaj grupy</h3>
-      <p>Dodaj do trzech innych grup, a plany staną obok siebie. PlanWAT wskaże godziny, w których wszyscy mają wolne, więc łatwo umówić wspólną naukę.</p>
-      <p>Znajdziesz to w narzędziach pod „Porównaj grupy”.</p>
+      <p>Dodaj do trzech innych grup, a PlanWAT pokaże godziny, w których wszyscy mają wolne.</p>
+      <p>Znajdziesz to w Narzędziach, w zakładce Analiza.</p>
     </section>
     <section class="tour-slide" aria-label="Krok 7 z 10">
       <div class="tour-art" aria-hidden="true">
@@ -2649,8 +2663,8 @@
         </div>
       </div>
       <h3>Znajdź wolną salę</h3>
-      <p>Potrzebujesz sali na odrabianie, konsultacje albo projekt? Wybierz dzień, godzinę i czas, a PlanWAT pokaże sale bez zapisanych zajęć, z paskiem dnia przy każdej: czerwone to zajęcia, zielone to wolne okno.</p>
-      <p>Znajdziesz to pod „Wolne sale” w narzędziach. To nie jest rezerwacja: o salę i tak umów się z prowadzącym lub dziekanatem.</p>
+      <p>Wybierz dzień, godzinę i czas, a zobaczysz sale bez zapisanych zajęć. To nie rezerwacja: salę uzgodnij z prowadzącym lub dziekanatem.</p>
+      <p>Znajdziesz to w Narzędziach, w zakładce Analiza.</p>
     </section>
     <section class="tour-slide" aria-label="Krok 8 z 10">
       <div class="tour-art" aria-hidden="true">
@@ -2658,8 +2672,8 @@
         <div class="tm-facts"><span><b>4</b>okienka</span><span><b>8:00</b>najwcześniej</span><span><b>19 h</b>w tygodniu</span></div>
       </div>
       <h3>Statystyki planu</h3>
-      <p>Ile godzin zajęć masz w tygodniu, które dni są najcięższe, ile jest okienek, kiedy zaczynasz najwcześniej i jaką salę widzisz najczęściej.</p>
-      <p>Otworzysz je przyciskiem „Statystyki” w narzędziach.</p>
+      <p>Ile godzin masz w tygodniu, które dni są najcięższe, ile jest okienek i w której sali masz najwięcej zajęć.</p>
+      <p>Znajdziesz to w Narzędziach, w zakładce Analiza.</p>
     </section>
     <section class="tour-slide" aria-label="Krok 9 z 10">
       <div class="tour-art" aria-hidden="true">
@@ -2674,9 +2688,9 @@
           </div>
         </div>
       </div>
-      <h3>Udostępnij, wydrukuj, zapisz PDF</h3>
-      <p>„Udostępnij” wyśle plan wybranego dnia jako tekst do wiadomości albo obraz, a także link do całego planu.</p>
-      <p>„Drukuj / PDF” przygotowuje czysty wydruk planu. W oknie drukowania wybierz „Zapisz jako PDF”, a plan trafi do pliku. Oba przyciski są w narzędziach.</p>
+      <h3>Udostępnij albo wydrukuj</h3>
+      <p>„Udostępnij” wyśle wybrany dzień jako wiadomość albo obraz. „Drukuj / PDF” wydrukuje plan lub zapisze go do pliku.</p>
+      <p>Znajdziesz to w Narzędziach, w zakładce Eksport.</p>
     </section>
     <section class="tour-slide" aria-label="Krok 10 z 10">
       <div class="tour-art" aria-hidden="true">
@@ -2687,8 +2701,8 @@
         </div>
       </div>
       <h3>Plan na Twoich zasadach</h3>
-      <p>Dodaj plan do kalendarza w telefonie, żeby aktualizował się sam. Ukryj przedmioty, których nie masz. Zainstaluj PlanWAT jak aplikację, a plan będzie działał też bez internetu.</p>
-      <p>Tę podpowiedź znajdziesz później pod przyciskiem „Jak korzystać”.</p>
+      <p>Dodaj plan do kalendarza, żeby aktualizował się sam. Ukryj przedmioty, których nie masz. Zainstaluj PlanWAT jak aplikację.</p>
+      <p>Ten przewodnik otworzysz ponownie przyciskiem „Jak korzystać”.</p>
     </section>
   </div>
   <div class="tour-foot">
@@ -4565,7 +4579,7 @@
     var canon = document.querySelector('link[rel="canonical"]');
     var url = canon ? canon.href : location.href.split('#')[0];  /* the code holds the public address, not this copy's */
     openTool('Kod QR', function (body) {
-      para(body, 'Zeskanuj telefonem, żeby otworzyć plan tej grupy. Kod możesz też pobrać i wydrukować — na tablicę roku albo drzwi pokoju.', 'muted');
+      para(body, 'Po zeskanowaniu telefon otworzy plan tej grupy. Kod możesz też pobrać i wydrukować, np. na tablicę roku.');
       var card = body.appendChild(el('figure', 'qr-card'));
       var img = card.appendChild(el('img'));
       img.src = 'qr.svg';
@@ -4607,18 +4621,25 @@
   }
   /* what a set of settings holds, one line per kind */
   function listSettings(body, data) {
-    var ul = el('ul', 'rows'), count = function (o) { return Object.keys(o).filter(function (k) { return o[k].length; }); };
+    var ul = el('ul', 'rows stack'), count = function (o) { return Object.keys(o).filter(function (k) { return o[k].length; }); };
     var add = function (name, text) { if (text) ul.appendChild(rowItem(name, text)); };
-    var per = function (o) { return count(o).map(function (k) { return k.replace(/:.*/, '') + ' (' + o[k].length + ')'; }).join(', '); };
-    add('Ulubione', data.favs.join(', '));
-    add('Ukryte przedmioty', per(data.hide));
-    add('Własne zajęcia', per(data.extras));
+    /* "WCY26KY3S1: Angielski, SKS i jeszcze 2": by name, so a link from someone else can be judged before it is saved */
+    var per = function (o, name) {
+      return count(o).map(function (k) {
+        var more = o[k].length - 3;
+        return k.replace(/:.*/, '') + ': ' + o[k].slice(0, 3).map(name).join(', ') + (more > 0 ? ' i jeszcze ' + more : '');
+      }).join('; ');
+    };
+    add('Ulubione grupy', data.favs.join(', '));
+    add('Ukryte przedmioty', per(data.hide, function (h) { return typeof h === 'string' ? h : h[0] + ' (' + typeLabel(h[1]) + ')'; }));
+    add('Własne zajęcia', per(data.extras, function (x) { return x.title; }));
     if (ul.childNodes.length) body.appendChild(ul);
     return ul.childNodes.length;
   }
   function openMove() {
     openTool('Przenieś ustawienia', function (body) {
-      para(body, 'Zeskanuj kod drugim telefonem albo wyślij sobie link, a przeniesiesz ulubione grupy, ukryte przedmioty i własne zajęcia. Bez konta: ustawienia są w samym linku i nie trafiają na serwer PlanWAT. Kto ma link, ten je zobaczy.');
+      h3(body, 'Na inne urządzenie');
+      para(body, 'Zeskanuj kod drugim telefonem albo wyślij sobie link. Nie potrzebujesz konta, a ustawienia nie trafiają na serwer PlanWAT.');
       var data = moveData();
       if (listSettings(body, data)) {
         var url = location.origin + location.pathname + toolHash('przenies', { dane: window.PlanTransfer.encode(data) });
@@ -4634,33 +4655,33 @@
           svg.appendChild(document.createElementNS(SVGNS, 'path')).setAttribute('d', window.PlanQR.path(grid, 4));
           card.appendChild(el('b', null, 'Moje ustawienia'));
         } else para(body, 'Tych ustawień jest za dużo na kod QR. Wyślij sobie link.', 'muted');
-        var copy = body.appendChild(el('button', 'dl'));
-        copy.type = 'button';
-        copy.id = 'moveCopy';
-        copy.append(icon('copy'), 'Kopiuj link z ustawieniami');
-        copy.addEventListener('click', function () {
+        action(body.appendChild(el('div', 'actions')), 'moveCopy', 'copy', 'Kopiuj link', 'Kto ma ten link, zobaczy Twoje ustawienia', function () {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(url).then(function () { toast('Skopiowano link z ustawieniami'); }, function () { toast('Nie udało się skopiować linku'); });
           } else toast('Nie udało się skopiować linku');
         });
-      } else para(body, 'Nie masz tu jeszcze nic do przeniesienia: ulubionych grup, ukrytych przedmiotów ani własnych zajęć.', 'muted');
+      } else para(body, 'Nie masz tu jeszcze nic do przeniesienia: ulubionych grup, ukrytych przedmiotów ani własnych zajęć.');
 
-      h3(body, 'Mam link z innego urządzenia');
-      para(body, 'Otwórz go w tej przeglądarce albo wklej tutaj. Wklejanie przydaje się w zainstalowanej aplikacji na iPhonie, bo linki otwierają się w Safari.', 'muted');
+      h3(body, 'Z innego urządzenia');
+      para(body, 'Otwórz link w tej przeglądarce albo wklej go tutaj. W aplikacji zainstalowanej na iPhonie zawsze go wklej, bo linki otwierają się w Safari.');
+      var row = body.appendChild(el('div', 'row-add'));
       var input = el('input');
       input.type = 'text';
       input.id = 'movePaste';
       input.autocomplete = 'off';
+      input.spellcheck = false;
       input.placeholder = 'Wklej link';
-      body.appendChild(field('Link', input));
-      var open = body.appendChild(el('button', 'dl', 'Sprawdź link'));
+      row.appendChild(field('Link z ustawieniami', input));
+      var open = row.appendChild(el('button', 'link', 'Sprawdź'));
       open.type = 'button';
       open.id = 'moveOpen';
-      open.addEventListener('click', function () {
+      var check = function () {
         var link = parseHash(input.value.trim().replace(/^[^#]*/, ''));
         if (!link || link.tool !== 'przenies') { toast('To nie jest link z ustawieniami PlanWAT'); input.focus(); return; }
         openReceived(link.params.dane);
-      });
+      };
+      open.addEventListener('click', check);
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); check(); } });
     });
   }
   /* settings from a link are shown first and saved only on a tap: a link can come from anyone */
@@ -5505,25 +5526,31 @@
       var out = [];
       state.subjects.forEach(function (sub) {
         if (off[sub.name].length >= sub.types.length) out.push(sub.name);
-        else off[sub.name].forEach(function (t) { out.push([sub.name, t]); });
+        else sub.types.forEach(function (t) { if (off[sub.name].indexOf(t.type) >= 0) out.push([sub.name, t.type]); });
       });
       return out;
     };
+    var saved = JSON.stringify(pending());
     openTool('Moje przedmioty', function (body) {
-      para(body, 'Odznacz przedmioty, których nie masz (np. lektoraty do wyboru). Strzałka przy przedmiocie pozwala odznaczyć tylko część zajęć, np. same wykłady. Znikną z widoków, statystyk i pobranego pliku .ics. Zapisujemy to tylko w tej przeglądarce; subskrypcja kalendarza nadal zawiera cały plan.');
-      var list = body.appendChild(el('div', 'mysubjects'));
+      para(body, 'Odznacz to, czego nie masz, np. lektorat do wyboru. Zniknie z planu, statystyk i pobranego pliku .ics, ale tylko w tej przeglądarce. Subskrypcja kalendarza nadal zawiera cały plan.');
+      var list = body.appendChild(el('ul', 'mylist mysubjects'));
       var syncs = [];
-      var check = function (parent, text) {
+      var check = function (parent, content) {
         var row = parent.appendChild(el('label', 'check'));
         var cb = row.appendChild(el('input'));
         cb.type = 'checkbox';
-        row.appendChild(el('span', null, text));
+        row.append(content);
         return cb;
       };
       state.subjects.forEach(function (sub, i) {
-        var item = list.appendChild(el('div', 'mysub'));
+        var item = list.appendChild(el('li', 'mysub'));
         var head = item.appendChild(el('div', 'mysub-head'));
-        var cb = check(head, sub.name);
+        var row = myRow('span', 'mysub-row', sub.name, sub.types.map(function (t, k) {
+          var kind = typeLabel(t.type);
+          return (k ? kind : kind.charAt(0).toUpperCase() + kind.slice(1)) + ' ' + t.count;
+        }));
+        row.style.setProperty('--c', safeColor(sub.color));  /* a hidden subject has no colour in the plan on screen */
+        var cb = check(head, row);
         var boxes = [];
         /* ticked while any of it is shown; part-hidden shows as mixed, and a click on it shows everything again */
         var sync = function () {
@@ -5531,7 +5558,8 @@
           cb.indeterminate = n > 0 && n < sub.types.length;
           cb.checked = n === 0;
           boxes.forEach(function (b, k) { b.checked = off[sub.name].indexOf(sub.types[k].type) < 0; });
-          apply.disabled = hidesAll(pending(), state.subjects);
+          item.classList.toggle('is-off', n === sub.types.length);
+          refresh();
         };
         cb.addEventListener('change', function () {
           off[sub.name] = cb.checked ? [] : sub.types.map(function (t) { return t.type; });
@@ -5563,19 +5591,29 @@
         }
         syncs.push(sync);
       });
-      var apply = body.appendChild(el('button', 'dl', 'Zastosuj'));
+      /* the buttons stay in view under a long list */
+      var foot = body.appendChild(el('div', 'sheet-foot'));
+      var none = foot.appendChild(el('p', null, 'Zostaw przynajmniej jeden przedmiot.'));
+      var actions = foot.appendChild(el('div', 'session-actions'));
+      var apply = actions.appendChild(el('button', 'dl primary', 'Zastosuj'));
       apply.type = 'button';
       apply.addEventListener('click', function () {
         store.set('hide:' + hideKey(), pending());
         location.reload();
       });
-      syncs.forEach(function (f) { f(); });
-      var reset = body.appendChild(el('button', 'dl', 'Pokaż wszystkie'));
+      var refresh = function () {
+        var now = pending(), all = hidesAll(now, state.subjects);
+        none.hidden = !all;
+        apply.disabled = all || JSON.stringify(now) === saved;
+        reset.disabled = !now.length && saved === '[]';
+      };
+      var reset = actions.appendChild(el('button', 'link', 'Pokaż wszystkie'));
       reset.type = 'button';
       reset.addEventListener('click', function () {
         store.set('hide:' + hideKey(), []);
         location.reload();
       });
+      syncs.forEach(function (f) { f(); });
     });
   }
   /* only classes: reservations, breaks and session blocks are periods, not teaching */
@@ -7026,23 +7064,21 @@
     .then(saveOffline, function () {});
   /* installing the site as an app: Chrome/Edge/Android offer a prompt we can trigger; iOS Safari has only the share menu */
   (function () {
-    var btn = document.getElementById('installBtn'), hint = document.getElementById('installHint');
+    var btn = document.getElementById('installBtn');
     if (!btn) return;
     var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var offer = null;
-    function show(on) { var row = document.getElementById('installRow'); if (row) row.hidden = !on; btn.hidden = !on; }
     if (standalone) return;
     if (ios) {
       /* iOS has no install prompt to trigger: the button opens the three taps that do it from the share menu */
       var safari = !/crios|fxios|edgios|opios|duckduckgo|gsa\//i.test(navigator.userAgent);
-      if (hint) hint.textContent = '';
-      show(true);
+      btn.hidden = false;
       btn.addEventListener('click', function () {
         openTool('Zainstaluj aplikację', function (body) {
           para(body, 'PlanWAT działa wtedy jak aplikacja: ikona na ekranie początkowym, pełny ekran i plan także bez internetu.');
           var steps = el('ol', 'install-steps');
-          ['Dotknij przycisku Udostępnij (kwadrat ze strzałką w górę) na dolnym pasku przeglądarki.',
+          ['Dotknij przycisku Udostępnij (kwadrat ze strzałką w górę) na pasku przeglądarki. Jeśli go nie widać, jest w menu z trzema kropkami.',
            'Przewiń listę i wybierz „Do ekranu początkowego”.',
            'Dotknij „Dodaj”. Ikona PlanWAT pojawi się na ekranie początkowym.'].forEach(function (t) { steps.appendChild(el('li', null, t)); });
           body.appendChild(steps);
@@ -7051,13 +7087,13 @@
       });
       return;
     }
-    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); offer = e; show(true); });
-    window.addEventListener('appinstalled', function () { offer = null; show(false); });
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); offer = e; btn.hidden = false; });
+    window.addEventListener('appinstalled', function () { offer = null; btn.hidden = true; });
     btn.addEventListener('click', function () {
       if (!offer) return;
       var p = offer;
       offer = null;
-      show(false);
+      btn.hidden = true;
       p.prompt();
     });
   })();
@@ -7114,8 +7150,8 @@
         });
       }).then(once(function () {
         btn.disabled = false;
-        text.textContent = 'Zapisano';
-        toast('Plan zapisany na urządzeniu — działa też bez internetu');
+        text.textContent = 'Zapisano na urządzeniu';
+        toast('Plan zapisany na urządzeniu. Otworzysz go też bez internetu');
       }), once(fail));
     });
   }

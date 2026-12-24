@@ -54,7 +54,7 @@ test('the save button asks the worker for the plan now and reports when it is sa
   await expect(page.locator('#saveBtn')).toBeVisible();
   await page.locator('#saveBtn').click();
   await expect(page.locator('#toast')).toContainText('Plan zapisany na urządzeniu');
-  await expect(page.locator('#saveBtnText')).toHaveText('Zapisano');
+  await expect(page.locator('#saveBtnText')).toHaveText('Zapisano na urządzeniu');
   // the worker really saved the page, the plan and the manifest in its cache
   const saved = await page.evaluate(async () => {
     const found = {};
@@ -105,7 +105,7 @@ test('a saved plan still opens offline after the site was updated', async ({ pag
     const tools = page.locator('#toolsBtn');
     if (await tools.isVisible()) await tools.click();
     await page.locator('#saveBtn').click();
-    await expect(page.locator('#saveBtnText')).toHaveText('Zapisano');
+    await expect(page.locator('#saveBtnText')).toHaveText('Zapisano na urządzeniu');
 
     // the update arrives while only the front page is open
     site.updated = true;

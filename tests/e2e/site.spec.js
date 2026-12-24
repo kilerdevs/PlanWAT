@@ -943,6 +943,14 @@ test('on the smallest phone no tool is wider than its sheet and no text overlaps
   await expect(page.locator('#shareCanvas')).toBeVisible();
   await fits('share');
   await close();
+  await pressTool(page, '#subjectsBtn');
+  await fits('my subjects');
+  await close();
+  await page.evaluate(() => localStorage.setItem('planwat:favs', '["WCY26KY3S1","WCY26KY1S1"]'));
+  await pressTool(page, '#moveBtn');
+  await expect(page.locator('#moveCode')).toBeVisible();
+  await fits('moving settings');
+  await close();
   await page.goto(GROUP + '#porownaj=groups=WCY26KY1S1');
   await expect(tool(page).locator('.cmp-row').first()).toBeVisible();
   await fits('comparison');
@@ -1225,6 +1233,7 @@ test('settings move to another browser with a link, after a confirmation', async
   await other.goto(link);
   await expect(other.locator('#toolTitle')).toHaveText('Ustawienia z linku');
   await expect(tool(other).locator('.rows li')).toHaveCount(3);
+  await expect(tool(other)).toContainText('WCY26KY3S1: Matematyka II');  // by name, so the reader knows what they save
   await expect(other).toHaveURL(ON_GROUP);  // the settings are not left in the address
   expect(await other.evaluate(() => localStorage.getItem('planwat:favs'))).toBe(null);  // nothing saved before the tap
   await other.locator('#moveSave').click();
@@ -1238,7 +1247,7 @@ test('settings move to another browser with a link, after a confirmation', async
   await page.locator('#moveOpen').click();
   await expect(page.locator('#toast')).toContainText('To nie jest link z ustawieniami');
   await page.locator('#movePaste').fill(link);
-  await page.locator('#moveOpen').click();
+  await page.locator('#movePaste').press('Enter');
   await expect(page.locator('#toolTitle')).toHaveText('Ustawienia z linku');
   expect(problems).toEqual([]);
   await noCsp(page);
@@ -1378,7 +1387,7 @@ test('the list view and the tool sheets have no serious or critical accessibilit
   expect(await scan()).toEqual([]);
   await page.locator('#viewSeg button[data-view="month"]').click();
   expect(await scan()).toEqual([]);
-  for (const id of ['#statsBtn', '#sessionBtn', '#roomsBtn', '#profileBtn', '#calBtn', '#extrasBtn', '#moveBtn', '#shareBtn']) {
+  for (const id of ['#statsBtn', '#sessionBtn', '#roomsBtn', '#profileBtn', '#calBtn', '#subjectsBtn', '#extrasBtn', '#moveBtn', '#shareBtn']) {
     await pressTool(page, id);
     await expect(tool(page)).toBeVisible();
     await expect(tool(page).locator('.skel')).toHaveCount(0);
@@ -1743,6 +1752,55 @@ test('the list and the month print themselves, not the week above them', async (
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('#weekBody')).toBeHidden();
   await expect(page.locator('#monthGrid')).toBeVisible();
+});
+
+test('"Moje przedmioty" keeps its buttons in view and saves only a change that leaves something', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openGroup(page);
+  await pressTool(page, '#subjectsBtn');
+  const apply = page.getByRole('button', { name: 'Zastosuj' }), all = page.getByRole('button', { name: 'Pokaż wszystkie' });
+  await expect(apply).toBeInViewport({ ratio: 1 });  // without scrolling past the whole list
+  // the bar sits on the sheet's bottom edge wherever the list is scrolled: nothing shows through under it
+  for (const to of [0, 120, 99999]) {
+    const gap = await page.locator('#toolBody').evaluate((b, y) => {
+      b.scrollTop = y;
+      return b.getBoundingClientRect().bottom - b.querySelector('.sheet-foot').getBoundingClientRect().bottom;
+    }, to);
+    expect(Math.abs(gap), 'scrolled to ' + to).toBeLessThanOrEqual(1);
+  }
+  await expect(apply).toBeDisabled();
+  await expect(all).toBeDisabled();
+  const boxes = page.locator('.mysub-head input');
+  await boxes.first().uncheck();
+  await expect(apply).toBeEnabled();
+  await expect(page.locator('.mysub').first()).toHaveClass(/is-off/);
+  await boxes.first().check();
+  await expect(apply).toBeDisabled();
+  for (const box of await boxes.all()) await box.uncheck();
+  await expect(apply).toBeDisabled();
+  await expect(tool(page).getByText('Zostaw przynajmniej jeden przedmiot.')).toBeVisible();
+});
+
+test('on the smallest phone every slide of the tour fits: no cut text, no drawing past its frame', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openGroup(page);
+  await pressTool(page, '#tourBtn');
+  await expect(page.locator('#tourSheet')).toBeVisible();
+  const bad = await page.evaluate(() => {
+    const track = document.querySelector('#tourTrack'), out = [];
+    if (track.scrollHeight > track.clientHeight) out.push('text is cut off by ' + (track.scrollHeight - track.clientHeight));
+    for (const art of track.querySelectorAll('.tour-art')) {
+      const frame = art.getBoundingClientRect(), title = art.parentElement.querySelector('h3').textContent;
+      for (const el of art.querySelectorAll('.tm-pt, .tm-res, .tm-found, .tm-list, .tm-bubble, .tm-paper, .tm-facts, .tm-tool')) {
+        const box = el.getBoundingClientRect();
+        if (box.width && (box.left < frame.left - 1 || box.right > frame.right + 1)) out.push(title + ': ' + el.className);
+      }
+    }
+    const bars = track.querySelector('.tm-bars').getBoundingClientRect(), facts = track.querySelector('.tm-facts').getBoundingClientRect();
+    if (bars.bottom > facts.top) out.push('the chart runs into the tiles');
+    return out;
+  });
+  expect(bad).toEqual([]);
 });
 
 test('the first-visit tour opens once, pages with Dalej and is not repeated', async ({ page }) => {
