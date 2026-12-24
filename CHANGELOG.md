@@ -51,6 +51,9 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ### Naprawiono
 
+- **Zapisany plan przetrwa aktualizację strony** (`src/sw.js`): każda zmiana dowolnego planu tworzyła nową wersję pamięci
+  offline i kasowała poprzednią, razem z planami z „Zapisz na urządzeniu”. Teraz pamięć jest jedna: aktualizacja usuwa
+  tylko style i skrypty, których nie używa żadna zapisana strona, a plany zapisane przez starszą wersję są przenoszone.
 - **Karty społecznościowe grup trafiają do wdrożenia** (`buildcore/og.py`): przy budowie z względną ścieżką wyjścia
   (jak w `pages.yml`) karty zapisywały się w katalogu kodu zamiast w budowanej stronie, więc strony dalej pokazywały
   logo. Strzelanie dostaje teraz ścieżki bezwzględne.
