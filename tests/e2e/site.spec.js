@@ -1809,26 +1809,30 @@ test('"Moje przedmioty" keeps its buttons in view and saves only a change that l
   await expect(tool(page).getByText('Zostaw przynajmniej jeden przedmiot.')).toBeVisible();
 });
 
-test('on the smallest phone every slide of the tour fits: no cut text, no drawing past its frame', async ({ page }) => {
+test('on the smallest phone every slide of the tour and the news fits: no cut text, no drawing past its frame', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await openGroup(page);
-  await pressTool(page, '#tourBtn');
-  await expect(page.locator('#tourSheet')).toBeVisible();
-  const bad = await page.evaluate(() => {
-    const track = document.querySelector('#tourTrack'), out = [];
+  await page.addInitScript(() => localStorage.setItem('planwat:tour', '1'));
+  await openGroup(page, { path: `${GROUP}?news=1` });
+  const misfits = (id) => page.evaluate((sel) => {
+    const track = document.querySelector(sel), out = [];
     if (track.scrollHeight > track.clientHeight) out.push('text is cut off by ' + (track.scrollHeight - track.clientHeight));
     for (const art of track.querySelectorAll('.tour-art')) {
       const frame = art.getBoundingClientRect(), title = art.parentElement.querySelector('h3').textContent;
-      for (const el of art.querySelectorAll('.tm-pt, .tm-res, .tm-found, .tm-list, .tm-bubble, .tm-paper, .tm-facts, .tm-tool')) {
+      for (const el of art.querySelectorAll('.tm-pt, .tm-res, .tm-found, .tm-list, .tm-bubble, .tm-paper, .tm-facts, .tm-tool, .tm-btn, .tm-qr')) {
         const box = el.getBoundingClientRect();
         if (box.width && (box.left < frame.left - 1 || box.right > frame.right + 1)) out.push(title + ': ' + el.className);
       }
     }
-    const bars = track.querySelector('.tm-bars').getBoundingClientRect(), facts = track.querySelector('.tm-facts').getBoundingClientRect();
-    if (bars.bottom > facts.top) out.push('the chart runs into the tiles');
+    const bars = track.querySelector('.tm-bars'), facts = track.querySelector('.tm-facts');
+    if (bars && bars.getBoundingClientRect().bottom > facts.getBoundingClientRect().top) out.push('the chart runs into the tiles');
     return out;
-  });
-  expect(bad).toEqual([]);
+  }, id);
+  await expect(page.locator('#newsSheet')).toBeVisible();
+  expect(await misfits('#newsTrack')).toEqual([]);
+  await page.click('#newsSkip');
+  await pressTool(page, '#tourBtn');
+  await expect(page.locator('#tourSheet')).toBeVisible();
+  expect(await misfits('#tourTrack')).toEqual([]);
 });
 
 test('the first-visit tour opens once, pages with Dalej and is not repeated', async ({ page }) => {
@@ -1858,8 +1862,8 @@ test('"Co nowego" opens once per release for returning visitors, never on a firs
   const problems = await openGroup(page, { path: `${GROUP}?news=1` });
   const news = page.locator('#newsSheet');
   await expect(news).toBeVisible();
-  await expect(page.locator('#newsSheet h3').first()).toHaveText('Historia zmian planu');
-  for (let i = 0; i < 2; i++) await page.click('#newsNext');
+  await expect(page.locator('#newsSheet h3').first()).toHaveText('Zmiany w planie');
+  for (let i = 0; i < 3; i++) await page.click('#newsNext');
   await expect(page.locator('#newsNext')).toHaveText('Gotowe');
   await page.click('#newsNext');
   await expect(news).toBeHidden();
