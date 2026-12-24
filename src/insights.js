@@ -122,8 +122,10 @@
       if (l.date < from || (to && l.date > to)) return;
       var kind = isExam(l) ? 'exam' : isCredit(l) ? 'credit' : null;
       if (!kind) return;
-      out.push({ date: l.date, start: l.start, end: l.end, subject: l.subject_full, type: l.type_full,
-        room: l.room, kind: kind, daysUntil: dayNumber(l.date) - today });
+      var row = { date: l.date, start: l.start, end: l.end, subject: l.subject_full, type: l.type_full,
+        room: l.room, kind: kind, daysUntil: dayNumber(l.date) - today };
+      if (l.extra) row.extra = l.extra;  /* a date the student added: the sheet offers to edit it */
+      out.push(row);
     });
     out.sort(function (a, b) {
       return a.date < b.date ? -1 : a.date > b.date ? 1 :
@@ -185,6 +187,8 @@
      (attendance counts there), never a lecture, an exam or an organisational meeting */
   function canCatchUp(type) { return /^(ćwicz|lab|semin|projekt)/.test(norm(type)); }
 
+  /* one class, named the way the ordinals below are looked up */
+  function lessonKey(l) { return [l.date, l.start, l.end, l.subject_full, l.type_full, l.room].join('|'); }
   /* which meeting of its subject and type each class is: lessonKey -> {n, of}, e.g. the 3rd of 15 lectures.
      Counted over the whole term in date order, the same way catchUp numbers the classes of other groups. */
   function ordinals(plan) {
@@ -281,25 +285,6 @@
       return { monday: w.monday, label: w.label, lessons: list.length, minutes: minutes,
         teachingMinutes: teachingMinutes, exams: exams, credits: credits };
     });
-  }
-
-  /* ---------- "the plan changed since your last visit" ---------- */
-  function lessonKey(l) { return [l.date, l.start, l.end, l.subject_full, l.type_full, l.room].join('|'); }
-  function fingerprint(plan) { return lessons(plan).map(lessonKey); }
-  function parseKey(k) {
-    var p = k.split('|');
-    return { date: p[0], start: p[1], end: p[2], subject_full: p[3], type_full: p[4], room: p[5] };
-  }
-  /* classes added and removed between two fingerprints; a class whose room or time moved shows as both */
-  function diff(before, after) {
-    var a = {}, b = {};
-    before.forEach(function (k) { a[k] = (a[k] || 0) + 1; });
-    after.forEach(function (k) { b[k] = (b[k] || 0) + 1; });
-    var added = [], removed = [];
-    Object.keys(b).forEach(function (k) { for (var i = a[k] || 0; i < b[k]; i++) added.push(parseKey(k)); });
-    Object.keys(a).forEach(function (k) { for (var i = b[k] || 0; i < a[k]; i++) removed.push(parseKey(k)); });
-    var byWhen = function (x, y) { return lessonKey(x) < lessonKey(y) ? -1 : 1; };
-    return { added: added.sort(byWhen), removed: removed.sort(byWhen) };
   }
 
   /* ---------- comparing groups ---------- */
@@ -570,7 +555,7 @@
     isSessionBlock: isSessionBlock, breaks: breaks, breaksOn: breaksOn, sessionRanges: sessionRanges, session: session,
     dayDigest: dayDigest, subjectProgress: subjectProgress, canCatchUp: canCatchUp, ordinals: ordinals, stats: stats,
     weekStats: weekStats,
-    lessonKey: lessonKey, fingerprint: fingerprint, diff: diff,
+    lessonKey: lessonKey,
     freeWindows: freeWindows, intervals: intervals, overlaps: overlaps, byDate: byDate,
     yearOf: yearOf, peersOf: peersOf, catchUp: catchUp,
     differences: differences, likeness: likeness, featureValue: featureValue, fmtFeature: fmtFeature, fmtTypical: fmtTypical, profileRow: profileRow, traits: traits, similarPlans: similarPlans, neighbourhood: neighbourhood, hitDot: hitDot,

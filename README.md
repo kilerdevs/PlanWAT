@@ -170,8 +170,8 @@ node tests/e2e/serve.js           # podgląd: http://127.0.0.1:4173 (tak jak Git
 
 ### Plan grupy
 
-- **Karta „Teraz”**: zajęcia trwające teraz (albo następne dzisiaj), sala, godziny i postęp. Dotknięcie przeskakuje do
-  zajęć w tygodniu.
+- **Karta „Teraz”**: zajęcia trwające teraz albo następne, sala, godziny i postęp. Po ostatnich zajęciach pokazuje
+  najbliższy dzień z zajęciami („jutro”, „czw 07.01 (za 14 dni)”). Dotknięcie przeskakuje do zajęć w tygodniu.
 - **Widok tygodnia**: na telefonie dzień to lista w grupie, na szerokim ekranie tydzień zamienia się w siatkę
   dzień × godzina. Minione dni i skończone zajęcia przygasają, a każde skończone zajęcia mają ✓.
 - **Trzy widoki**: Tydzień, Lista (od dziś) i Miesiąc.
@@ -187,7 +187,7 @@ node tests/e2e/serve.js           # podgląd: http://127.0.0.1:4173 (tak jak Git
 
 ### Narzędzia
 
-Narzędzia są w trzech zakładkach pod tytułem planu: **Plan** (ulubione, moje przedmioty, jak korzystać, instalacja), **Eksport**
+Narzędzia są w trzech zakładkach pod tytułem planu: **Plan** (ulubione, moje przedmioty, przenoszenie ustawień, jak korzystać, instalacja), **Eksport**
 (pobranie `.ics`, kalendarz, udostępnianie, drukowanie) i **Analiza** (statystyki, porównanie grup, wolne sale, mapa planów).
 
 - **Gdzie odrobić?** znajduje te same zajęcia (ten sam przedmiot, rodzaj i numer) w innych grupach rocznika i zaznacza
@@ -203,8 +203,13 @@ Narzędzia są w trzech zakładkach pod tytułem planu: **Plan** (ulubione, moje
 - **Kalendarz**: pobranie `.ics`, subskrypcja (Google, Apple przez `webcal`, link), wariant z przypomnieniem 15 minut
   przed zajęciami (`plan-przypomnienia.ics`), udostępnianie.
 - **Drukuj / PDF**: jeden czysty arkusz A4 na tydzień, czarno na białym, jedna linia na zajęcia.
-- **Ulubione i ostatnie grupy** na stronie głównej oraz informacja, że plan zmienił się od ostatniej wizyty. Zapis wyłącznie
-  w pamięci przeglądarki.
+- **Sesja egzaminacyjna**: egzaminy i zaliczenia z planu, terminy dopisane przez Ciebie, odliczanie do najbliższego i eksport
+  do `.ics`.
+- **Zmiany planu**: informacja, co zmieniło się od ostatniej wizyty, etykieta przy zmienionych zajęciach i oznaczenie „Zmiany”
+  przy ulubionej grupie na stronie głównej. Nowa sala albo godzina to jedna zmiana („sala 203 65 → sala 314 S”).
+- **Przenieś ustawienia**: link albo kod QR z ulubionymi grupami, ukrytymi przedmiotami i własnymi zajęciami, bez konta
+  i bez serwera.
+- **Ulubione i ostatnie grupy** na stronie głównej. Zapis wyłącznie w pamięci przeglądarki.
 
 ### Mapa kampusu
 

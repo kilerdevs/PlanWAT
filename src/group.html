@@ -700,6 +700,8 @@
   }
   .meta > span { display: inline-flex; align-items: flex-start; gap: 5px; min-width: 0; }
   .meta .i { margin-top: 2px; color: var(--t3); }
+  .meta .tag { align-self: flex-start; }
+  @media print { .meta .tag { display: none; } }
   .meta .room { color: var(--t1); font-weight: 500; font-variant-numeric: tabular-nums; }
   .room a { color: inherit; text-decoration: underline; text-decoration-color: var(--t4); text-underline-offset: 3px; border-radius: 4px; transition: text-decoration-color var(--dur-fast), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out); }
   .room a:hover { text-decoration-color: var(--t2); }
@@ -1062,7 +1064,9 @@
     color: #1d1d1f;
     text-align: center;
   }
-  .qr-card img { display: block; width: 100%; height: auto; }
+  .qr-card img, .qr-card svg { display: block; width: 100%; height: auto; }
+  .qr-card svg + b { margin-top: 0; }
+  #toolBody .qr-card + .dl { margin-top: var(--sp-4); }
   .qr-card b { margin-top: calc(-1 * var(--sp-2)); font-size: var(--fs-20); font-weight: 700; letter-spacing: 0.01em; }
   .qr-card span { margin-top: 2px; padding: 0 var(--sp-3); font-size: var(--fs-13); color: #6e6e73; }
   #installRow:not([hidden]) { display: grid; gap: var(--sp-1); padding-bottom: var(--sp-3); }
@@ -1440,46 +1444,47 @@
   table.data th, table.data td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
   table.data th { color: var(--t2); font-weight: 500; }
 
-  /* personal extra classes */
-  .extra-list { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0; padding: 0; list-style: none; }
-  .extra-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--sp-3); padding: 12px var(--sp-4); border-radius: var(--r-card); background: var(--s3); }
-  .extra-item b { font-size: var(--fs-15); overflow-wrap: anywhere; }
-  .extra-item span { font-size: var(--fs-13); color: var(--t2); }
-  .extra-item .extra-info { display: grid; gap: 1px; min-width: 0; }
-  .extra-item .extra-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: 2px; align-self: center; }
-  .extra-item .extra-actions .link { min-height: 36px; }
-  .extra-item .extra-actions a.link { display: inline-flex; align-items: center; text-decoration: none; }
+  /* exam dates and own classes: one grouped list, each row marked with its subject's capsule like in the plan */
+  .mylist { margin: var(--sp-4) 0; padding: 0; border-radius: var(--r-card); background: var(--s3); list-style: none; }
+  .mylist li, .session-next { display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: 0 var(--sp-3); padding: 12px var(--sp-4); }
+  .mylist .session-row { grid-template-columns: 28px 4px minmax(0, 1fr) auto; }
+  .mylist li + li { border-top: 1px solid var(--line); }
+  .my-main { display: grid; gap: 2px; align-content: center; min-width: 0; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
+  .my-main b { font-size: var(--fs-15); font-weight: 600; color: var(--t1); overflow-wrap: anywhere; text-wrap: balance; }
+  .my-bits span { display: inline-block; }  /* a line breaks between the details, never inside the hours */
+  .my-side { display: grid; gap: 4px; justify-items: end; align-content: start; padding-top: 1px; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
+  .my-date { display: grid; align-content: start; justify-items: center; font-size: var(--fs-12); line-height: 1.2; color: var(--t2); }
+  .my-date b { font-size: var(--fs-20); font-weight: 600; color: var(--t1); font-variant-numeric: tabular-nums; }
+  @media (max-width: 370px) {
+    .mylist .session-row .my-side { display: flex; align-items: center; grid-column: 3; padding-top: 6px; }
+    .mylist .session-row .cap { grid-area: 1 / 2 / span 2; }
+    .mylist .session-row .my-date { grid-area: 1 / 1 / span 2; }
+  }
+  .mylist .is-past b { color: var(--t2); }
+  .mylist .is-past .cap { opacity: 0.45; }
+  .my-acts { display: flex; gap: var(--sp-2); margin-top: 6px; }
+  /* the row is as light as a .link: one step up makes them read as buttons, and the hit area reaches 44 px */
+  .mylist .link { position: relative; display: inline-flex; align-items: center; background: var(--s4); text-decoration: none; }
+  .mylist .link[hidden] { display: none; }
+  .mylist .link::after { content: ''; position: absolute; inset: -6px -4px; }
   /* one rhythm between every row of the form (a label sat flush on the input above it) */
-  .extra-form { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+  .extra-form { display: grid; gap: var(--sp-4); }
   .extra-form .fields, .extra-form .form-warn, .extra-form .session-actions { margin-top: 0; }
   .extra-form .check { min-height: 32px; }
-  .form-warn { margin-top: var(--sp-2); padding: 8px 10px; border-radius: var(--r-sm, 8px); background: var(--accent-soft); color: var(--t2); font-size: var(--fs-13); }
-  .form-warn.clash { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--warn); }
+  .extra-form .check[hidden] { display: none; }
+  .form-warn { color: var(--t2); font-size: var(--fs-13); }
+  .form-warn.clash { padding: 10px 12px; border-radius: var(--r-ctl); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--warn); }
 
-  /* exam session */
-  .session-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .session-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px var(--sp-3);
-    align-items: center;
-    padding: 10px var(--sp-4);
-    border-radius: var(--r-card);
-    background: var(--s3);
-  }
-  .session-time { font-variant-numeric: tabular-nums; }
-  .session-main { display: grid; gap: 1px; min-width: 0; }
-  .session-main b { font-size: var(--fs-15); overflow-wrap: anywhere; }
-  .session-main span { font-size: var(--fs-13); color: var(--t2); }
-  .session-day { display: flex; align-items: baseline; gap: var(--sp-2); margin: var(--sp-5) 0 var(--sp-2); }
-  .session-day h3 { margin: 0; }
-  .session-day span { margin-left: auto; font-size: var(--fs-13); color: var(--t3); font-variant-numeric: tabular-nums; }
-  .session-tag { justify-self: end; }
+  /* exam session: the nearest date, built like the live card */
+  .session-next { margin-bottom: var(--sp-4); border-radius: var(--r-card); background: var(--s3); }
+  .session-next b { font-size: var(--fs-20); letter-spacing: -0.02em; line-height: 1.22; }
   /* the buttons share one height and baseline: .dl's own top margin used to push Save down and stretch Cancel
      into a tall oval beside it */
   .session-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
   .session-actions .dl, .session-actions .link { min-height: 40px; margin-top: 0; padding: 8px 18px; }
   #toolBody .dl.primary { background: var(--accent); color: #fff; box-shadow: none; }
+  .dl.primary .i { color: inherit; }
+  .dl:disabled { opacity: 0.4; pointer-events: none; }
   @media (hover: hover) and (pointer: fine) {
     #toolBody .dl.primary:hover { background: var(--accent-text); }
   }
@@ -1643,6 +1648,8 @@
   .rows .m { color: var(--t2); }
   .rows .x { color: var(--t2); text-align: right; font-variant-numeric: tabular-nums; }
   .rows .wide { grid-column: 2 / -1; color: var(--t2); }
+  .rows .wide b { color: var(--t1); font-weight: 600; }
+  .rows + .muted:not(.history-sub) { margin-top: var(--sp-3); }
   /* "Gdzie odrobić?": the class opens its group's plan, the button below adds it to mine */
   .cu-rows li { padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr); }
   .cu-open { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px var(--sp-3); align-items: baseline; padding: 12px var(--sp-4) 8px; color: inherit; text-decoration: none; transition: background-color var(--dur-fast); }
@@ -2399,6 +2406,7 @@
         <button class="dl" id="extrasBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-calendar-plus"/></svg>Moje dodatkowe zajęcia</button>
         <button class="dl" id="tourBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-help"/></svg>Jak korzystać</button>
         <button class="dl" id="qrBtn" type="button" aria-haspopup="dialog"@@QR@@><svg class="i" aria-hidden="true" focusable="false"><use href="#i-qr"/></svg>Kod QR</button>
+        <button class="dl" id="moveBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-smartphone"/></svg>Przenieś ustawienia</button>
         <button class="dl" id="saveBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-wifi-off"/></svg><span id="saveBtnText">Zapisz na urządzeniu</span></button>
         <span id="installRow" hidden><button class="dl" id="installBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-smartphone"/></svg>Zainstaluj aplikację</button><span id="installHint" class="muted"></span></span>
       </div>
@@ -2918,7 +2926,7 @@
   /* "Wykład · 3/15": the class type and which meeting of its subject and type it is (no number for a one-off) */
   function typeLine(ev) {
     if (ev.catchup) return 'Odrabianie · ' + catchupLine(ev.catchup, true);
-    if (ev.extra) return 'Moje zajęcia';
+    if (ev.extra) return ev.type_full === 'Moje zajęcia' ? ev.type_full : ev.type_full + ' · mój termin';
     if (isReservation(ev)) return '';
     var type = TYPE_SHORT[ev.type_full] || ev.type_full || '';
     var o = state.ord && state.ord[PI.lessonKey(ev)];
@@ -2994,6 +3002,8 @@
       }
       metaRow.appendChild(room);
     }
+    var change = state.changed && !ev.extra && state.changed[window.PlanICS.lessonKey(ev)];
+    if (change) metaRow.appendChild(el('span', 'tag', change));
     if (metaRow.childNodes.length) info.appendChild(metaRow);
     row.appendChild(info);
     return row;
@@ -3224,7 +3234,7 @@
     return [];
   }
 
-  /* the next class after now — where the #nastepne home-screen shortcut goes: today's rest first, then the days after */
+  /* the next class after now, for the #nastepne home-screen shortcut and the Live card: today's rest first, then the days after */
   function nextTarget() {
     var now = new Date();
     var today = isoOf(now);
@@ -3238,11 +3248,17 @@
         var list = ((weeks[i].days && weeks[i].days[DAY_ORDER[k]]) || []).filter(function (l) { return isShownLesson(l) && !isReservation(l); });
         list.sort(function (a, b) { return toMin(a.start) - toMin(b.start); });
         for (var j = 0; j < list.length; j++) {
-          if (iso !== today || toMin(list[j].start) > mins) return { date: iso, start: list[j].start };
+          if (iso !== today || toMin(list[j].start) > mins) return list[j];
         }
       }
     }
     return null;
+  }
+
+  /* "jutro", "pojutrze", "czw 07.01 (za 14 dni)" */
+  function dayAhead(today, iso) {
+    var n = PI.dayNumber(iso) - PI.dayNumber(today);
+    return n === 1 ? 'jutro' : n === 2 ? 'pojutrze' : shortDate(iso) + ' (za ' + n + ' dni)';
   }
 
   function updateLiveCard(today, mins) {
@@ -3254,16 +3270,18 @@
       if (mins >= s && mins < e && !cur) cur = list[i];
       else if (s > mins && !next) next = list[i];
     }
-    var main = cur || next;
+    var later = cur || next ? null : nextTarget();  /* today is over, or free: the card turns to the next day with classes */
+    var main = cur || next || later;
     if (!main) { card.hidden = true; state.liveTarget = null; return; }
-    state.liveTarget = { date: today, start: main.start };
+    state.liveTarget = { date: main.date, start: main.start };
     var color = safeColor(state.data.subjectColors[main.subject_full]);
     card.style.setProperty('--c', color);
     card.classList.toggle('is-now', !!cur);
     var cap = $('liveCap');
     if (cur) cap.style.setProperty('--prog', String((mins - toMin(cur.start)) / (toMin(cur.end) - toMin(cur.start))));
     else cap.style.setProperty('--prog', '0');
-    $('liveStatus').textContent = cur ? 'Teraz · do ' + cur.end : 'Następne · ' + fmtCountdown(toMin(next.start) - mins);
+    $('liveStatus').textContent = cur ? 'Teraz · do ' + cur.end :
+      'Następne · ' + (next ? fmtCountdown(toMin(next.start) - mins) : dayAhead(today, later.date));
     $('liveSubj').textContent = subjectLabel(main);
     var hasRoom = main.room && main.room !== '-';
     $('liveRoomWrap').hidden = !hasRoom;
@@ -3756,7 +3774,7 @@
     var news = $('newsSheet').getAttribute('data-version');
     $('tourBtn').addEventListener('click', function (e) { store.set('tour', 1); openTour(e.currentTarget); });
     /* each once per browser, on every layout, only on the week view; automated browsers need ?tour=1 / ?news=1 */
-    function later(fn) { setTimeout(function () { if (!document.hidden && state.view === 'week') fn(); }, 1400); }
+    function later(fn) { setTimeout(function () { if (!document.hidden && state.view === 'week' && !tool.open) fn(); }, 1400); }
     var asked = function (name) { return !navigator.webdriver || new RegExp('[?&]' + name + '=1(&|$)').test(location.search); };
     /* a first visit: everything is new to them, so the tour stands in for this release's news too */
     if (!store.get('tour', 0)) { if (asked('tour')) later(function () { store.set('tour', 1); store.set('news', news); openTour(null); }); }
@@ -3795,6 +3813,7 @@
   /* ---------- personal extra classes (stored only in this browser, per group and term) ---------- */
   var EXTRA_LIMIT = 30;
   var EXTRA_COLORS = ['#bf5af2', '#ff9f0a', '#30d158', '#64d2ff', '#ff375f', '#5e5ce6'];
+  var EXTRA_KINDS = { exam: 'Egzamin', credit: 'Zaliczenie' };  /* an own class may be a date for the session sheet */
   function extrasKey() { return 'extras:' + hideKey(); }
   function validClock(s) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || '')); }
   function validExtra(x) {
@@ -3826,6 +3845,7 @@
         dow: x.weekly ? Number(x.dow) : null,
         date: x.weekly ? null : x.date,
         from: x.from || todayIso(),
+        kind: !x.weekly && EXTRA_KINDS[x.kind] ? x.kind : null,
         catchup: x.weekly ? null : validCatchup(x.catchup)
       };
     });
@@ -3850,7 +3870,7 @@
       start: item.start,
       end: item.end,
       subject_full: item.title,
-      type_full: 'Moje zajęcia',
+      type_full: EXTRA_KINDS[item.kind] || 'Moje zajęcia',
       room: item.room || '-',
       extra: item.id,
       catchup: item.catchup || null
@@ -3993,13 +4013,13 @@
     return o;
   }
   /* one-of-several choice as toggle chips; used instead of <select>, whose WebKit rendering trips the CSP */
-  /* a choice row as one line of equal buttons; short labels replace long ones, the long one stays the label */
+  /* a choice row as one line of equal buttons; short labels, if given, replace long ones, the long one stays the label */
   function evenChoices(wrap, short) {
     var row = wrap.querySelector('.choices');
     row.classList.add('even');
     Array.prototype.forEach.call(row.children, function (b, i) {
       var long = b.textContent;
-      if (short[i] === long) return;
+      if (!short || short[i] === long) return;
       // the spoken name must contain the visible text (WCAG 2.5.3): "Nd" is not in "Niedziela"
       b.setAttribute('aria-label', long.toLowerCase().indexOf(short[i].toLowerCase()) >= 0 ? long : long + ' (' + short[i] + ')');
       b.textContent = short[i];
@@ -4325,47 +4345,76 @@
   }
 
   /* ---------- "the plan changed since your last visit" ---------- */
+  function seenKey() { return 'seen:' + hideKey(); }  /* per group and term, like the hidden subjects */
+  /* before the first render, so a changed class carries its tag from the start */
+  function findChanges() {
+    var before = store.get(seenKey(), null);
+    var d = Array.isArray(before) && before.length ? window.PlanICS.planChanges(before, state.fingerprint, state.hidden) : null;
+    state.changes = d;
+    state.changed = null;
+    if (!d) { store.set(seenKey(), state.fingerprint); return; }
+    state.changed = {};
+    d.added.forEach(function (l) { state.changed[window.PlanICS.lessonKey(l)] = 'Nowe'; });
+    d.moved.forEach(function (m) {
+      state.changed[window.PlanICS.lessonKey(m.to)] = m.from.start === m.to.start && m.from.end === m.to.end ? 'Zmiana sali' :
+        m.from.room === m.to.room ? 'Zmiana godziny' : 'Zmiana godziny i sali';
+    });
+  }
   function initChanges() {
-    var key = 'seen:' + groupCode();
-    var now = PI.fingerprint(state.official);
-    var before = store.get(key, null);
-    if (!before || !before.length) { store.set(key, now); return; }
-    var d = PI.diff(before, now);
-    if (!d.added.length && !d.removed.length) return;
+    var d = state.changes;
+    if (!d) return;
     var parts = [];
+    if (d.moved.length) parts.push(d.moved.length + ' ' + PI.plural(d.moved.length, 'przeniesione zajęcia', 'przeniesione zajęcia', 'przeniesionych zajęć'));
     if (d.added.length) parts.push(d.added.length + ' ' + PI.plural(d.added.length, 'nowe zajęcia', 'nowe zajęcia', 'nowych zajęć'));
     if (d.removed.length) parts.push(d.removed.length + ' ' + PI.plural(d.removed.length, 'usunięte', 'usunięte', 'usuniętych'));
     $('changeText').textContent = 'Plan zmienił się od ostatniej wizyty: ' + parts.join(', ') + '.';
     $('changeNotice').hidden = false;
-    $('changeOk').addEventListener('click', function () { store.set(key, now); $('changeNotice').hidden = true; });
+    $('changeOk').addEventListener('click', function () {
+      store.set(seenKey(), state.fingerprint);
+      state.changes = state.changed = null;
+      $('changeNotice').hidden = true;
+      render();
+      if (state.view === 'list') { renderList(); applyFocus(); }
+    });
     $('changeShow').addEventListener('click', function () {
       openTool('Zmiany w planie', function (body) {
-        [['Nowe lub przeniesione', d.added], ['Usunięte lub przeniesione', d.removed]].forEach(function (sec) {
-          if (!sec[1].length) return;
-          h3(body, sec[0] + ' (' + sec[1].length + ')');
-          var ul = body.appendChild(el('ul', 'rows'));
-          sec[1].forEach(function (l) {
-            ul.appendChild(rowItem(shortDate(l.date), l.start + '–' + l.end + ' · ' + subjectLabel(l) + (l.type_full && !isReservation(l) ? ' · ' + l.type_full : ''), l.room && l.room !== '-' ? l.room : ''));
-          });
-        });
-        para(body, 'Zajęcia, którym zmieniła się sala lub godzina, są na obu listach. „OK” pod komunikatem zapisuje obecny plan jako przejrzany.', 'muted');
+        drawChanges(body, d, h3);
+        para(body, 'Nowe i przeniesione zajęcia mają w planie etykietę. „OK” pod komunikatem zapisuje obecny plan jako przejrzany i ją usuwa.', 'muted');
       });
     });
+  }
+  /* moved, new and removed classes as lists; `title` writes a list's heading */
+  function drawChanges(body, d, title) {
+    var label = function (l) { return subjectLabel(l) + (l.type_full && !isReservation(l) ? ' · ' + l.type_full : ''); };
+    var room = function (l) { return l.room && l.room !== '-' ? l.room : ''; };
+    var section = function (name, items, row) {
+      if (!items.length) return;
+      title(body, name + ' (' + items.length + ')');
+      var ul = body.appendChild(el('ul', 'rows'));
+      items.forEach(function (x) { ul.appendChild(row(x)); });
+    };
+    var plain = function (l) { return rowItem(shortDate(l.date), l.start + '–' + l.end + ' · ' + label(l), room(l)); };
+    section('Przeniesione', d.moved, function (m) {
+      var hours = function (l) { return l.start + '–' + l.end; };
+      var newTime = hours(m.from) !== hours(m.to), newRoom = m.from.room !== m.to.room;
+      var side = function (l) { return [newTime ? hours(l) : '', newRoom ? (room(l) ? 'sala ' + room(l) : 'bez sali') : ''].filter(Boolean).join(', '); };
+      var what = el('span', null, side(m.from) + ' → ');
+      what.appendChild(el('b', null, side(m.to)));
+      return rowItem(shortDate(m.to.date), (newTime ? '' : hours(m.to) + ' · ') + label(m.to), newRoom ? '' : room(m.to), what);
+    });
+    section('Nowe', d.added, plain);
+    section('Usunięte', d.removed, plain);
   }
 
   /* ---------- server-built plan history (zmiany.json from the data branch's git history) ---------- */
   var historyFeed = null;
-  function historyRow(l) {
-    var dash = l[3] === '-' || l[3] === '–';
-    var label = dash ? (l[4] || 'Rezerwacja') : l[3];
-    var type = dash ? '' : l[4];
-    return rowItem(shortDate(l[0]), l[1] + '–' + l[2] + ' · ' + label + (type ? ' · ' + type : ''),
-                   l[5] && l[5] !== '-' ? l[5] : '');
+  function historyLesson(l) {
+    return { date: l[0], start: l[1], end: l[2], subject_full: l[3], type_full: l[4], room: l[5] };
   }
   function drawHistory(body, feed) {
     body.replaceChildren();
     var days = Number(feed && feed.days) || 30;
-    para(body, 'Zmiany planu z ostatnich ' + days + ' dni, od najnowszej. Zajęcia, którym zmieniła się sala albo godzina, są na obu listach.', 'muted');
+    para(body, 'Zmiany planu z ostatnich ' + days + ' dni, od najnowszej.', 'muted');
     if (planFile !== 'plan.ics') para(body, 'Historia dotyczy bieżącego semestru grupy.', 'muted');
     var changes = (feed && feed.changes) || [];
     if (!changes.length) {
@@ -4377,12 +4426,8 @@
       var title = at.length >= 10 ? fmtFullDate(at.slice(0, 10)) : 'Zmiana';
       if (at.length >= 16) title += ', ' + at.slice(11, 16);
       h3(body, title);
-      [['Nowe lub przeniesione', change.added || []], ['Usunięte lub przeniesione', change.removed || []]].forEach(function (sec) {
-        if (!sec[1].length) return;
-        para(body, sec[0] + ' (' + sec[1].length + ')', 'history-sub');
-        var ul = body.appendChild(el('ul', 'rows'));
-        sec[1].forEach(function (l) { ul.appendChild(historyRow(l)); });
-      });
+      drawChanges(body, window.PlanICS.pairMoves((change.added || []).map(historyLesson), (change.removed || []).map(historyLesson)),
+        function (parent, text) { return para(parent, text, 'history-sub'); });
     });
     para(body, 'Listy pochodzą z kolejnych wersji kalendarza grupy publikowanych po odświeżeniu planów.', 'muted');
   }
@@ -4542,6 +4587,123 @@
     });
   }
 
+  /* ---------- settings on another device: a link (or its QR code) made and read in the browser (transfer.js) ---------- */
+  function savedByKey(prefix) {
+    var out = {};
+    try {
+      for (var i = 0; i < window.localStorage.length; i++) {
+        var k = window.localStorage.key(i);
+        if (k.indexOf('planwat:' + prefix) === 0) out[k.slice(('planwat:' + prefix).length)] = store.get(k.slice('planwat:'.length), []);
+      }
+    } catch (e) { /* no storage: nothing to carry */ }
+    Object.keys(out).forEach(function (k) { if (!Array.isArray(out[k])) delete out[k]; });
+    return out;
+  }
+  function moveData() {
+    var extras = savedByKey('extras:');
+    Object.keys(extras).forEach(function (k) { extras[k] = extras[k].filter(validExtra); });
+    return { favs: store.get('favs', []), hide: savedByKey('hide:'), extras: extras };
+  }
+  /* what a set of settings holds, one line per kind */
+  function listSettings(body, data) {
+    var ul = el('ul', 'rows'), count = function (o) { return Object.keys(o).filter(function (k) { return o[k].length; }); };
+    var add = function (name, text) { if (text) ul.appendChild(rowItem(name, text)); };
+    var per = function (o) { return count(o).map(function (k) { return k.replace(/:.*/, '') + ' (' + o[k].length + ')'; }).join(', '); };
+    add('Ulubione', data.favs.join(', '));
+    add('Ukryte przedmioty', per(data.hide));
+    add('Własne zajęcia', per(data.extras));
+    if (ul.childNodes.length) body.appendChild(ul);
+    return ul.childNodes.length;
+  }
+  function openMove() {
+    openTool('Przenieś ustawienia', function (body) {
+      para(body, 'Zeskanuj kod drugim telefonem albo wyślij sobie link, a przeniesiesz ulubione grupy, ukryte przedmioty i własne zajęcia. Bez konta: ustawienia są w samym linku i nie trafiają na serwer PlanWAT. Kto ma link, ten je zobaczy.');
+      var data = moveData();
+      if (listSettings(body, data)) {
+        var url = location.origin + location.pathname + toolHash('przenies', { dane: window.PlanTransfer.encode(data) });
+        var grid = window.PlanQR.matrix(url);
+        if (grid) {
+          var card = body.appendChild(el('figure', 'qr-card')), side = grid.length + 8;
+          var svg = card.appendChild(document.createElementNS(SVGNS, 'svg'));
+          svg.setAttribute('viewBox', '0 0 ' + side + ' ' + side);
+          svg.setAttribute('role', 'img');
+          svg.setAttribute('aria-label', 'Kod QR z Twoimi ustawieniami');
+          svg.setAttribute('shape-rendering', 'crispEdges');
+          svg.setAttribute('id', 'moveCode');
+          svg.appendChild(document.createElementNS(SVGNS, 'path')).setAttribute('d', window.PlanQR.path(grid, 4));
+          card.appendChild(el('b', null, 'Moje ustawienia'));
+        } else para(body, 'Tych ustawień jest za dużo na kod QR. Wyślij sobie link.', 'muted');
+        var copy = body.appendChild(el('button', 'dl'));
+        copy.type = 'button';
+        copy.id = 'moveCopy';
+        copy.append(icon('copy'), 'Kopiuj link z ustawieniami');
+        copy.addEventListener('click', function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(function () { toast('Skopiowano link z ustawieniami'); }, function () { toast('Nie udało się skopiować linku'); });
+          } else toast('Nie udało się skopiować linku');
+        });
+      } else para(body, 'Nie masz tu jeszcze nic do przeniesienia: ulubionych grup, ukrytych przedmiotów ani własnych zajęć.', 'muted');
+
+      h3(body, 'Mam link z innego urządzenia');
+      para(body, 'Otwórz go w tej przeglądarce albo wklej tutaj. Wklejanie przydaje się w zainstalowanej aplikacji na iPhonie, bo linki otwierają się w Safari.', 'muted');
+      var input = el('input');
+      input.type = 'text';
+      input.id = 'movePaste';
+      input.autocomplete = 'off';
+      input.placeholder = 'Wklej link';
+      body.appendChild(field('Link', input));
+      var open = body.appendChild(el('button', 'dl', 'Sprawdź link'));
+      open.type = 'button';
+      open.id = 'moveOpen';
+      open.addEventListener('click', function () {
+        var link = parseHash(input.value.trim().replace(/^[^#]*/, ''));
+        if (!link || link.tool !== 'przenies') { toast('To nie jest link z ustawieniami PlanWAT'); input.focus(); return; }
+        openReceived(link.params.dane);
+      });
+    });
+  }
+  /* settings from a link are shown first and saved only on a tap: a link can come from anyone */
+  function openReceived(text) {
+    var data = window.PlanTransfer.decode(text);
+    openTool('Ustawienia z linku', function (body) {
+      if (!data) { para(body, 'Ten link jest uszkodzony albo niepełny. Skopiuj go jeszcze raz na urządzeniu, z którego przenosisz ustawienia.'); return; }
+      para(body, 'Zapisać te ustawienia w tej przeglądarce?');
+      listSettings(body, data);
+      para(body, 'Ulubione i własne zajęcia dopiszemy do tych, które już tu masz. Ukryte przedmioty z linku zastąpią Twój wybór w tych samych grupach.', 'muted');
+      var actions = body.appendChild(el('div', 'session-actions'));
+      var save = actions.appendChild(el('button', 'dl primary', 'Zapisz tutaj'));
+      save.type = 'button';
+      save.id = 'moveSave';
+      save.addEventListener('click', function () {
+        var favs = store.get('favs', []);
+        store.set('favs', favs.concat(data.favs.filter(function (g) { return favs.indexOf(g) < 0; })));
+        Object.keys(data.hide).forEach(function (k) { store.set('hide:' + k, data.hide[k]); });
+        Object.keys(data.extras).forEach(function (k) {
+          var mine = store.get('extras:' + k, []);
+          store.set('extras:' + k, window.PlanTransfer.mergeExtras(Array.isArray(mine) ? mine : [], data.extras[k], EXTRA_LIMIT));
+        });
+        location.reload();
+      });
+      var no = actions.appendChild(el('button', 'link', 'Nie zapisuj'));
+      no.type = 'button';
+      no.addEventListener('click', function () { $('toolClose').click(); });
+    });
+  }
+
+  /* a row of the session sheet or of my own classes: capsule, name, details */
+  function myRow(tag, cls, name, details) {
+    var row = el(tag, cls);
+    row.style.setProperty('--c', safeColor(state.data.subjectColors[name]));
+    row.appendChild(el('span', 'cap'));
+    var main = row.appendChild(el('span', 'my-main'));
+    main.appendChild(el('b', null, name));
+    var bits = main.appendChild(el('span', 'my-bits'));
+    details.filter(Boolean).forEach(function (d, i, all) {
+      bits.append(el('span', null, d + (i < all.length - 1 ? ' ·' : '')), ' ');
+    });
+    return row;
+  }
+
   /* ---------- exam session: individual exams and credits, not the whole "Sesja ..." blocks ---------- */
   function openSession(link) {
     if (!link || link.kind !== 'tool' || link.tool !== 'sesja') link = null;
@@ -4551,12 +4713,22 @@
     var remind = [0, 15, 30, 60, 1440].indexOf(Number(p.remind)) >= 0 ? Number(p.remind) : 15;
     var today = todayIso();
     var semesterStart = (state.official.meta && state.official.meta.semesterStart) || state.official.weeks[0].monday;
-    var all = PI.session(state.official, today, { from: semesterStart });
+    var all = PI.session(state.data, today, { from: semesterStart });  /* the plan's dates and the student's own */
     function sessionParams() {
       var out = { kind: kind };
       if (past) out.past = '1';
       out.remind = String(remind);
       return out;
+    }
+    function daysAway(date) {
+      var n = PI.dayNumber(date) - PI.dayNumber(today), days = Math.abs(n) + ' ' + PI.plural(Math.abs(n), 'dzień', 'dni', 'dni');
+      return n === 0 ? 'dziś' : n === 1 ? 'jutro' : n > 1 ? 'za ' + days : days + ' temu';
+    }
+    function roomOf(x) { return x.room && x.room !== '-' ? x.room : ''; }
+    /* back from the form: the sheet as it was, with the new date in it */
+    function reopen() {
+      openSession({ kind: 'tool', tool: 'sesja', params: sessionParams() });
+      $('sessionAdd').focus({ preventScroll: true });
     }
     function refocus(id) {
       var row = $(id);
@@ -4572,10 +4744,15 @@
           });
           para(body, 'Sesja w planie: ' + ranges.join(' · ') + '.', 'muted');
         }
-        para(body, 'Terminy egzaminów i zaliczeń pochodzą z planu. Terminy dodatkowe, poprawkowe i ustne mogą być podane tylko w e-dziekanacie — sprawdź je przed sesją.');
-        body.appendChild(choices('Rodzaj', 'sessionKind',
+        var soon = all.filter(function (x) { return x.date > today || (x.date === today && toMin(x.end) > nowMinutes()); })[0];
+        if (soon) {
+          var lead = body.appendChild(myRow('div', 'session-next', soon.subject,
+            [shortDate(soon.date), soon.start + '–' + soon.end, roomOf(soon), EXTRA_KINDS[soon.kind]]));
+          lead.querySelector('.my-main').prepend(el('span', null, 'Najbliższy termin ' + daysAway(soon.date)));
+        }
+        body.appendChild(evenChoices(choices('Rodzaj', 'sessionKind',
           [['all', 'Wszystkie'], ['exam', 'Egzaminy'], ['credit', 'Zaliczenia']], kind,
-          function (v) { kind = v; draw(); refocus('sessionKind'); }));
+          function (v) { kind = v; draw(); refocus('sessionKind'); })));
 
         var pastLabel = body.appendChild(el('label', 'check'));
         var pastCb = pastLabel.appendChild(el('input'));
@@ -4591,35 +4768,39 @@
         });
 
         if (!items.length) {
-          var empty = para(body, past ? 'Brak terminów tego rodzaju w planie.' : 'Brak nadchodzących terminów tego rodzaju w planie. Zaznacz „Pokaż minione terminy”, żeby zobaczyć całą sesję.', 'muted');
+          var empty = para(body, past ? 'Brak terminów tego rodzaju w planie.' : 'Brak nadchodzących terminów tego rodzaju w planie.', 'muted');
           empty.setAttribute('role', 'status');
         } else {
-          var by = {};
-          items.forEach(function (x) { (by[x.date] = by[x.date] || []).push(x); });
-          Object.keys(by).sort().forEach(function (date) {
-            var diff = PI.dayNumber(date) - PI.dayNumber(today);
-            var rel = diff === 0 ? 'dziś' : diff === 1 ? 'jutro' : diff > 1 ? 'za ' + diff + ' ' + PI.plural(diff, 'dzień', 'dni', 'dni') : Math.abs(diff) + ' ' + PI.plural(Math.abs(diff), 'dzień', 'dni', 'dni') + ' temu';
-            var head = body.appendChild(el('div', 'session-day'));
-            head.appendChild(el('h3', null, DOW_PL[DAY_ORDER[dowIndex(date)]] + ' ' + fmtDayDate(isoToLocalDate(date))));
-            head.appendChild(el('span', null, rel));
-            var ul = body.appendChild(el('ul', 'session-list'));
-            by[date].forEach(function (x) {
-              var li = el('li', 'session-row');
-              var kindLabel = x.kind === 'exam' ? 'Egzamin' : 'Zaliczenie';
-              var typeText = TYPE_SHORT[x.type] || x.type;
-              var main = li.appendChild(el('span', 'session-main'));
-              main.appendChild(el('b', null, x.subject));
-              // the tag already names the kind: the type is repeated only when it says something else
-              main.appendChild(el('span', 'session-time', [x.start + '–' + x.end, typeText && typeText !== kindLabel ? typeText : '', x.room && x.room !== '-' ? x.room : '']
-                .filter(Boolean).join(' · ')));
-              li.appendChild(el('span', 'tag session-tag', kindLabel));
-              ul.appendChild(li);
-            });
+          var ul = body.appendChild(el('ul', 'mylist'));
+          items.forEach(function (x) {
+            var typeText = TYPE_SHORT[x.type] || x.type, kindLabel = EXTRA_KINDS[x.kind], day = fmtDayDate(isoToLocalDate(x.date)).split(' ');
+            // the tag already names the kind: the type is repeated only when it says something else
+            var li = ul.appendChild(myRow('li', 'session-row' + (x.date < today ? ' is-past' : ''), x.subject,
+              [DOW_SHORT[dowIndex(x.date)] + ' ' + x.start + '–' + x.end, typeText !== kindLabel && typeText, roomOf(x)]));
+            var date = el('span', 'my-date');
+            date.append(el('b', null, day[0]), ' ' + day[1]);
+            li.prepend(date);
+            var side = li.appendChild(el('span', 'my-side'));
+            side.append(el('span', 'tag', kindLabel), el('span', null, daysAway(x.date)));
+            var own = x.extra && state.extraItems.filter(function (it) { return it.id === x.extra; })[0];
+            if (own) {
+              var edit = li.querySelector('.my-main').appendChild(el('span', 'my-acts')).appendChild(el('button', 'link', 'Edytuj'));
+              edit.type = 'button';
+              edit.setAttribute('aria-label', 'Edytuj mój termin: ' + x.subject);
+              edit.addEventListener('click', function () { openExtras(own, reopen); });
+            }
           });
         }
+        var add = body.appendChild(el('button', 'dl', 'Dodaj egzamin lub zaliczenie'));
+        add.type = 'button';
+        add.id = 'sessionAdd';
+        add.addEventListener('click', function () {
+          openExtras({ id: null, title: '', room: '', start: '10:00', end: '12:00', weekly: false, kind: kind === 'credit' ? 'credit' : 'exam', date: today, from: today }, reopen);
+        });
+        para(body, 'W planie może brakować terminów poprawkowych i ustnych. Sprawdź je w e‑dziekanacie i dopisz tutaj.');
 
         h3(body, 'Kalendarz');
-        para(body, 'Pobierz tylko egzaminy i zaliczenia — bez zwykłych zajęć. Plik jest jednorazowy; wybierz przypomnienie.', 'muted');
+        para(body, 'Same egzaminy i zaliczenia, bez zwykłych zajęć. Plik nie aktualizuje się sam.', 'muted');
         body.appendChild(evenChoices(choices('Przypomnienie', 'sessionRemind',
           [[0, 'Brak przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
           function (v) {
@@ -4647,8 +4828,9 @@
   }
 
   /* ---------- my own extra classes ---------- */
-  function openExtras() {
-    var editing = null;
+  /* the list of own classes; with `first` its form opens on that entry, and `back` says where to go when it is done */
+  function openExtras(first, back) {
+    var editing = first ? JSON.parse(JSON.stringify(first)) : null;
     function defaultTimes() {
       var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
       var s = Math.ceil((m + 10) / 15) * 15;
@@ -4674,14 +4856,15 @@
       return out;
     }
     function drawForm(body, draft) {
-      var weekly = !!draft.weekly;
+      var weekly = !!draft.weekly, kind = EXTRA_KINDS[draft.kind] ? draft.kind : '';
       var form = body.appendChild(el('div', 'extra-form'));
+      form.appendChild(evenChoices(choices('Rodzaj', 'extraKind', [['', 'Zajęcia'], ['exam', 'Egzamin'], ['credit', 'Zaliczenie']], kind,
+        function (v) { kind = v; refresh(); })));
       var title = el('input');
       title.type = 'text';
       title.id = 'extraTitle';
       title.maxLength = 80;
       title.value = draft.title || '';
-      title.placeholder = 'np. SKS, konsultacje, projekt';
       title.autocomplete = 'off';
       form.appendChild(field('Nazwa', title));
       var room = el('input');
@@ -4689,16 +4872,15 @@
       room.id = 'extraRoom';
       room.maxLength = 40;
       room.value = draft.room || '';
-      room.placeholder = 'np. 314 S (opcjonalnie)';
+      room.placeholder = 'np. 314 S';
       room.autocomplete = 'off';
-      form.appendChild(field('Sala', room));
 
       var weeklyLabel = form.appendChild(el('label', 'check'));
       var weeklyCb = weeklyLabel.appendChild(el('input'));
       weeklyCb.type = 'checkbox';
       weeklyCb.id = 'extraWeekly';
       weeklyCb.checked = weekly;
-      weeklyLabel.appendChild(document.createTextNode('Powtarza się co tydzień'));
+      weeklyLabel.appendChild(document.createTextNode('Co tydzień, do końca semestru'));
 
       var dateIn = el('input');
       dateIn.type = 'date';
@@ -4733,6 +4915,7 @@
       end.value = draft.end;
       times.appendChild(field('Od', start));
       times.appendChild(field('Do', end));
+      form.appendChild(field('Sala (opcjonalnie)', room));
       var warn = form.appendChild(el('p', 'form-warn'));
       warn.id = 'extraWarn';
       warn.setAttribute('role', 'status');
@@ -4744,14 +4927,19 @@
           room: room.value.replace(/\s+/g, ' ').trim(),
           start: start.value,
           end: end.value,
-          weekly: weeklyCb.checked,
+          weekly: !kind && weeklyCb.checked,
+          kind: kind || null,
           dow: draft.dow == null ? dowIndex(todayIso()) : Number(draft.dow),
           date: dateIn.value,
           from: draft.from || todayIso()
         };
       }
       function refresh() {
-        weekly = weeklyCb.checked;
+        weekly = !kind && weeklyCb.checked;  /* an exam has a date, never a weekday */
+        weeklyLabel.hidden = !!kind;
+        $('toolTitle').textContent = (changing ? 'Edytuj ' : kind ? 'Nowy ' : 'Nowe ') + (kind ? 'termin' : 'zajęcia');
+        save.textContent = changing ? 'Zapisz zmiany' : kind ? 'Dodaj termin' : 'Dodaj zajęcia';
+        title.placeholder = kind ? 'np. Matematyka II' : 'np. SKS, konsultacje, projekt';
         dateField.hidden = weekly;
         dowWrap.hidden = !weekly;
         var item = current();
@@ -4764,11 +4952,6 @@
         if (item.start >= item.end) {
           warn.className = 'form-warn clash';
           warn.textContent = 'Koniec musi być później niż początek.';
-          return;
-        }
-        if (!item.title) {
-          warn.className = 'form-warn';
-          warn.textContent = 'Wpisz nazwę, a sprawdzimy, czy nie koliduje z Twoim planem.';
           return;
         }
         if (!item.weekly && (!item.date || item.date < dateIn.min || item.date > dateIn.max)) {
@@ -4794,7 +4977,7 @@
       var actions = form.appendChild(el('div', 'session-actions'));
       // "Add" opens the form with a blank draft (no id): only a saved entry is being changed
       var changing = !!(editing && editing.id);
-      var save = actions.appendChild(el('button', 'dl primary', changing ? 'Zapisz zmiany' : 'Dodaj zajęcia'));
+      var save = actions.appendChild(el('button', 'dl primary'));
       save.type = 'button';
       save.id = 'extraSave';
       save.addEventListener('click', function () {
@@ -4810,17 +4993,19 @@
         } else state.extraItems.push(item);
         store.set(extrasKey(), state.extraItems);
         applyExtras();
-        toast(changing ? 'Zapisano zmiany' : 'Dodano zajęcia');
+        toast(changing ? 'Zapisano zmiany' : item.kind ? 'Dodano termin' : 'Dodano zajęcia');
         editing = null;
+        if (back) { back(); return; }
         draw();
-        var back = $('extraList') ? $('extraList').querySelector('.link') : $('extraAdd');
-        if (back) back.focus({ preventScroll: true });
+        var next = $('extraList') ? $('extraList').querySelector('.link') : $('extraAdd');
+        if (next) next.focus({ preventScroll: true });
       });
       var cancel = actions.appendChild(el('button', 'link', 'Anuluj'));
       cancel.type = 'button';
       cancel.id = 'extraCancel';
       cancel.addEventListener('click', function () {
         editing = null;
+        if (back) { back(); return; }
         draw();
         var add = $('extraAdd');
         if (add) add.focus({ preventScroll: true });
@@ -4829,25 +5014,27 @@
     }
     function draw() {
       openTool('Moje dodatkowe zajęcia', function (body) {
-        para(body, 'Dodaj własne zajęcia: SKS, konsultacje, projekt, korepetycje. Trafia tu też odrabianie zajęć dodane z „Gdzie odrobić?”. Widzisz je tylko Ty w tej przeglądarce — nie trafiają do oficjalnych statystyk, porównań ani planu innych osób.', 'muted');
         if (editing) {
           var draft = JSON.parse(JSON.stringify(editing));
           drawForm(body, draft);
           return;
         }
+        para(body, 'SKS, konsultacje, projekt, własny egzamin albo odrabianie z „Gdzie odrobić?”. Widzisz je tylko Ty, w tej przeglądarce. Nie liczą się do statystyk ani porównań.');
         if (!state.extraItems.length) {
-          para(body, 'Nie masz jeszcze dodatkowych zajęć.', 'muted');
+          para(body, 'Nie masz jeszcze dodatkowych zajęć.');
         } else {
-          var ul = body.appendChild(el('ul', 'extra-list'));
+          var ul = body.appendChild(el('ul', 'mylist'));
           ul.id = 'extraList';
-          state.extraItems.forEach(function (item) {
-            var li = el('li', 'extra-item');
-            var info = li.appendChild(el('span', 'extra-info'));
-            info.appendChild(el('b', null, item.title));
-            info.appendChild(el('span', null, schedule(item)));
+          var today = todayIso();
+          var isPast = function (x) { return !x.weekly && x.date < today; };
+          /* weekly ones by weekday, then dates to come, then past ones */
+          var order = function (x) { return (x.weekly ? '0' + x.dow : (isPast(x) ? '2' : '1') + x.date) + x.start; };
+          state.extraItems.slice().sort(function (a, b) { return order(a) < order(b) ? -1 : 1; }).forEach(function (item) {
+            var li = myRow('li', 'extra-item' + (isPast(item) ? ' is-past' : ''), item.title, [schedule(item), item.room]);
+            var info = li.querySelector('.my-main');
             if (item.catchup) info.appendChild(el('span', null, 'Odrabianie · ' + catchupLine(item.catchup)));
-            if (item.room) info.appendChild(el('span', null, 'Sala ' + item.room));
-            var actions = li.appendChild(el('span', 'extra-actions'));
+            if (item.kind) li.appendChild(el('span', 'my-side')).appendChild(el('span', 'tag', EXTRA_KINDS[item.kind]));
+            var actions = info.appendChild(el('span', 'my-acts'));
             if (item.catchup) {
               /* no Edytuj: a make-up class is another group's real class, its time is not mine to change */
               var go = actions.appendChild(el('a', 'link', 'Otwórz'));
@@ -4890,7 +5077,6 @@
           var title = $('extraTitle');
           if (title) title.focus({ preventScroll: true });
         });
-        para(body, 'Zajęcia cykliczne pokazujemy od dnia dodania do końca semestru. Możesz je później edytować albo usunąć.', 'muted');
       });
     }
     draw();
@@ -5881,8 +6067,9 @@
     $('statsBtn').addEventListener('click', openStats);
     $('sessionBtn').addEventListener('click', function () { openSession(); });
     $('historyBtn').addEventListener('click', openHistory);
+    $('moveBtn').addEventListener('click', openMove);
     $('subjectsBtn').addEventListener('click', openSubjects);
-    $('extrasBtn').addEventListener('click', openExtras);
+    $('extrasBtn').addEventListener('click', function () { openExtras(); });
     $('hiddenEdit').addEventListener('click', openSubjects);
     initHidden();
     $('compareBtn').addEventListener('click', function () { openCompare(); });
@@ -5904,6 +6091,7 @@
     state.data = data;
     state.extraTitles = data.extraTitles || [];
     state.ord = window.PlanInsights.ordinals(state.official);
+    findChanges();
     state.byDate = window.PlanInsights.byDate(data);
     state.days = DAY_ORDER.filter(function (k) {
       return WEEKEND.indexOf(k) < 0 || data.weeks.some(function (w) { return ((w.days && w.days[k]) || []).length > 0; });
@@ -6018,6 +6206,7 @@
        #odrab=<query>
        #sesja=<query>
        #mapa=<query>
+       #przenies=dane=<settings>     settings from another device (transfer.js): asked about, then spent
      A tool query is key=value parts joined by &, each value percent-encoded (`:` and `,` stay readable).
      Tool sheets rewrite the address with replaceState as their state changes and drop the link when closed. */
   var HASH_TOOLS = {  /* the keys each tool reads; anything else in a link is ignored */
@@ -6025,7 +6214,8 @@
     porownaj: ['groups', 'week'],
     odrab: ['subject', 'type', 'n', 'of', 'date', 'free'],
     sesja: ['kind', 'past', 'remind'],
-    mapa: ['tab', 'mode', 'arch', 'group']
+    mapa: ['tab', 'mode', 'arch', 'group'],
+    przenies: ['dane']
   };
   function decodeParam(text) {
     try { return decodeURIComponent(text); } catch (e) { return null; }
@@ -6100,6 +6290,10 @@
     else if (hash.tool === 'odrab') openCatchUpFromHash(hash);
     else if (hash.tool === 'sesja') openSession(hash);
     else if (hash.tool === 'mapa') openProfile(hash);
+    else if (hash.tool === 'przenies') {
+      history.replaceState(null, '', location.pathname + location.search);  /* private: not left in the address or its history */
+      openReceived(hash.params.dane);
+    }
   }
   function toWeekView() {
     if (state.view !== 'week') { var pref = state.view; setView('week', true); store.set('view', pref); }  /* a visit, not a new habit */
@@ -6930,6 +7124,7 @@
         var parsed = window.PlanICS.parse(state.rawText);
         state.subjects = window.PlanICS.subjectsOf(parsed);
         state.hidden = hiddenFor(store.get('hide:' + hideKey(), []), state.subjects);
+        state.fingerprint = window.PlanICS.fingerprint(window.PlanICS.toPlan(parsed));  /* hidden subjects too */
         var data = window.PlanICS.toPlan(window.PlanICS.withoutSubjects(parsed, state.hidden));
         if (!data.weeks.length) throw new Error('plik planu nie zawiera zajęć');
         boot(data);

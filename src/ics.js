@@ -371,6 +371,57 @@
     });
     return hidesAll(kept, subjects) ? [] : kept;
   }
+
+  /* ---------- "the plan changed since your last visit" (the group page and the front page) ---------- */
+  /* one class as a string; the browser keeps a visit's plan as a list of these */
+  function lessonKey(l) { return [l.date, l.start, l.end, l.subject_full, l.type_full, l.room].join('|'); }
+  function parseKey(k) {
+    var p = k.split('|');
+    return { date: p[0], start: p[1], end: p[2], subject_full: p[3], type_full: p[4], room: p[5] };
+  }
+  function fingerprint(plan) {
+    var out = [];
+    plan.weeks.forEach(function (w) {
+      Object.keys(w.days || {}).forEach(function (k) { w.days[k].forEach(function (l) { out.push(lessonKey(l)); }); });
+    });
+    return out;
+  }
+  /* A move is a removed and an added class of the same day, subject and type at a new time or room; the pair leaves
+     both lists. The rule of tools/plan_diff.py, so the page and the pull request comments call the same things moves. */
+  function pairMoves(added, removed) {
+    var byWhen = function (x, y) { return lessonKey(x) < lessonKey(y) ? -1 : 1; };
+    var kind = function (l) { return [l.date, l.subject_full, l.type_full].join('|'); };
+    var gone = {}, moved = [], left = [];
+    removed.slice().sort(byWhen).forEach(function (l) { var k = '=' + kind(l); (gone[k] = gone[k] || []).push(l); });
+    added.slice().sort(byWhen).forEach(function (l) {
+      var old = (gone['=' + kind(l)] || []).shift();
+      if (old) moved.push({ from: old, to: l }); else left.push(l);
+    });
+    var rest = [];
+    Object.keys(gone).forEach(function (k) { rest = rest.concat(gone[k]); });
+    return { added: left, removed: rest.sort(byWhen), moved: moved };
+  }
+  /* what changed between two fingerprints: { added, removed, moved: [{from, to}] }. Classes the student hides are left
+     out of both sides, so hiding or showing a subject is not a change. null when nothing changed, or when the two share
+     no class at all: that is another plan (a new term), not a change to this one. */
+  function planChanges(before, after, hidden) {
+    var hides = hiddenTest(hidden || []), a = {}, b = {}, shared = 0, added = [], removed = [];
+    var tally = function (keys, into) {
+      keys.forEach(function (k) {
+        var l = parseKey(k);
+        if (!hides(l.subject_full, l.type_full)) into['=' + k] = (into['=' + k] || 0) + 1;
+      });
+    };
+    tally(before, a);
+    tally(after, b);
+    Object.keys(b).forEach(function (k) {
+      if (a[k]) shared++;
+      for (var i = a[k] || 0; i < b[k]; i++) added.push(parseKey(k.slice(1)));
+    });
+    Object.keys(a).forEach(function (k) { for (var i = b[k] || 0; i < a[k]; i++) removed.push(parseKey(k.slice(1))); });
+    return shared && (added.length || removed.length) ? pairMoves(added, removed) : null;
+  }
+
   /* the parsed calendar without the hidden classes */
   function withoutSubjects(parsed, hidden) {
     if (!hidden || !hidden.length) return parsed;
@@ -556,6 +607,7 @@
 
   var PlanICS = { decode: decode, parse: parse, toPlan: toPlan, toIcs: toIcs, initialWeekIndex: initialWeekIndex,
     subjectsOf: subjectsOf, withoutSubjects: withoutSubjects, filterText: filterText,
+    lessonKey: lessonKey, fingerprint: fingerprint, pairMoves: pairMoves, planChanges: planChanges,
     hiddenFor: hiddenFor, hiddenTypes: hiddenTypes, hidesAll: hidesAll, typedTitle: typedTitle, plainTitle: plainTitle };
   if (typeof module === 'object' && module.exports) module.exports = PlanICS;
   else root.PlanICS = PlanICS;

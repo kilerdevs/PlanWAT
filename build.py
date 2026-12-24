@@ -136,9 +136,12 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
     group_tpl = (SRC / 'group.html').read_text(encoding='utf-8')
     ics_js = (SRC / 'ics.js').read_text(encoding='utf-8')
     insights_js = (SRC / 'insights.js').read_text(encoding='utf-8')
+    qr_js = (SRC / 'qr.js').read_text(encoding='utf-8')
+    transfer_js = (SRC / 'transfer.js').read_text(encoding='utf-8')
     campus_js = (SRC / 'campus.js').read_text(encoding='utf-8')
     places_js = (SRC / 'places.js').read_text(encoding='utf-8')
-    for name, code in (('ics.js', ics_js), ('insights.js', insights_js), ('campus.js', campus_js), ('places.js', places_js)):
+    for name, code in (('ics.js', ics_js), ('insights.js', insights_js), ('campus.js', campus_js), ('places.js', places_js),
+                       ('qr.js', qr_js), ('transfer.js', transfer_js)):
         if '@@' in code:
             raise BuildError(f'src/{name} must not contain "@@"')
 
@@ -170,7 +173,7 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
         # a card shot for this group (--og) becomes its social image; without one, the logo does
         shot = (out / group / 'og.png').is_file()
         og_card = (f'{group}/og.png', CARD_W, CARD_H, f'Plan zajęć grupy {group} — {SITE_NAME}') if shot else ()
-        write(f'{group}/index.html', render_group(group_tpl, '\n'.join((ics_js, insights_js, campus_js)), term,
+        write(f'{group}/index.html', render_group(group_tpl, '\n'.join((ics_js, insights_js, campus_js, qr_js, transfer_js)), term,
                                                   refreshed.get(group), by_group[group], assets=assets, site_url=site_url,
                                                   og=og_card, history=history_feeds is not None))
         if history_feeds is not None:

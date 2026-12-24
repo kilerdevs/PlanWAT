@@ -557,6 +557,24 @@ test('the Live card leads back to the week view from the other views', async ({ 
   await expect(page.locator('#weekBody .lesson.is-now')).toBeInViewport();
 });
 
+test('when today is over the Live card turns to the next day with classes', async ({ page }) => {
+  await openGroup(page, { at: new Date('2026-10-15T21:00:00+02:00') });
+  const live = page.locator('#live');
+  await expect(live).toContainText('Następne · jutro');
+  await live.click();
+  await expect(page.locator('#weekBody .lesson[data-date="2026-10-16"].flash')).toHaveCount(1);
+  // over a break it names the day and how far it is; the tap goes to that week
+  await openGroup(page, { at: new Date('2026-12-24T12:00:00+01:00') });
+  await expect(live).toContainText('Następne · czw 07.01 (za 14 dni)');
+  await live.click();
+  await expect(weekLabel(page)).toHaveText('04.01–09.01');
+  // after the last class there is nothing to show
+  await page.clock.setFixedTime(new Date('2027-02-22T23:00:00+01:00'));
+  await page.reload();
+  await expect(weekLabel(page)).not.toHaveText('\u00a0');
+  await expect(live).toBeHidden();
+});
+
 test('the chosen view is remembered', async ({ page }) => {
   await openGroup(page);
   await page.locator('#viewSeg button[data-view="list"]').click();
@@ -799,6 +817,45 @@ test('the session sheet lists exams and credits, filters them and exports them',
   await page.keyboard.press('Escape');
 });
 
+test('an exam I add shows in the session sheet and in the plan, and can be edited there', async ({ page }) => {
+  const problems = await openGroup(page);
+  await pressTool(page, '#sessionBtn');
+  await page.locator('#sessionAdd').click();
+  await expect(page.locator('#extraKind .choice[data-value="exam"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#extraWeekly')).toBeHidden();  // an exam has a date, not a weekday
+  await page.locator('#extraTitle').fill('Matematyka II');
+  await page.locator('#extraRoom').fill('2 S');
+  await page.locator('#extraDate').fill('2026-10-17');
+  await page.locator('#extraSave').click();
+  await expect(page.locator('#toolTitle')).toHaveText('Sesja egzaminacyjna');
+  await expect(tool(page).locator('.session-next')).toContainText('Najbliższy termin za 2 dni');
+  await expect(tool(page).locator('.session-next')).toContainText('sob 17.10 · 10:00–12:00 · 2 S · Egzamin');
+  const row = tool(page).locator('.session-row', { hasText: 'Matematyka II' });
+  await expect(row).toContainText('Egzamin');
+  await expect(row.locator('.my-date')).toHaveText('17 paź');
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 568 });  // the smallest phone: nothing is wider than the sheet
+  expect(await page.locator('#toolBody').evaluate((b) => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(0);
+  const box = (sel) => row.locator(sel).boundingBox();
+  const [date, cap, main] = [await box('.my-date'), await box('.cap'), await box('.my-main')];
+  expect(date.x + date.width).toBeLessThanOrEqual(cap.x);  // the date, the capsule, the name: side by side
+  expect(cap.x + cap.width).toBeLessThanOrEqual(main.x);
+  await page.setViewportSize(size);
+  await row.getByRole('button', { name: 'Edytuj mój termin: Matematyka II' }).click();
+  await page.locator('#extraStart').fill('09:00');
+  await page.locator('#extraSave').click();
+  await expect(row).toContainText('09:00–12:00');
+  const file = page.waitForEvent('download');
+  await page.locator('#sessionDownload').click();
+  expect(fs.readFileSync(await (await file).path(), 'utf-8')).toContain('DTSTART;TZID=Europe/Warsaw:20261017T090000');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.lesson.is-extra')).toContainText('Egzamin · mój termin');
+  await page.reload();
+  await expect(page.locator('.lesson.is-extra')).toHaveCount(1);
+  expect(problems).toEqual([]);
+  await noCsp(page);
+});
+
 test('my extra classes appear in the plan, survive a reload and stay out of the statistics', async ({ page }) => {
   const problems = await openGroup(page);
   await pressTool(page, '#extrasBtn');
@@ -1037,6 +1094,96 @@ test('a plan that changed since the last visit says what changed', async ({ page
   await expect(page.locator('#changeNotice')).toBeHidden();
 });
 
+test('a moved class is one change with both rooms, tagged in the plan until it is confirmed', async ({ page }) => {
+  await openGroup(page);
+  await page.evaluate(() => {
+    const key = 'planwat:seen:WCY26KY3S1';
+    const seen = JSON.parse(localStorage.getItem(key));
+    const i = seen.findIndex((k) => k.startsWith('2026-10-15|09:50|'));
+    seen[i] = seen[i].replace(/[^|]*$/, '203 65');
+    localStorage.setItem(key, JSON.stringify(seen));
+  });
+  // the front page marks the group once it is a favourite
+  await page.evaluate(() => localStorage.setItem('planwat:favs', '["WCY26KY3S1"]'));
+  await page.goto('/');
+  await expect(page.locator('#favList .pick')).toHaveText('WCY26KY3S1 Zmiany');
+  await expect(page.locator('#liveCards .now-group')).toContainText('Zmiany');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);  // the badge fits
+
+  await page.goto(GROUP);
+  await expect(page.locator('#changeText')).toHaveText('Plan zmienił się od ostatniej wizyty: 1 przeniesione zajęcia.');
+  await expect(page.locator('#weekBody .lesson .tag')).toHaveText(['Zmiana sali']);
+  await page.locator('#changeShow').click();
+  await expect(tool(page).locator('.rows li')).toHaveCount(1);
+  await expect(tool(page).locator('.rows .wide')).toHaveText('sala 203 65 → sala 314 S');
+  await page.keyboard.press('Escape');
+  await page.locator('#changeOk').click();
+  await expect(page.locator('#weekBody .lesson .tag')).toHaveCount(0);
+  await page.goto('/');
+  await expect(page.locator('#liveCards .now-card')).toHaveCount(1);
+  await expect(page.locator('#favList .pick')).toHaveText('WCY26KY3S1');
+  await noCsp(page);
+});
+
+test('hiding a subject is not a change of the plan', async ({ page }) => {
+  await openGroup(page);
+  await page.evaluate(() => localStorage.setItem('planwat:hide:WCY26KY3S1', '["Matematyka II"]'));
+  await page.reload();
+  await expect(page.locator('#hiddenNotice')).toBeVisible();
+  await expect(page.locator('#changeNotice')).toBeHidden();
+  await page.evaluate(() => localStorage.setItem('planwat:hide:WCY26KY3S1', '[]'));
+  await page.reload();
+  await expect(page.locator('.lesson').first()).toBeVisible();
+  await expect(page.locator('#changeNotice')).toBeHidden();
+});
+
+test('settings move to another browser with a link, after a confirmation', async ({ page, browser }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.name = t; return Promise.resolve(); } } });
+  });
+  const problems = await openGroup(page);
+  await pressTool(page, '#moveBtn');
+  await expect(tool(page)).toContainText('Nie masz tu jeszcze nic do przeniesienia');
+  await expect(page.locator('#moveCode')).toHaveCount(0);
+  await page.evaluate(() => {
+    localStorage.setItem('planwat:favs', '["WCY26KY3S1","WCY26KY1S1"]');
+    localStorage.setItem('planwat:hide:WCY26KY3S1', '["Matematyka II"]');
+    localStorage.setItem('planwat:extras:WCY26KY3S1', JSON.stringify([
+      { id: 'xa', title: 'SKS <b>żagle</b>', room: 'SWF', start: '18:00', end: '19:30', weekly: false, date: '2026-10-15', from: '2026-10-01' }]));
+  });
+  await page.reload();
+  await pressTool(page, '#moveBtn');
+  await expect(page.locator('#moveCode')).toBeVisible();
+  await page.locator('#moveCopy').click();
+  await expect(page.locator('#toast')).toContainText('Skopiowano link z ustawieniami');
+  const link = await page.evaluate(() => window.name);
+  expect(link).toMatch(/\/WCY26KY3S1\/#przenies=dane=[\w-]+$/);
+
+  const context = await browser.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Warsaw', locale: 'pl-PL' });
+  const other = await context.newPage();
+  await other.clock.setFixedTime(THURSDAY_1030);
+  await other.goto(link);
+  await expect(other.locator('#toolTitle')).toHaveText('Ustawienia z linku');
+  await expect(tool(other).locator('.rows li')).toHaveCount(3);
+  await expect(other).toHaveURL(ON_GROUP);  // the settings are not left in the address
+  expect(await other.evaluate(() => localStorage.getItem('planwat:favs'))).toBe(null);  // nothing saved before the tap
+  await other.locator('#moveSave').click();
+  await expect(other.locator('.lesson.is-extra')).toContainText('SKS <b>żagle</b>');
+  await expect(other.locator('#hiddenNotice')).toBeVisible();
+  await expect(other.locator('#favBtn')).toHaveAttribute('aria-pressed', 'true');
+  await context.close();
+
+  // pasted instead of opened; anything else is refused
+  await page.locator('#movePaste').fill('https://example.com/#sesja=kind=all');
+  await page.locator('#moveOpen').click();
+  await expect(page.locator('#toast')).toContainText('To nie jest link z ustawieniami');
+  await page.locator('#movePaste').fill(link);
+  await page.locator('#moveOpen').click();
+  await expect(page.locator('#toolTitle')).toHaveText('Ustawienia z linku');
+  expect(problems).toEqual([]);
+  await noCsp(page);
+});
+
 test('tool links open the sheet their address describes and keep it current', async ({ page }) => {
   const closeSheet = async () => {
     await page.locator('#toolClose').click();
@@ -1136,15 +1283,14 @@ test('the plan history tool stays hidden without a feed and renders documented c
   await expect(sheet.locator('.skel')).toHaveCount(0);
   await expect(sheet.locator('h3')).toHaveText(['05.12.2026, 06:30', '03.12.2026, 12:15']);
   await expect(sheet.locator('.history-sub')).toHaveText([
-    'Nowe lub przeniesione (1)', 'Usunięte lub przeniesione (1)', 'Usunięte lub przeniesione (1)',
+    'Przeniesione (1)', 'Usunięte (1)',
   ]);
-  await expect(sheet.locator('.rows li')).toHaveCount(3);
+  await expect(sheet.locator('.rows li')).toHaveCount(2);
   await expect(sheet.locator('.rows li').nth(0)).toContainText('pon 05.10');
   await expect(sheet.locator('.rows li').nth(0)).toContainText('Matematyka · Wykład');
-  await expect(sheet.locator('.rows li').nth(0)).toContainText('314 S');
-  await expect(sheet.locator('.rows li').nth(1)).toContainText('1.16/16');
-  await expect(sheet.locator('.rows li').nth(2)).toContainText('12:00–13:35 · Egzamin');
-  await expect(sheet.locator('.rows li').nth(2)).toContainText('2 S');
+  await expect(sheet.locator('.rows li').nth(0)).toContainText('sala 1.16/16 → sala 314 S');
+  await expect(sheet.locator('.rows li').nth(1)).toContainText('12:00–13:35 · Egzamin');
+  await expect(sheet.locator('.rows li').nth(1)).toContainText('2 S');
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#toolSheet')).opacity === '1');
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
@@ -1172,7 +1318,7 @@ test('the list view and the tool sheets have no serious or critical accessibilit
   expect(await scan()).toEqual([]);
   await page.locator('#viewSeg button[data-view="month"]').click();
   expect(await scan()).toEqual([]);
-  for (const id of ['#statsBtn', '#sessionBtn', '#roomsBtn', '#profileBtn', '#calBtn', '#extrasBtn', '#shareBtn']) {
+  for (const id of ['#statsBtn', '#sessionBtn', '#roomsBtn', '#profileBtn', '#calBtn', '#extrasBtn', '#moveBtn', '#shareBtn']) {
     await pressTool(page, id);
     await expect(tool(page)).toBeVisible();
     await expect(tool(page).locator('.skel')).toHaveCount(0);

@@ -232,14 +232,31 @@ test('real WME plan: holiday breaks, session ranges and the minute partition', (
   assert.ok(exams.length > 0 && exams.every((x) => x.date >= '2027-02-01' && !/^sesja/i.test(x.type)));
 });
 
-test('diff reports added and removed classes; a moved class shows as both', () => {
-  const before = planOf([L('2026-10-15', '08:00', '09:35', 'A'), L('2026-10-16', '08:00', '09:35', 'B')]);
+test('plan changes: a new room or hour is one move, the rest is added or removed', () => {
+  const before = planOf([L('2026-10-15', '08:00', '09:35', 'A'), L('2026-10-16', '08:00', '09:35', 'B'), L('2026-10-20', '08:00', '09:35', 'C')]);
   const after = planOf([L('2026-10-15', '08:00', '09:35', 'A', 'Wykład', '200 S'), L('2026-10-16', '08:00', '09:35', 'B'),
-    L('2026-10-16', '08:00', '09:35', 'B')]);
-  const d = I.diff(I.fingerprint(before), I.fingerprint(after));
-  assert.deepEqual(d.added.map((l) => l.room), ['200 S', '100 S']);
-  assert.deepEqual(d.removed.map((l) => l.room), ['100 S']);
-  assert.deepEqual(I.diff(I.fingerprint(REAL), I.fingerprint(REAL)), { added: [], removed: [] });
+    L('2026-10-16', '08:00', '09:35', 'B'), L('2026-10-21', '08:00', '09:35', 'C')]);
+  const changes = (a, b, hidden) => PlanICS.planChanges(PlanICS.fingerprint(a), PlanICS.fingerprint(b), hidden);
+  const d = changes(before, after);
+  assert.deepEqual(d.moved.map((m) => [m.from.room, m.to.room]), [['100 S', '200 S']]);
+  assert.deepEqual(d.added.map((l) => l.date + l.subject_full), ['2026-10-16B', '2026-10-21C']);  // another day is not a move
+  assert.deepEqual(d.removed.map((l) => l.date + l.subject_full), ['2026-10-20C']);
+  assert.equal(changes(REAL, REAL), null);
+  // a hidden subject is no change, whichever side it was hidden on
+  assert.deepEqual(changes(before, after, ['C']).removed, []);
+  assert.deepEqual(changes(before, after, [['A', 'Wykład']]).moved, []);
+  assert.equal(changes(before, planOf([L('2026-10-15', '08:00', '09:35', 'A'), L('2026-10-20', '08:00', '09:35', 'C')]), ['B']), null);
+  // another term shares no class with this one: a new plan, not 216 changes
+  assert.equal(changes(before, planOf([L('2027-03-01', '08:00', '09:35', 'Z')])), null);
+});
+
+test('moves pair classes of one day, subject and type in time order, once each', () => {
+  const d = PlanICS.pairMoves(
+    [L('2026-10-15', '11:40', '13:15', 'A'), L('2026-10-15', '09:50', '11:25', 'A'), L('2026-10-15', '15:00', '16:35', 'A')],
+    [L('2026-10-15', '08:00', '09:35', 'A'), L('2026-10-15', '13:30', '15:05', 'A'), L('2026-10-15', '08:00', '09:35', 'A', 'Ćwiczenia')]);
+  assert.deepEqual(d.moved.map((m) => m.from.start + '>' + m.to.start), ['08:00>09:50', '13:30>11:40']);
+  assert.deepEqual(d.added.map((l) => l.start), ['15:00']);
+  assert.deepEqual(d.removed.map((l) => l.type_full), ['Ćwiczenia']);
 });
 
 test('free windows shared by several groups', () => {

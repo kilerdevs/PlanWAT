@@ -132,7 +132,7 @@
   .cap i { display: block; width: 100%; height: var(--p, 100%); background: var(--c, var(--t3)); border-radius: 2px; }
   .now-body { flex: 1 1 auto; min-width: 0; }
   .now-body > span { display: block; }
-  .now-body > .now-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .now-body > .now-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
   .now-group { font-size: 0.8125rem; font-weight: 600; color: var(--t2); font-variant-numeric: tabular-nums; }
   .now-status { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; font-weight: 500; color: var(--t2); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .now-card.live .now-status { color: var(--accent-text); }
@@ -392,6 +392,8 @@
   }
   .pick:focus-visible { outline-color: var(--accent); }
   .pick:active { background: var(--s3); transform: scale(0.97); }
+  .changed { flex: none; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); font-size: 0.75rem; font-weight: 600; }
+  .now-group .changed { margin-left: 8px; }
   .pick svg { width: 14px; height: 14px; fill: currentColor; stroke: none; color: var(--t2); }
   @media (hover: hover) and (pointer: fine) {
     .pick:hover, .now-card:hover, .fac-card:hover, .pill:hover { background: var(--s3); }
@@ -731,6 +733,7 @@
         a.appendChild(svg);
       }
       a.appendChild(document.createTextNode(g));
+      a.setAttribute('data-pick', g);
       list.appendChild(a);
     });
     $(wrapId).hidden = !groups.length;
@@ -765,11 +768,17 @@
   var LIVE_MAX = 3;
   var plans = {};  /* group -> promise of its parsed plan, or null when it cannot be read */
   var ready = {};  /* group -> true once its promise has settled */
+  var changed = {};  /* group -> true when its plan is not the one seen on the last visit to its page */
+  var BADGE_MAX = 10;  /* favourites whose plans are read for the badge: each is a file to fetch */
   function loadPlan(g) {
     if (!plans[g]) {
       plans[g] = fetch(g + '/plan.ics', { credentials: 'same-origin' })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-        .then(function (buf) { var P = window.PlanICS; return P.toPlan(P.parse(P.decode(buf))); })
+        .then(function (buf) {
+          var P = window.PlanICS, parsed = P.parse(P.decode(buf)), plan = P.toPlan(parsed), seen = store.get('seen:' + g);
+          changed[g] = !!seen.length && !!P.planChanges(seen, P.fingerprint(plan), P.hiddenFor(store.get('hide:' + g), P.subjectsOf(parsed)));
+          return plan;
+        })
         .catch(function () { return null; })
         .then(function (plan) { ready[g] = true; return plan; });
     }
@@ -840,7 +849,8 @@
     cap.appendChild(bar);
     var body = el('span', 'now-body');
     var top = el('span', 'now-top');
-    top.appendChild(el('span', 'now-group', g));
+    var name = top.appendChild(el('span', 'now-group', g));
+    if (changed[g]) name.appendChild(el('span', 'changed', 'Zmiany'));
     var state = el('span', 'now-status');
     if (st.live) {
       state.appendChild(el('span', 'dot'));
@@ -862,8 +872,18 @@
     a.appendChild(body);
     return a;
   }
+  /* "Zmiany" beside a favourite whose plan changed; the group's page says what changed, and OK there clears it */
+  function renderBadges() {
+    store.get('favs').filter(function (g) { return known[g]; }).slice(0, BADGE_MAX).forEach(function (g) {
+      loadPlan(g).then(function () {
+        var a = document.querySelector('#favList [data-pick="' + g + '"]');
+        if (a && changed[g] && !a.querySelector('.changed')) a.append(' ', el('span', 'changed', 'Zmiany'));
+      });
+    });
+  }
   var liveToken = 0;
   function renderLive() {
+    renderBadges();
     var favs = store.get('favs').filter(function (g) { return known[g]; });
     var pool = (favs.length ? favs : store.get('recent').filter(function (g) { return known[g]; }).slice(0, 1)).slice(0, LIVE_MAX);
     var token = ++liveToken;
@@ -889,6 +909,8 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
   renderSaved();
   renderLive();
+  /* back from a group's page through the browser's page cache: what was confirmed there must not still be marked here */
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { plans = {}; changed = {}; renderSaved(); renderLive(); } });
   /* the entrance is over: a section shown from now on (a first star) rises at once, not after its load-time turn */
   setTimeout(function () { document.documentElement.classList.add('settled'); }, 1200);
   /* keep "now" honest while the page stays open */

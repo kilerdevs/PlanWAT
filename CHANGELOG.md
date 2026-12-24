@@ -17,6 +17,18 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ### Dodano
 
+- **Następne zajęcia po ostatnich** (`src/group.html`): karta „Teraz” nie znika już wieczorem ani w wolny dzień.
+  Pokazuje najbliższe zajęcia: „Następne · jutro”, a po przerwie „Następne · czw 07.01 (za 14 dni)”; dotknięcie otwiera
+  ich tydzień.
+- **Etykieta przy zmienionych zajęciach** (`src/group.html`): zajęcia nowe albo przeniesione od ostatniej wizyty mają
+  w planie etykietę („Nowe”, „Zmiana sali”, „Zmiana godziny”), dopóki nie potwierdzisz zmian przyciskiem „OK”.
+- **„Zmiany” na stronie głównej** (`src/index.html`): ulubiona grupa, której plan zmienił się od ostatniej wizyty na jej
+  stronie, jest oznaczona. Porównanie dzieje się w przeglądarce, dla najwyżej dziesięciu ulubionych grup.
+- **Własne terminy egzaminów** (`src/group.html`): „Sesja egzaminacyjna” ma przycisk „Dodaj egzamin lub zaliczenie”.
+  Dopisany termin widać w sesji, w planie i w pobranym `.ics`, a u góry arkusza stoi najbliższy termin z odliczaniem.
+- **Przenieś ustawienia** (`src/transfer.js`, `src/qr.js`): ulubione grupy, ukryte przedmioty i własne zajęcia trafiają na
+  inne urządzenie linkiem albo kodem QR. Bez konta i bez serwera: dane są w adresie po znaku `#`, a strona pyta, zanim je
+  zapisze. Kod QR rysuje przeglądarka, więc limit wagi `group-support-*.js` rośnie z 81 000 do 100 700 B.
 - **„Co nowego”** (`src/group.html`): po wydaniu z nowościami strona grupy raz pokazuje krótki arkusz ze slajdami
   i animacjami, takimi jak w przewodniku z pierwszej wizyty. Pokazuje się tylko osobom, które widziały już przewodnik
   (przy pierwszej wizycie przewodnik wystarczy), i tylko w widoku tygodnia.
@@ -49,11 +61,22 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   miejscu; podsumowanie wymienia wszystkie grupy. Porównanie zna te same klucze zajęć co narzędzia strony — zajęcia
   poza semestrem są przycinane, więc bot nie raportuje zmian, których strona i tak nie pokaże.
 
+### Zmieniono
+
+- **Sesja egzaminacyjna i Moje dodatkowe zajęcia** (`src/group.html`): oba arkusze mają jedną, zwartą listę z kolorem
+  przedmiotu. Terminy sesji stoją przy dacie, własne zajęcia są ułożone od najbliższych, a minione są przygaszone.
+  Formularz jest krótszy i od razu sprawdza kolizje, a „Pobierz terminy” wygląda na nieaktywne, gdy nie ma czego pobrać.
+
 ### Naprawiono
 
 - **Zapisany plan przetrwa aktualizację strony** (`src/sw.js`): każda zmiana dowolnego planu tworzyła nową wersję pamięci
   offline i kasowała poprzednią, razem z planami z „Zapisz na urządzeniu”. Teraz pamięć jest jedna: aktualizacja usuwa
   tylko style i skrypty, których nie używa żadna zapisana strona, a plany zapisane przez starszą wersję są przenoszone.
+- **Przeniesione zajęcia to jedna zmiana** (`src/ics.js`, `src/group.html`): w „Historii zmian” i w „Zmianach w planie”
+  nowa sala albo godzina jest jednym wierszem („sala 203 65 → sala 314 S”), a nie parą dodane i usunięte. Reguła jest ta
+  sama, co w bocie różnic planów (`tools/plan_diff.py`).
+- **Ukrycie przedmiotu nie jest zmianą planu** (`src/group.html`): „Moje przedmioty” wywoływały komunikat o usuniętych
+  zajęciach. Nowy semestr też nie jest już zgłaszany jako setki zmian.
 - **Karty społecznościowe grup trafiają do wdrożenia** (`buildcore/og.py`): przy budowie z względną ścieżką wyjścia
   (jak w `pages.yml`) karty zapisywały się w katalogu kodu zamiast w budowanej stronie, więc strony dalej pokazywały
   logo. Strzelanie dostaje teraz ścieżki bezwzględne.
