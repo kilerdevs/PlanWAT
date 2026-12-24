@@ -943,6 +943,7 @@ test('comparing groups shows both plans and the shared free time', async ({ page
 });
 
 test('on the smallest phone no tool is wider than its sheet and no text overlaps', async ({ page }) => {
+  test.slow();  // twelve sheets and as many page loads: over 30 s on a busy runner
   await page.setViewportSize({ width: 320, height: 568 });
   const fits = async (what) => expect(await page.locator('#toolBody').evaluate((b) => b.scrollWidth - b.clientWidth), what).toBeLessThanOrEqual(0);
   await openGroup(page);
@@ -974,6 +975,7 @@ test('on the smallest phone no tool is wider than its sheet and no text overlaps
   await expect(page.locator('#moveCode')).toBeVisible();
   await fits('moving settings');
   await close();
+  await page.goto('/');  // a new page: the sheet just closed is still clearing its link from the address
   await page.goto(GROUP + '#porownaj=groups=WCY26KY1S1');
   await expect(tool(page).locator('.cmp-row').first()).toBeVisible();
   await fits('comparison');
