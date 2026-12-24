@@ -1,5 +1,7 @@
 // The offline copy: once the service worker has seen the group page, it opens without a network.
 // Chromium only: Playwright drives service workers reliably there.
+const path = require('node:path');
+const fs = require('node:fs');
 const http = require('node:http');
 const { test, expect } = require('@playwright/test');
 
@@ -75,11 +77,14 @@ async function updatableSite(baseURL) {
   const site = { updated: false, url: '', close: () => {} };
   const NEW = 'assets/group-app-ffffffff.js';
   let old = '';
+  const published = fs.readdirSync(path.join(__dirname, '../../site'), { recursive: true })
+    .map((file) => '/' + String(file).split(path.sep).join('/').replace(/(^|\/)index\.html$/, '$1'));
   const server = http.createServer(async (req, res) => {
     try {
       const wanted = site.updated && req.url === '/' + NEW ? '/' + old : req.url;
-      if (site.updated && req.url === '/' + old) { res.writeHead(404).end(); return; }
-      const answer = await fetch(baseURL + wanted);
+      const known = published.find((address) => address === wanted);  // only the built files, whatever is asked for
+      if (!known || (site.updated && req.url === '/' + old)) { res.writeHead(404).end(); return; }
+      const answer = await fetch(baseURL + known);
       let body = Buffer.from(await answer.arrayBuffer());
       if (req.url === '/sw.js') {
         const sw = body.toString('utf-8');
