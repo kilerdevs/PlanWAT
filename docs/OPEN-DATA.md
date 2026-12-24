@@ -20,6 +20,7 @@ korzystać ktokolwiek; dokument opisuje ich kształt tak, żeby dało się ich u
 |---|---|---|
 | `groups.json` | lista wszystkich grup: kod, semestr, rok studiów | „Porównaj grupy”, wyszukiwarka 404 |
 | `rooms.json` | sale i każde zajęcie w nich | „Wolne sale” |
+| `rooms-subjects.json` | przedmiot i rodzaj każdego zajęcia z `rooms.json` | „Plan sali” |
 | `profiles.json` | profil tygodnia każdej grupy (cechy, pozycja na mapie, archetypy) | „Mapa planów” |
 | `year/<ROK>.json` | wszystkie zajęcia grup jednego roku (np. `year/WCY22.json`) | „Odrabianie” |
 
@@ -51,6 +52,17 @@ Obiekt:
 ```
 
 Oznacza to: sala o indeksie `0`, dzień `9784` (czwartek 15.10.2026), 09:50–11:20.
+
+### `rooms-subjects.json`
+
+Obiekt do czytania razem z `rooms.json`:
+
+- `names` — pary `[przedmiot, rodzaj zajęć]`,
+- `n` — po jednym indeksie w `names` na każdą rezerwację z `b`, w tej samej kolejności.
+
+```json
+{"names": [["Matematyka II", "Wykład"]], "n": [0]}
+```
 
 ### `profiles.json`
 

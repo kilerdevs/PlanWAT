@@ -134,6 +134,42 @@ test('classifies reservations, breaks, session blocks, exams and credits', () =>
   assert.ok(I.isExam('Zaliczenie') && !I.isExam('Wykład'));  // the old string API still works
 });
 
+test('the short names faculties give credits and retakes count too', () => {
+  const lesson = (subject, type) => L('2027-02-15', '08:00', '09:35', subject, type, '100 S');
+  // every spelling in the published plans; WEL's own legend: Z - zaliczenie, Zp - zaliczenie poprawkowe, Ep - egzamin poprawkowy
+  ['Zp.', 'Zp', 'ZP', 'Zp/lab.', 'Zp.S', 'Zp.Pr', 'Zp (II)', 'Zp. Ćw', 'Zp. (lab. proj.)', 'Z.', 'Zal.popr.', 'z. popr. lab.',
+    'wyk zal', 'ćwiczenia zaliczenie'].forEach((type) => {
+    assert.ok(I.isCredit(lesson('Fizyka', type)) && !I.isExam(lesson('Fizyka', type)), type);
+  });
+  ['Egz', 'Ep', 'Ep III'].forEach((type) => assert.ok(I.isExam(lesson('Fizyka', type)) && !I.isCredit(lesson('Fizyka', type)), type));
+  ['Wykład', 'Zajęcia informacyjne', 'P', 'r', 'Rep', 'Zp-x-ray', 'Epidemiologia', ''].forEach((type) => {
+    assert.ok(!I.isExam(lesson('Fizyka', type)), type);
+  });
+  ['Wykład', 'Zajęcia informacyjne', 'P', 'r', 'Rep', 'Zpora', ''].forEach((type) => assert.ok(!I.isCredit(lesson('Fizyka', type)), type));
+  assert.ok(!I.isCredit(lesson('Sesja zasadnicza', 'wyk zal')));  // WEL books its session weeks this way: a period, not a date
+  assert.equal(I.session(planOf([lesson('Fizyka', 'Zp.')]), '2027-02-01')[0].kind, 'credit');
+});
+
+test('own dates outside the semester stretch the weeks, far ones do not', () => {
+  const plan = planOf([L('2026-10-06', '08:00', '09:35', 'A'), L('2026-10-15', '08:00', '09:35', 'A')]);
+  assert.deepEqual(I.stretch(plan.weeks, []), { weeks: plan.weeks, before: 0 });
+  assert.deepEqual(I.stretch(plan.weeks, ['2026-10-14']).weeks, plan.weeks);
+  const after = I.stretch(plan.weeks, ['2026-10-28']);
+  assert.deepEqual(after.weeks.map((w) => w.monday), ['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26']);  // no gap between
+  assert.deepEqual([after.before, after.weeks[3].label, after.weeks[3].days], [0, '26.10–31.10', {}]);
+  const both = I.stretch(plan.weeks, ['2026-10-04', '2026-10-19']);
+  assert.deepEqual([both.before, both.weeks.map((w) => w.monday)], [1, ['2026-09-28', '2026-10-05', '2026-10-12', '2026-10-19']]);
+  assert.equal(I.stretch(plan.weeks, ['2099-01-01', '1999-01-01', 'x']).weeks.length, 2);  // a link can carry any date
+  assert.equal(plan.weeks.length, 2);
+});
+
+test('an own date counts in the session wherever it falls', () => {
+  const own = Object.assign(L('2027-03-04', '10:00', '12:00', 'Fizyka', 'Egzamin'), { extra: 'x1' });
+  const plan = planOf([L('2027-02-02', '08:00', '09:35', 'A', 'Egzamin'), L('2027-03-03', '08:00', '09:35', 'B', 'Egzamin'), own]);
+  plan.meta = { semesterEnd: '2027-02-10' };
+  assert.deepEqual(I.session(plan, '2027-02-01').map((x) => x.subject), ['A', 'Fizyka']);
+});
+
 test('merges consecutive break and session dates by label', () => {
   const br = I.breaks(MIX);
   assert.deepEqual(br, [
@@ -481,4 +517,29 @@ test('differences names how another plan is unlike this one, and likeness grades
   assert.equal(I.likeness(0.5), 'bardzo podobny');
   assert.equal(I.likeness(1.5), 'podobny');
   assert.equal(I.likeness(3), 'trochę inny');
+});
+
+test('absences: per subject and type, with the made-up ones apart and the limit beside', () => {
+  const list = [L('2026-10-06', '08:00', '09:35', 'Fizyka', 'Ćwiczenia'), L('2026-10-13', '08:00', '09:35', 'Fizyka', 'Ćwiczenia'),
+    L('2026-10-20', '08:00', '09:35', 'Fizyka', 'Ćwiczenia'), L('2026-10-07', '08:00', '09:35', 'Fizyka'), L('2026-10-08', '08:00', '09:35', 'Algebra')];
+  const id = (l) => I.absenceId(l);
+  assert.equal(id(list[0]), '2026-10-06|08:00|Fizyka|Ćwiczenia');
+  // a class the faculty has since dropped still counts; a broken entry does not
+  const marks = [id(list[0]), id(list[1]), '2026-10-01|08:00|Fizyka|Ćwiczenia', '2026-10-01|08:00|Chemia|Wykład', 'x'];
+  const rows = I.absences(list, marks, [['Fizyka', 'Ćwiczenia', 2], ['Algebra', 'Wykład', 0]], (m) => m === id(list[1]));
+  assert.deepEqual(rows.map((r) => [r.subject, r.type, r.total, r.missed, r.made, r.limit]), [
+    ['Fizyka', 'Ćwiczenia', 3, 3, 1, 2], ['Algebra', 'Wykład', 1, 0, 0, 0], ['Fizyka', 'Wykład', 1, 0, 0, null]]);
+});
+
+test("a room's day: its classes with their subjects, and the time it is free", () => {
+  const data = { epoch: '2000-01-01', rooms: ['1 S', '2 S', '21 S'], b: [0, 9784, 480, 575, 0, 9784, 590, 685, 0, 9785, 480, 575, 1, 9784, 480, 575] };
+  const what = { names: [['Fizyka', 'Wykład'], ['-', 'Rezerwacja']], n: [0, 1, 0, 0] };
+  assert.deepEqual(I.roomDay(data, what, '1 S', '2026-10-15'), {
+    list: [{ start: '08:00', end: '09:35', subject_full: 'Fizyka', type_full: 'Wykład' }, { start: '09:50', end: '11:25', subject_full: '-', type_full: 'Rezerwacja' }],
+    free: [{ from: 685, to: 1260 }] });
+  assert.deepEqual(I.roomDay(data, null, '2 S', '2026-10-15').list, [{ start: '08:00', end: '09:35', subject_full: '', type_full: '' }]);  // no names: hours only
+  assert.deepEqual(I.roomDay(data, what, '2 S', '2026-10-16'), { list: [], free: [{ from: 480, to: 1260 }] });
+  assert.deepEqual(I.roomsIn(data, '1 S'), ['1 S']);
+  assert.deepEqual(I.roomsIn(data, '1 S 2 S'), ['1 S', '2 S']);  // a class booked into two
+  assert.deepEqual(I.roomsIn(data, '99 X'), []);
 });

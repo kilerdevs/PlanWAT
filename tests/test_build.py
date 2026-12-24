@@ -618,7 +618,12 @@ class BuildRealSiteTest(unittest.TestCase):
         for rel in ('index.html', 'WCY26KY3S1/index.html', 'mapa/index.html'):
             html = (self.out / rel).read_text(encoding='utf-8')
             tags = re.findall(r'<(?:link|script)\b[^>]*\b(?:href|src)="([^"]*assets/[^"]+)"[^>]*\bintegrity="sha256-([A-Za-z0-9+/=]+)"', html)
-            self.assertEqual(len(tags), 3, rel)  # the stylesheet and the two scripts, nothing else
+            # the stylesheet and the two scripts, nothing else; a group page also names its tools, in a template: the browser
+            # leaves them alone until one is opened
+            tools = re.findall(r'<template id="toolsCode"><script\b[^>]*\bsrc="([^"]+)"[^>]*></script></template>', html)
+            self.assertEqual(len(tools), 1 if rel.startswith('WCY') else 0, rel)
+            self.assertEqual(len(tags), 3 + len(tools), rel)
+            self.assertEqual(html.count('assets/group-tools-'), len(tools), rel)
             csp = self.meta_csp(rel)
             self.assertRegex(csp, r"script-src 'self'[ ;]")
             self.assertRegex(csp, r"style-src 'self'[ ;]")
@@ -636,8 +641,8 @@ class BuildRealSiteTest(unittest.TestCase):
             urls = set(re.findall(r'(?:\bhref|\bsrc)="((?:\.\./)?assets/[^"]+)"', html))
             if reference is None:
                 reference = urls
-            self.assertEqual(reference, urls, group)  # every group page loads the same three files
-        self.assertEqual(len(reference), 3, reference)
+            self.assertEqual(reference, urls, group)  # every group page names the same four files
+        self.assertEqual(len(reference), 4, reference)
         on_disk = {f'assets/{p.name}' for p in (self.out / 'assets').iterdir()}
         referenced = {url.replace('../', '', 1) for url in reference}
         for page in self.pages():
@@ -1055,6 +1060,14 @@ class DataFeedsTest(unittest.TestCase):
             self.assertLess(room, len(rooms['rooms']))
             self.assertGreater(day, 0)  # days counted from 2000-01-01
             self.assertLess(start, end)
+
+    def test_rooms_subjects_json_names_every_booking(self):
+        feeds = self.feeds()
+        what = feeds['rooms-subjects.json']
+        self.assertEqual(set(what), {'names', 'n'})
+        self.assertEqual(len(what['n']) * 4, len(feeds['rooms.json']['b']))  # one name per booking, in the same order
+        self.assertEqual(what['names'], [['Matematyka', 'Wykład']])
+        self.assertEqual(set(what['n']), {0})
 
     def test_profiles_json_needs_enough_plans_to_compare(self):
         self.assertNotIn('profiles.json', self.feeds())  # two plans: "Mapa planów" has too little to say

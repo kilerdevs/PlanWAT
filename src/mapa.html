@@ -719,7 +719,7 @@
       btn.disabled = !s.building;
       btn.appendChild(el('span', 'idx', (i + 1) + '.'));
       var t = el('span');
-      t.appendChild(el('span', 'when', s.start + '–' + s.end + (s.type ? ' · ' + s.type : '')));
+      t.appendChild(el('span', 'when', s.start + '–' + s.end + (s.type ? ' · ' + window.PlanICS.typeName(s.type) : '')));
       t.appendChild(el('strong', null, s.subject));
       t.appendChild(el('small', null, (s.room && s.room !== '-' ? s.room : 'Sala niepodana') + (s.building ? '' : ' · brak lokalizacji')));
       btn.appendChild(t);

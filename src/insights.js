@@ -1,8 +1,12 @@
 /* Plan insights: pure functions over the plan model from PlanICS.toPlan and the JSON files written by
    build.py (data/year/<PREFIX>.json). No DOM access, so node:test covers them.
    Times are "HH:MM" strings in the plan model and minutes after midnight everywhere else. */
+/* global require */
 (function (/** @type {any} */ root) {
   'use strict';
+
+  /** @type {any} */
+  var ICS = typeof module === 'object' && module.exports ? require('./ics.js') : root.PlanICS;  /* bundled ahead of this file */
 
   var DAY_KEYS = ['PONIEDZIAŁEK', 'WTOREK', 'ŚRODA', 'CZWARTEK', 'PIĄTEK', 'SOBOTA', 'NIEDZIELA'];
   var EXAM_TYPES = ['Zaliczenie', 'Egzamin', 'Kolokwium'];
@@ -68,10 +72,13 @@
   /* a string keeps the old isExam('Egzamin') API; a lesson needs a real subject and an exam type */
   function isExam(l) {
     if (typeof l === 'string') return EXAM_TYPES.indexOf(l) >= 0;
-    return hasSubject(l) && /egzamin/i.test(norm(l && l.type_full)) && !isSessionBlock(l);
+    return hasSubject(l) && /egzamin/i.test(ICS.typeName(l.type_full)) && !isSessionBlock(l);
   }
   function isCredit(l) {
-    return hasSubject(l) && /zaliczeni/i.test(norm(l && l.type_full));
+    /* WEL books whole session weeks as "Sesja zasadnicza" of the type "wyk zal": a period, not a date */
+    if (!hasSubject(l) || SESSION_RE.test(norm(l.subject_full))) return false;
+    var type = ICS.typeName(l.type_full);
+    return /zaliczeni/i.test(type) || / zal$/i.test(type);
   }
 
   /* "przerwa  świąteczna" -> "Przerwa świąteczna" */
@@ -119,7 +126,7 @@
     var to = opts.to || meta.semesterEnd || null;
     var today = dayNumber(todayIso), out = [];
     lessons(plan).forEach(function (l) {
-      if (l.date < from || (to && l.date > to)) return;
+      if (!l.extra && (l.date < from || (to && l.date > to))) return;  /* an own date counts wherever it falls */
       var kind = isExam(l) ? 'exam' : isCredit(l) ? 'credit' : null;
       if (!kind) return;
       var row = { date: l.date, start: l.start, end: l.end, subject: l.subject_full, type: l.type_full,
@@ -133,6 +140,21 @@
         a.end < b.end ? -1 : a.end > b.end ? 1 : 0;
     });
     return out;
+  }
+
+  /* the weeks of a plan, and empty ones up to own dates outside it: an exam after the semester or before the next one.
+     `before`: how many were put in front. Dates over 12 weeks away stay out, or one from a link could add thousands */
+  function stretch(weeks, dates) {
+    var first = dayNumber(weeks[0].monday), last = dayNumber(weeks[weeks.length - 1].monday), lo = first, hi = last;
+    dates.forEach(function (iso) {
+      var monday = first + Math.floor((dayNumber(iso) - first) / 7) * 7;
+      if (monday >= first - 84 && monday < lo) lo = monday;
+      if (monday <= last + 84 && monday > hi) hi = monday;
+    });
+    var out = weeks.slice(), n;
+    for (n = first - 7; n >= lo; n -= 7) out.unshift(ICS.emptyWeek(fromIso(isoFromDayNumber(n))));
+    for (n = last + 7; n <= hi; n += 7) out.push(ICS.emptyWeek(fromIso(isoFromDayNumber(n))));
+    return { weeks: out, before: (first - lo) / 7 };
   }
 
   var WEEKDAY_NAMES = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
@@ -448,6 +470,49 @@
     return { list: list, skipped: skipped };
   }
 
+  /* ---------- absences ---------- */
+  /* a class as it is kept: the room may change later, the hour of a past class does not */
+  function absenceId(l) { return [l.date, l.start, l.subject_full, l.type_full].join('|'); }
+  /* `marks`: ids of missed classes; `limits`: [subject, type, how many may be missed]; `madeUp(id)`: made up in another group.
+     One row per subject and type of `list`: the missed ones first, then by name */
+  function absences(list, marks, limits, madeUp) {
+    var rows = {}, key = function (subject, type) { return subject + '|' + type; };
+    list.forEach(function (l) {
+      var k = key(l.subject_full, l.type_full);
+      rows[k] = rows[k] || { subject: l.subject_full, type: l.type_full, total: 0, missed: 0, made: 0, limit: null };
+      rows[k].total++;
+    });
+    marks.forEach(function (id) {
+      var r = rows[String(id).split('|').slice(2).join('|')];
+      if (!r) return;
+      r.missed++;
+      if (madeUp(id)) r.made++;
+    });
+    limits.forEach(function (x) { var r = rows[key(x[0], x[1])]; if (r) r.limit = x[2]; });
+    return Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) {
+      return Number(!a.missed) - Number(!b.missed) || a.subject.localeCompare(b.subject, 'pl') || a.type.localeCompare(b.type, 'pl');
+    });
+  }
+
+  /* ---------- one room ---------- */
+  /* the rooms of data/rooms.json named in a class's room text, which may list several */
+  function roomsIn(roomData, text) {
+    if (roomData.rooms.indexOf(text) >= 0) return [text];
+    return roomData.rooms.filter(function (name) { return (' ' + text + ' ').indexOf(' ' + name + ' ') >= 0; });
+  }
+  /* a room's day: its classes in order, and the free time of at least half an hour between 8:00 and 21:00.
+     `what`: data/rooms-subjects.json, or null when it could not be read */
+  function roomDay(roomData, what, room, iso) {
+    var r = roomData.rooms.indexOf(room), day = dayNumber(iso) - dayNumber(roomData.epoch), b = roomData.b, list = [], busy = [];
+    for (var i = 0; i < b.length; i += 4) {
+      if (b[i] !== r || b[i + 1] !== day) continue;
+      var name = (what && what.names[what.n[i / 4]]) || ['', ''];
+      busy.push([b[i + 2], b[i + 3]]);
+      list.push({ start: hhmm(b[i + 2]), end: hhmm(b[i + 3]), subject_full: name[0], type_full: name[1] });
+    }
+    return { list: list, free: freeWindows([busy], 480, 1260, 30) };
+  }
+
   /* ---------- "Mapa planów" ---------- */
   /* data/profiles.json rows: [group, faculty, x, y, percentile, archetype, load, z1 ... z13], x and y in 0..1000,
      z-scores in hundredths. The first PROFILE_Z columns are everything before the z-scores. */
@@ -552,13 +617,14 @@
   var PlanInsights = {
     toMin: toMin, hhmm: hhmm, fmtDuration: fmtDuration, plural: plural, norm: norm,
     lessons: lessons, gaps: gaps, isExam: isExam, isCredit: isCredit, isReservation: isReservation, isBreak: isBreak,
-    isSessionBlock: isSessionBlock, breaks: breaks, breaksOn: breaksOn, sessionRanges: sessionRanges, session: session,
+    isSessionBlock: isSessionBlock, breaks: breaks, breaksOn: breaksOn, sessionRanges: sessionRanges, session: session, stretch: stretch,
     dayDigest: dayDigest, subjectProgress: subjectProgress, canCatchUp: canCatchUp, ordinals: ordinals, stats: stats,
     weekStats: weekStats,
     lessonKey: lessonKey,
     freeWindows: freeWindows, intervals: intervals, overlaps: overlaps, byDate: byDate,
     yearOf: yearOf, peersOf: peersOf, catchUp: catchUp,
     differences: differences, likeness: likeness, featureValue: featureValue, fmtFeature: fmtFeature, fmtTypical: fmtTypical, profileRow: profileRow, traits: traits, similarPlans: similarPlans, neighbourhood: neighbourhood, hitDot: hitDot,
+    absenceId: absenceId, absences: absences, roomsIn: roomsIn, roomDay: roomDay,
     freeRooms: freeRooms, firstWindow: firstWindow, dataRange: dataRange, building: building,
     monthGrid: monthGrid, dayNumber: dayNumber, isoFromDayNumber: isoFromDayNumber
   };

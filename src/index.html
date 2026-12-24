@@ -865,7 +865,7 @@
     if (l) {
       var meta = [l.start + '–' + l.end];
       if (l.room && l.room !== '-') meta.push(l.room);
-      if (l.type_full && !res) meta.push(l.type_full);
+      if (l.type_full && !res) meta.push(window.PlanICS.typeName(l.type_full));
       body.appendChild(el('span', 'now-meta', meta.join(' · ')));
     }
     a.appendChild(cap);

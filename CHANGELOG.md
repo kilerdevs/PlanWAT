@@ -15,6 +15,37 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-24
+
+### Dodano
+
+- **Nieobecności** (`src/group.html`, `src/insights.js`): w zakładce Plan zaznaczysz zajęcia, na których Cię nie było,
+  i ustawisz, ile wolno opuścić. Licznik jest osobny dla każdego przedmiotu i rodzaju zajęć, a odrabianie dodane z „Gdzie
+  odrobić?” zdejmuje nieobecność z limitu. Opuszczone zajęcia mają w planie etykietę. Zapis tylko w przeglądarce;
+  „Przenieś ustawienia” zabiera też nieobecności i limity.
+- **Plan sali** (`src/group.html`, `data/rooms-subjects.json`): dotknięcie sali w „Wolnych salach” albo w „Gdzie odrobić?”
+  pokazuje jej dzień: zajęcia z nazwami i godziny, w których jest wolna. Link `#sala=…` otwiera ten sam widok. Nazwy
+  przedmiotów są w osobnym pliku, pobieranym dopiero przy pierwszym otwarciu planu sali.
+
+### Zmieniono
+
+- **Nowy semestr od czystej karty** (`src/transfer.js`): ukryte przedmioty, własne zajęcia i nieobecności są zapisane dla
+  semestru. Gdy strona grupy przejdzie na nowy, zostają przy poprzednim planie, a to, co było ustawione zawczasu dla nowego,
+  zaczyna obowiązywać. Własne terminy, które dopiero będą (np. poprawka), widać dalej.
+- **Lżejsza strona grupy** (`src/group.html`): kod narzędzi pobiera się dopiero z pierwszym otwartym narzędziem, więc
+  skrypt strony spadł z 216 do 101 KB (limit z 216 200 do 115 000 B). Narzędzia mają własny plik `group-tools-*.js`
+  z limitem 138 000 B. Bez internetu działają jak dotąd.
+
+### Naprawiono
+
+- **Brakujące zaliczenia w sesji** (`src/insights.js`, `src/ics.js`): „Sesja egzaminacyjna” pomijała terminy, które wydziały
+  zapisują skrótem („Zp.”, „Zp/lab.”, „Zal.popr.”, „wyk zal”, „Ep III”), głównie na WEL i WIM. Są teraz na liście,
+  w odliczaniu i w pobranym `.ics`, a strona pisze je pełną nazwą, np. „Zaliczenie poprawkowe (lab.)”, według legendy
+  z planów WEL. Limit wagi `index-support-*.js` rośnie z 29 500 do 30 800 B, bo te nazwy pokazuje też strona główna.
+- **Własne terminy poza semestrem** (`src/group.html`): egzamin można dopisać do 12 tygodni po końcu semestru, a między
+  semestrami także przed początkiem następnego. Taki termin ma swój tydzień w planie, podpisany „Poza semestrem”;
+  numery tygodni i pasek semestru się nie zmieniają.
+
 ## [2.2.0] - 2026-12-24
 
 ### Dodano
@@ -993,7 +1024,8 @@ Pierwsze publiczne wydanie.
 - CI: testy czytnika kalendarza z progami pokrycia, testy budowy, testy przeglądarkowe Playwright (Chromium, Firefox, WebKit;
   pulpit i telefon) ze skanem WCAG axe, skan obrazu Docker (Grype) i test dymny, CodeQL oraz Dependabot.
 
-[Unreleased]: https://github.com/kilerdevs/PlanWAT/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/kilerdevs/PlanWAT/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/kilerdevs/PlanWAT/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/kilerdevs/PlanWAT/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/kilerdevs/PlanWAT/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/kilerdevs/PlanWAT/compare/v1.1.1...v2.0.0

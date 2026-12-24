@@ -511,3 +511,15 @@ test('toIcs includes a minimal Europe/Warsaw VTIMEZONE', () => {
   assert.ok(ics.includes('RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\r\n'));
   assert.ok(ics.includes('RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\r\n'));
 });
+
+test('short names of credits and retakes are spelled out for the reader', () => {
+  const names = { 'Zp.': 'Zaliczenie poprawkowe', ZP: 'Zaliczenie poprawkowe', 'Zp/lab.': 'Zaliczenie poprawkowe (lab.)',
+    'Zp.S': 'Zaliczenie poprawkowe (S)', 'Zp (II)': 'Zaliczenie poprawkowe (II)', 'Zp. Ćw': 'Zaliczenie poprawkowe (Ćw)',
+    'Zp. (lab. proj.)': 'Zaliczenie poprawkowe (lab. proj.)', 'Zal.popr.': 'Zaliczenie poprawkowe',
+    'z. popr. lab.': 'Zaliczenie poprawkowe (lab.)', 'Z.': 'Zaliczenie', Egz: 'Egzamin', 'Ep III': 'Egzamin poprawkowy (III)',
+    'Spotkanie organizacyjne': 'Spotkanie org.', 'Wykład': 'Wykład', 'Zaliczenie poprawkowe.': 'Zaliczenie poprawkowe.', P: 'P', '': '' };
+  Object.keys(names).forEach((k) => assert.equal(PlanICS.typeName(k), names[k], k));
+  assert.equal(PlanICS.typeName(undefined), '');
+  // on the screen only: the published type stays the key, or every such class would count as a change of plan
+  assert.match(PlanICS.fingerprint({ weeks: [{ days: { WTOREK: [{ date: '2027-02-02', start: '08:00', end: '09:35', subject_full: 'A', type_full: 'Zp.', room: '1' }] } }] })[0], /\|Zp\.\|/);
+});
