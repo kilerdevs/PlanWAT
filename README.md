@@ -206,7 +206,7 @@ Narzędzia są w trzech zakładkach pod tytułem planu: **Plan** (ulubione, moje
 - **Sesja egzaminacyjna**: egzaminy i zaliczenia z planu, terminy dopisane przez Ciebie, odliczanie do najbliższego i eksport
   do `.ics`.
 - **Zmiany planu**: informacja, co zmieniło się od ostatniej wizyty, etykieta przy zmienionych zajęciach i oznaczenie „Zmiany”
-  przy ulubionej grupie na stronie głównej. Nowa sala albo godzina to jedna zmiana („sala 203 65 → sala 314 S”).
+  przy ulubionej grupie na stronie głównej. Nowa data, godzina albo sala to jedna zmiana („sala 203 65 → sala 314 S”).
 - **Przenieś ustawienia**: link albo kod QR z ulubionymi grupami, ukrytymi przedmiotami i własnymi zajęciami, bez konta
   i bez serwera.
 - **Ulubione i ostatnie grupy** na stronie głównej. Zapis wyłącznie w pamięci przeglądarki.

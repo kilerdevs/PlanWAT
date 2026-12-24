@@ -1338,6 +1338,8 @@ test('the plan history tool stays hidden without a feed and renders documented c
       { at: '2026-12-05T06:30',
         added: [['2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '314 S']],
         removed: [['2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '1.16/16']] },
+      { at: '2026-12-04T03:29', added: [['2026-12-16', '16:00', '17:35', 'Matematyka dyskretna I', 'Ćwiczenia', '317 S']],
+        removed: [['2026-12-11', '13:30', '15:05', 'Matematyka dyskretna I', 'Ćwiczenia', '252 S']] },
       { at: '2026-12-03T12:15', added: [],
         removed: [['2026-10-07', '12:00', '13:35', '-', 'Egzamin', '2 S']] },
     ],
@@ -1350,16 +1352,19 @@ test('the plan history tool stays hidden without a feed and renders documented c
   await expect(sheet.locator('#toolTitle')).toHaveText('Historia zmian');
   await expect(sheet).toContainText('Zmiany planu z ostatnich 30 dni, od najnowszej.');
   await expect(sheet.locator('.skel')).toHaveCount(0);
-  await expect(sheet.locator('h3')).toHaveText(['05.12.2026, 06:30', '03.12.2026, 12:15']);
+  await expect(sheet.locator('h3')).toHaveText(['05.12.2026, 06:30', '04.12.2026, 03:29', '03.12.2026, 12:15']);
   await expect(sheet.locator('.history-sub')).toHaveText([
-    'Przeniesione (1)', 'Usunięte (1)',
+    'Przeniesione (1)', 'Przeniesione (1)', 'Usunięte (1)',
   ]);
-  await expect(sheet.locator('.mylist li')).toHaveCount(2);
+  await expect(sheet.locator('.mylist li')).toHaveCount(3);
   await expect(sheet.locator('.my-date').first()).toHaveText('5 paź');
   await expect(sheet.locator('.mylist li').nth(0)).toContainText('Matematyka');
   await expect(sheet.locator('.mylist li').nth(0)).toContainText('sala 1.16/16 → sala 314 S');
-  await expect(sheet.locator('.mylist li').nth(1).locator('b').last()).toHaveText('Egzamin');  // no subject: the type names it
-  await expect(sheet.locator('.mylist li').nth(1)).toContainText('śr 12:00–13:35 · 2 S');
+  // another date: one move under the new day, not a new class and a removed one
+  await expect(sheet.locator('.my-date').nth(1)).toHaveText('16 gru');
+  await expect(sheet.locator('.my-move').nth(1)).toHaveText('pt 11.12, 13:30–15:05, sala 252 S → śr 16.12, 16:00–17:35, sala 317 S');
+  await expect(sheet.locator('.mylist li').nth(2).locator('b').last()).toHaveText('Egzamin');  // no subject: the type names it
+  await expect(sheet.locator('.mylist li').nth(2)).toContainText('śr 12:00–13:35 · 2 S');
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#toolSheet')).opacity === '1');
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')

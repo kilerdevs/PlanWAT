@@ -1458,7 +1458,7 @@
   .my-main { display: grid; gap: 2px; align-content: center; min-width: 0; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
   .my-main > b { font-size: var(--fs-15); font-weight: 600; color: var(--t1); overflow-wrap: anywhere; text-wrap: balance; }
   .my-bits span { display: inline-block; }  /* a line breaks between the details, never inside the hours */
-  .my-move b { font-weight: 600; color: var(--t1); }
+  .my-move b { display: inline-block; font-weight: 600; color: var(--t1); }  /* what it is now starts on its own line rather than break in the middle */
   .my-side { display: grid; gap: 4px; justify-items: end; align-content: start; padding-top: 1px; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
   .my-date { display: grid; align-content: start; justify-items: center; font-size: var(--fs-12); line-height: 1.2; color: var(--t2); }
   .my-date b { font-size: var(--fs-20); font-weight: 600; color: var(--t1); font-variant-numeric: tabular-nums; }
@@ -4380,8 +4380,8 @@
     state.changed = {};
     d.added.forEach(function (l) { state.changed[window.PlanICS.lessonKey(l)] = 'Nowe'; });
     d.moved.forEach(function (m) {
-      state.changed[window.PlanICS.lessonKey(m.to)] = m.from.start === m.to.start && m.from.end === m.to.end ? 'Zmiana sali' :
-        m.from.room === m.to.room ? 'Zmiana godziny' : 'Zmiana godziny i sali';
+      var when = m.from.date !== m.to.date ? 'terminu' : m.from.start !== m.to.start || m.from.end !== m.to.end ? 'godziny' : '';
+      state.changed[window.PlanICS.lessonKey(m.to)] = 'Zmiana ' + [when, m.from.room !== m.to.room ? 'sali' : ''].filter(Boolean).join(' i ');
     });
   }
   function initChanges() {
@@ -4421,8 +4421,8 @@
     };
     var plain = function (l) { return row(l, hours(l), roomOf(l)); };
     section('Przeniesione', d.moved, function (m) {
-      var newTime = hours(m.from) !== hours(m.to), newRoom = m.from.room !== m.to.room;
-      var side = function (l) { return [newTime ? hours(l) : '', newRoom ? (roomOf(l) ? 'sala ' + roomOf(l) : 'bez sali') : ''].filter(Boolean).join(', '); };
+      var newDay = m.from.date !== m.to.date, newTime = hours(m.from) !== hours(m.to), newRoom = m.from.room !== m.to.room;
+      var side = function (l) { return [newDay ? DOW_SHORT[dowIndex(l.date)] + ' ' + l.date.slice(8) + '.' + l.date.slice(5, 7) : '', newTime ? hours(l) : '', newRoom ? (roomOf(l) ? 'sala ' + roomOf(l) : 'bez sali') : ''].filter(Boolean).join(', '); };
       var li = row(m.to, newTime ? '' : hours(m.to), newRoom ? '' : roomOf(m.to));
       var what = li.querySelector('.my-main').appendChild(el('span', 'my-move', side(m.from) + ' → '));
       what.appendChild(el('b', null, side(m.to)));

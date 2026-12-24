@@ -21,7 +21,7 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   Pokazuje najbliższe zajęcia: „Następne · jutro”, a po przerwie „Następne · czw 07.01 (za 14 dni)”; dotknięcie otwiera
   ich tydzień.
 - **Etykieta przy zmienionych zajęciach** (`src/group.html`): zajęcia nowe albo przeniesione od ostatniej wizyty mają
-  w planie etykietę („Nowe”, „Zmiana sali”, „Zmiana godziny”), dopóki nie potwierdzisz zmian przyciskiem „OK”.
+  w planie etykietę („Nowe”, „Zmiana sali”, „Zmiana godziny”, „Zmiana terminu”), dopóki nie potwierdzisz zmian przyciskiem „OK”.
 - **„Zmiany” na stronie głównej** (`src/index.html`): ulubiona grupa, której plan zmienił się od ostatniej wizyty na jej
   stronie, jest oznaczona. Porównanie dzieje się w przeglądarce, dla najwyżej dziesięciu ulubionych grup.
 - **Własne terminy egzaminów** (`src/group.html`): „Sesja egzaminacyjna” ma przycisk „Dodaj egzamin lub zaliczenie”.
@@ -56,7 +56,7 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   adresach tej samej strony.
 - **Bot różnic planów w pull requestach** (`tools/plan_diff.py`, `.github/workflows/plan-diff.yml`): PR, który
   zmienia pliki w `timetables/`, dostaje komentarz dla każdej grupy — dodane i usunięte zajęcia, te, które tylko się
-  przeniosły (nowa sala albo godzina), tygodnie zmian i kontrolę, czy nowa wersja nie zawiera danych kadry (takie
+  przeniosły (nowa data, godzina albo sala), tygodnie zmian i kontrolę, czy nowa wersja nie zawiera danych kadry (takie
   pliki odrzuca budowa, więc bot mówi o tym, zanim powie CI). Komentarze przy kolejnych pushach aktualizują się na
   miejscu; podsumowanie wymienia wszystkie grupy. Porównanie zna te same klucze zajęć co narzędzia strony — zajęcia
   poza semestrem są przycinane, więc bot nie raportuje zmian, których strona i tak nie pokaże.
@@ -87,6 +87,9 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   a dalsze strony listy mają marginesy.
 - **Przewodnik na małym telefonie** (`src/group.html`): rysunki nachodziły na siebie i wychodziły za ramkę, a końcówki
   tekstów były ucięte.
+- **Zajęcia przeniesione na inny dzień** (`src/ics.js`, `src/group.html`, `tools/plan_diff.py`): „Historia zmian” pokazywała
+  je jako nowe i usunięte. Teraz to jedno przeniesienie ze starą i nową datą, godziną i salą. Tak samo działają komunikat
+  o zmianach, etykieta w planie („Zmiana terminu”) i komentarze bota w pull requestach.
 - **Zapisany plan przetrwa aktualizację strony** (`src/sw.js`): każda zmiana dowolnego planu tworzyła nową wersję pamięci
   offline i kasowała poprzednią, razem z planami z „Zapisz na urządzeniu”. Teraz pamięć jest jedna: aktualizacja usuwa
   tylko style i skrypty, których nie używa żadna zapisana strona, a plany zapisane przez starszą wersję są przenoszone.

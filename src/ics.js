@@ -386,20 +386,37 @@
     });
     return out;
   }
-  /* A move is a removed and an added class of the same day, subject and type at a new time or room; the pair leaves
-     both lists. The rule of tools/plan_diff.py, so the page and the pull request comments call the same things moves. */
+  /* A move is a removed and an added class of one subject and type; the pair leaves both lists. First the same day (a
+     new time or room), then any other date. As many removed as added: they pair in time order, so blocks moved together
+     stay together; otherwise the nearest dates pair and the rest stay as they are. A block with no subject ("-") says
+     nothing about which class it is, so it only pairs within its day. The rule of tools/plan_diff.py, so the page and
+     the pull request comments call the same things moves. */
   function pairMoves(added, removed) {
     var byWhen = function (x, y) { return lessonKey(x) < lessonKey(y) ? -1 : 1; };
-    var kind = function (l) { return [l.date, l.subject_full, l.type_full].join('|'); };
-    var gone = {}, moved = [], left = [];
-    removed.slice().sort(byWhen).forEach(function (l) { var k = '=' + kind(l); (gone[k] = gone[k] || []).push(l); });
-    added.slice().sort(byWhen).forEach(function (l) {
-      var old = (gone['=' + kind(l)] || []).shift();
-      if (old) moved.push({ from: old, to: l }); else left.push(l);
+    var moved = [];
+    [false, true].forEach(function (anyDay) {
+      var kinds = {};
+      [added, removed].forEach(function (list, side) {
+        list.slice().sort(byWhen).forEach(function (l) {
+          var k = [anyDay && !/^[-–]?$/.test(l.subject_full) ? '' : l.date, l.subject_full, l.type_full].join('|');
+          (kinds[k] = kinds[k] || [[], []])[side].push(l);
+        });
+      });
+      added = [];
+      removed = [];
+      Object.keys(kinds).forEach(function (k) {
+        var a = kinds[k][0], r = kinds[k][1], even = a.length === r.length, fewer = a.length < r.length ? a : r, more = fewer === a ? r : a;
+        fewer.splice(0).forEach(function (l) {
+          var away = function (x) { return Math.abs(Date.parse(x.date) - Date.parse(l.date)); };
+          var other = even ? more[0] : more.reduce(function (x, y) { return away(y) < away(x) ? y : x; });
+          more.splice(more.indexOf(other), 1);
+          moved.push(more === a ? { from: l, to: other } : { from: other, to: l });
+        });
+        added = added.concat(a);
+        removed = removed.concat(r);
+      });
     });
-    var rest = [];
-    Object.keys(gone).forEach(function (k) { rest = rest.concat(gone[k]); });
-    return { added: left, removed: rest.sort(byWhen), moved: moved };
+    return { added: added.sort(byWhen), removed: removed.sort(byWhen), moved: moved.sort(function (x, y) { return byWhen(x.to, y.to); }) };
   }
   /* what changed between two fingerprints: { added, removed, moved: [{from, to}] }. Classes the student hides are left
      out of both sides, so hiding or showing a subject is not a change. null when nothing changed, or when the two share

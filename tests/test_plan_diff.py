@@ -79,6 +79,26 @@ class DiffTest(unittest.TestCase):
         for old, new in d['moved']:
             self.assertEqual(old[:1] + old[3:5], new[:1] + new[3:5])  # same day, subject and type
 
+    def test_another_date_is_a_move_of_the_same_subject_and_type(self):
+        def lesson(date, start='08:00', subject='M', kind='Wykład'):
+            return (date, start, '23:00', subject, kind, '1 S')
+
+        def moves(before, after):
+            d = plan_diff.diff(set(before), set(after))
+            return [(old[0], new[0]) for old, new in d['moved']], len(d['added']), len(d['removed'])
+        self.assertEqual(moves([lesson('2026-12-11', '13:30')], [lesson('2026-12-16', '16:00')]),
+                         ([('2026-12-11', '2026-12-16')], 0, 0))
+        # more of one than of the other: the nearest date is the move
+        self.assertEqual(moves([lesson('2026-11-02'), lesson('2026-12-14')], [lesson('2026-12-16')]),
+                         ([('2026-12-14', '2026-12-16')], 0, 1))
+        self.assertEqual(moves([lesson('2026-12-14')], [lesson('2026-10-05'), lesson('2026-12-16')]),
+                         ([('2026-12-14', '2026-12-16')], 1, 0))
+        # another type, or a block with no subject, is not the same class
+        self.assertEqual(moves([lesson('2026-12-14')], [lesson('2026-12-16', kind='Ćwiczenia')]), ([], 1, 1))
+        self.assertEqual(moves([lesson('2026-12-14', subject='-')], [lesson('2026-12-16', subject='-')]), ([], 1, 1))
+        self.assertEqual(plan_diff._move_line(lesson('2026-12-11', '13:30'), lesson('2026-12-16', '16:00')),
+                         '- M · Wykład: pt 11.12 · 13:30–23:00 · 1 S → śr 16.12 · 16:00–23:00 · 1 S')
+
     def test_weeks_touched_groups_by_monday(self):
         import datetime as dt
         d = {'added': [('2026-10-05', '08:00', '09:35', 'A', '', ''), ('2026-10-08', '08:00', '09:35', 'B', '', '')],
