@@ -492,6 +492,25 @@
     });
   }
 
+  /* ---------- one room ---------- */
+  /* the rooms of data/rooms.json named in a class's room text, which may list several */
+  function roomsIn(roomData, text) {
+    if (roomData.rooms.indexOf(text) >= 0) return [text];
+    return roomData.rooms.filter(function (name) { return (' ' + text + ' ').indexOf(' ' + name + ' ') >= 0; });
+  }
+  /* a room's day: its classes in order, and the free time of at least half an hour between 8:00 and 21:00.
+     `what`: data/rooms-subjects.json, or null when it could not be read */
+  function roomDay(roomData, what, room, iso) {
+    var r = roomData.rooms.indexOf(room), day = dayNumber(iso) - dayNumber(roomData.epoch), b = roomData.b, list = [], busy = [];
+    for (var i = 0; i < b.length; i += 4) {
+      if (b[i] !== r || b[i + 1] !== day) continue;
+      var name = (what && what.names[what.n[i / 4]]) || ['', ''];
+      busy.push([b[i + 2], b[i + 3]]);
+      list.push({ start: hhmm(b[i + 2]), end: hhmm(b[i + 3]), subject_full: name[0], type_full: name[1] });
+    }
+    return { list: list, free: freeWindows([busy], 480, 1260, 30) };
+  }
+
   /* ---------- "Mapa planów" ---------- */
   /* data/profiles.json rows: [group, faculty, x, y, percentile, archetype, load, z1 ... z13], x and y in 0..1000,
      z-scores in hundredths. The first PROFILE_Z columns are everything before the z-scores. */
@@ -603,7 +622,7 @@
     freeWindows: freeWindows, intervals: intervals, overlaps: overlaps, byDate: byDate,
     yearOf: yearOf, peersOf: peersOf, catchUp: catchUp,
     differences: differences, likeness: likeness, featureValue: featureValue, fmtFeature: fmtFeature, fmtTypical: fmtTypical, profileRow: profileRow, traits: traits, similarPlans: similarPlans, neighbourhood: neighbourhood, hitDot: hitDot,
-    absenceId: absenceId, absences: absences,
+    absenceId: absenceId, absences: absences, roomsIn: roomsIn, roomDay: roomDay,
     freeRooms: freeRooms, firstWindow: firstWindow, dataRange: dataRange, building: building,
     monthGrid: monthGrid, dayNumber: dayNumber, isoFromDayNumber: isoFromDayNumber
   };

@@ -21,6 +21,9 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   i ustawisz, ile wolno opuścić. Licznik jest osobny dla każdego przedmiotu i rodzaju zajęć, a odrabianie dodane z „Gdzie
   odrobić?” zdejmuje nieobecność z limitu. Opuszczone zajęcia mają w planie etykietę. Zapis tylko w przeglądarce;
   „Przenieś ustawienia” zabiera też nieobecności i limity.
+- **Plan sali** (`src/group.html`, `data/rooms-subjects.json`): dotknięcie sali w „Wolnych salach” albo w „Gdzie odrobić?”
+  pokazuje jej dzień: zajęcia z nazwami i godziny, w których jest wolna. Link `#sala=…` otwiera ten sam widok. Nazwy
+  przedmiotów są w osobnym pliku, pobieranym dopiero przy pierwszym otwarciu planu sali.
 
 ### Zmieniono
 

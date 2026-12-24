@@ -1064,6 +1064,36 @@ test('a make-up class takes an absence off the limit', async ({ page }) => {
   await expect(tool(page).locator('#absentAll li').first()).toContainText('0 z 1');
 });
 
+test("a room's plan opens from the free rooms and by its link, day by day", async ({ page }) => {
+  const problems = await openGroup(page);
+  await page.goto('/');
+  await page.goto(GROUP + '#wolne=date=2026-10-15&time=08:00&dur=30&q=314&later=1');
+  await tool(page).getByRole('button', { name: /^Plan sali 314/ }).first().click();
+  await expect(page.locator('#toolTitle')).toHaveText('Sala 314 S');
+  await expect(page.locator('#roomDay')).toHaveText('Czwartek, 15 paź');
+  await expect(page.locator('#roomList')).toContainText('Matematyka II');
+  await expect(page.locator('#roomFree')).toContainText('Wolna: ');
+  await page.locator('#roomNext').click();
+  await expect(page.locator('#roomDay')).toHaveText('Piątek, 16 paź');
+  await expect(page.locator('#roomNext')).toBeFocused();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe('#sala=room=314%20S&date=2026-10-16');
+  await page.locator('#roomBack').click();
+  await expect(page.locator('#toolTitle')).toHaveText('Wolne sale');
+  await expect(page.locator('#frQuery')).toHaveValue('314');
+  await page.goto('/');
+  await page.goto(GROUP + '#sala=room=314%20S&date=2026-10-15');
+  await expect(page.locator('#roomList')).toContainText('Matematyka II');
+  await page.goto('/');
+  await page.goto(GROUP + '#sala=room=nie-ma&date=2026-10-15');
+  await expect(tool(page)).toContainText('Nie ma tej sali w opublikowanych planach.');
+  // without the file of subjects the hours still show
+  await page.route('**/data/rooms-subjects.json', (route) => route.abort());
+  await page.goto('/');
+  await page.goto(GROUP + '#sala=room=314%20S&date=2026-10-15');
+  await expect(page.locator('#roomList')).toContainText('09:50');
+  expect(problems.filter((p) => !/rooms-subjects|Failed to load|ERR_FAILED/.test(p))).toEqual([]);
+});
+
 test('comparing groups shows both plans and the shared free time', async ({ page }) => {
   await openGroup(page);
   await pressTool(page, '#compareBtn');
@@ -1140,6 +1170,10 @@ test('on the smallest phone no tool is wider than its sheet and no text overlaps
   await page.goto(GROUP + '#wolne=date=2026-10-16&time=10:30&dur=90&later=1');
   await expect(tool(page).locator('.fr-card').first()).toBeVisible();
   await fits('free rooms');
+  await page.goto('/');
+  await page.goto(GROUP + '#sala=room=314%20S&date=2026-10-15');
+  await expect(page.locator('#roomList')).toBeVisible();
+  await fits('a room');
   for (const tab of ['you', 'map', 'like', 'how']) {
     await page.goto('/');
     await page.goto(GROUP + '#mapa=tab=' + tab);

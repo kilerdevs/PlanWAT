@@ -1475,6 +1475,7 @@
   .mylist .link[hidden] { display: none; }
   .mylist .choice { min-height: 32px; padding: 4px 12px; font-size: var(--fs-13); }
   .mylist .choice[aria-pressed="false"] { background: var(--s4); }
+  .cmp-nav + .cmp-free { margin: var(--sp-3) 0; text-align: center; }
   .mylist .link::after { content: ''; position: absolute; inset: -6px -4px; }
   /* one rhythm between every row of the form (a label sat flush on the input above it) */
   .extra-form { display: grid; gap: var(--sp-4); }
@@ -1642,6 +1643,7 @@
   .fr-card { padding: var(--sp-3); border-radius: var(--r-card); background: var(--s3); box-shadow: var(--edge); }
   .fr-card.later { opacity: 0.86; }
   .fr-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }
+  button.fr-room { margin: -8px 0; padding: 8px 0; border: 0; background: none; color: inherit; font-family: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--t3); text-underline-offset: 3px; cursor: pointer; }
   .fr-room { font-size: var(--fs-17); font-weight: 650; font-variant-numeric: tabular-nums; }
   .fr-bld { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-13); color: var(--t2); text-decoration: none; }
   a.fr-bld, .pm-simhead a { text-decoration: underline; text-decoration-color: var(--t4); text-underline-offset: 3px; }
@@ -4639,6 +4641,7 @@
        #nastepne                     the home-screen shortcut: the next class, then a clean address bar
        #wolne=<query>                the five analysis sheets below, with the state they were showing
        #porownaj=<query>
+       #sala=<query>                 one room's day
        #odrab=<query>
        #sesja=<query>
        #mapa=<query>
@@ -4649,6 +4652,7 @@
     wolne: ['date', 'time', 'dur', 'bld', 'q', 'later'],
     porownaj: ['groups', 'week'],
     odrab: ['subject', 'type', 'n', 'of', 'date', 'free'],
+    sala: ['room', 'date'],
     sesja: ['kind', 'past', 'remind'],
     mapa: ['tab', 'mode', 'arch', 'group'],
     przenies: ['dane']
@@ -4705,6 +4709,7 @@
       return;
     }
     if (hash.tool === 'wolne') useTool('openRooms', hash);
+    else if (hash.tool === 'sala') useTool('openRoomLink', hash);
     else if (hash.tool === 'porownaj') useTool('openCompare', hash);
     else if (hash.tool === 'odrab') useTool('openCatchUpFromHash', hash);
     else if (hash.tool === 'sesja') useTool('openSession', hash);
@@ -6548,6 +6553,13 @@ window.PlanTools = function (page) {
           all.id = 'cuAll';
           all.addEventListener('click', function () { meeting = null; opts.type = ''; opts.limit = 40; draw(data); $('cuType').querySelector('[aria-pressed="true"]').focus(); });
           var mine = meetingLesson(meeting, subject);
+          if (mine && roomOf(mine)) {
+            var plan = body.appendChild(el('button', 'link tint'));
+            plan.type = 'button';
+            plan.id = 'cuRoom';
+            plan.append(icon('door'), 'Plan sali ' + mine.room);
+            plan.addEventListener('click', function () { openRoom(mine.room, mine.date); });
+          }
           if (mine && hasStarted(mine)) {
             var gone = body.appendChild(el('label', 'check'));
             var goneCb = gone.appendChild(el('input'));
@@ -6825,6 +6837,80 @@ window.PlanTools = function (page) {
     });
   }
 
+  /* ---------- one room's day ---------- */
+  function openRoomLink(link) {
+    var p = link.params, iso = /^\d{4}-\d{2}-\d{2}$/.test(p.date || '') ? p.date : todayIso();
+    openRoom(String(p.room || '').slice(0, 60), iso);
+  }
+  /* `text`: a room as a class names it, perhaps several at once */
+  function openRoom(text, iso, back) {
+    var data = null, what = null, room = '';
+    var move = function (n, id) {
+      iso = isoOf(addDays(isoToLocalDate(iso), n));
+      draw();
+      if (!$(id).disabled) $(id).focus();
+    };
+    var arrow = function (nav, id, label, name, n) {
+      var b = nav.appendChild(el('button', 'round round-sm'));
+      b.type = 'button';
+      b.id = id;
+      b.setAttribute('aria-label', label);
+      b.appendChild(icon(name));
+      b.addEventListener('click', function () { move(n, id); });
+      return b;
+    };
+    function draw() {
+      replaceToolHash('sala', { room: room || text, date: iso });
+      openTool('Sala ' + (room || text), function (body) {
+        if (back) {
+          var b = body.appendChild(el('button', 'link tint'));
+          b.type = 'button';
+          b.id = 'roomBack';
+          b.append(icon('chevron-left'), 'Wolne sale');
+          b.addEventListener('click', back);
+        }
+        if (!data) { skeleton(body, 'rows', 'Wczytywanie planu sali…'); return; }
+        if (data.error) { para(body, 'Nie udało się wczytać danych o salach. Spróbuj ponownie później.', 'muted'); return; }
+        var names = PI.roomsIn(data, text), range = PI.dataRange(data);
+        if (!names.length || !range) { para(body, 'Nie ma tej sali w opublikowanych planach.', 'muted'); return; }
+        room = room || names[0];
+        $('toolTitle').textContent = 'Sala ' + room;
+        if (names.length > 1) {
+          body.appendChild(choices('Sala', 'roomPick', names.map(function (n) { return [n, n]; }), room, function (v) {
+            room = v;
+            draw();
+            $('roomPick').querySelector('[aria-pressed="true"]').focus();
+          }));
+        }
+        var nav = body.appendChild(el('div', 'cmp-nav'));
+        arrow(nav, 'roomPrev', 'Poprzedni dzień', 'chevron-left', -1).disabled = iso <= range.from;
+        var day = nav.appendChild(el('span', null, DOW_PL[DAY_ORDER[dowIndex(iso)]] + ', ' + fmtDayDate(isoToLocalDate(iso))));
+        day.id = 'roomDay';
+        day.setAttribute('aria-live', 'polite');
+        arrow(nav, 'roomNext', 'Następny dzień', 'chevron-right', 1).disabled = iso >= range.to;
+        var plan = PI.roomDay(data, what, room, iso);
+        var free = para(body, plan.free.length ? 'Wolna: ' : 'Zajęta cały dzień.', 'cmp-free');
+        free.id = 'roomFree';
+        plan.free.forEach(function (w, i) { free.append(i ? ', ' : '', el('b', null, PI.hhmm(w.from) + '–' + PI.hhmm(w.to))); });
+        if (plan.list.length) {
+          var ul = body.appendChild(el('ul', 'mylist'));
+          ul.id = 'roomList';
+          plan.list.forEach(function (l) {
+            ul.appendChild(rowTile(myRow('li', 'cmp-row', l.subject_full, [isReservation(l) ? '' : typeName(l.type_full)],
+              l.subject_full ? subjectLabel(l) : 'Zajęcia'), l.start, l.end));
+          });
+        } else para(body, 'Brak zajęć tego dnia.');
+        para(body, 'Według opublikowanych planów' + (data.asof ? ' z ' + fmtFullDate(data.asof) : '') + '. Innych rezerwacji i wydarzeń tu nie widać.', 'muted');
+      });
+    }
+    draw();
+    Promise.all([getJSON('data/rooms.json'), getJSON('data/rooms-subjects.json').catch(noop)]).then(function (d) {
+      data = d[0];
+      what = d[1] || null;
+      draw();
+    }, function () { data = { error: true }; draw(); });
+  }
+
   /* ---------- free rooms ---------- */
   function openRooms(link) {
     if (!link || link.kind !== 'tool' || link.tool !== 'wolne') link = null;
@@ -6867,7 +6953,10 @@ window.PlanTools = function (page) {
     function card(r, from) {
       var li = el('li', 'fr-card' + (r.free ? '' : ' later'));
       var head = li.appendChild(el('div', 'fr-head'));
-      head.appendChild(el('strong', 'fr-room', r.room));
+      var name = head.appendChild(el('button', 'fr-room', r.room));
+      name.type = 'button';
+      name.setAttribute('aria-label', 'Plan sali ' + r.room);
+      name.addEventListener('click', function () { openRoom(r.room, opts.date, function () { openRooms({ kind: 'tool', tool: 'wolne', params: roomParams() }); }); });
       var code = window.Campus ? Campus.roomBuilding(r.room) : null;
       var label = buildingLabel(code, r.building);
       if (label && code) {
@@ -7434,7 +7523,7 @@ window.PlanTools = function (page) {
 
   return {
     openSession, openExtras, openShare, openStats, openCompare, openCatchUp, openRooms, openProfile, openMove,
-    openReceived, openQr, openCalendar, openHistory, openSubjects, openAdded, openMeeting, openCatchUpFromHash, openAbsences
+    openReceived, openQr, openCalendar, openHistory, openSubjects, openAdded, openMeeting, openCatchUpFromHash, openAbsences, openRoomLink
   };
 };
 </script></template>

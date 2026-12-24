@@ -1061,6 +1061,14 @@ class DataFeedsTest(unittest.TestCase):
             self.assertGreater(day, 0)  # days counted from 2000-01-01
             self.assertLess(start, end)
 
+    def test_rooms_subjects_json_names_every_booking(self):
+        feeds = self.feeds()
+        what = feeds['rooms-subjects.json']
+        self.assertEqual(set(what), {'names', 'n'})
+        self.assertEqual(len(what['n']) * 4, len(feeds['rooms.json']['b']))  # one name per booking, in the same order
+        self.assertEqual(what['names'], [['Matematyka', 'Wykład']])
+        self.assertEqual(set(what['n']), {0})
+
     def test_profiles_json_needs_enough_plans_to_compare(self):
         self.assertNotIn('profiles.json', self.feeds())  # two plans: "Mapa planów" has too little to say
 

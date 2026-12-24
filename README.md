@@ -195,6 +195,7 @@ Narzędzia są w trzech zakładkach pod tytułem planu: **Plan** (ulubione, moje
 - **Porównaj grupy**: plany do czterech grup obok siebie i godziny, w których wszyscy mają wolne.
 - **Wolne sale**: dzień, godzina, czas od 30 min do 3 h, budynek i numer sali; przy każdej sali pasek dnia z zajęciami i wolnym
   oknem, a „pokaż też sale wolne później” dopisuje te, które zwolnią się w ciągu dnia. To nie jest rezerwacja.
+- **Plan sali**: dotknięcie sali pokazuje jej zajęcia danego dnia i godziny, w których jest wolna.
 - **Nieobecności**: zaznaczasz opuszczone zajęcia i ustawiasz, ile wolno opuścić; odrabiane w innej grupie nie liczą się do
   limitu. Zapis tylko w przeglądarce.
 - **Mapa planów** (cztery zakładki: Twój plan, Mapa, Podobne, Metoda): „Współczynnik przejebania™” (0–100, jaka część

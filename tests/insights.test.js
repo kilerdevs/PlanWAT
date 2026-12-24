@@ -530,3 +530,16 @@ test('absences: per subject and type, with the made-up ones apart and the limit 
   assert.deepEqual(rows.map((r) => [r.subject, r.type, r.total, r.missed, r.made, r.limit]), [
     ['Fizyka', 'Ćwiczenia', 3, 3, 1, 2], ['Algebra', 'Wykład', 1, 0, 0, 0], ['Fizyka', 'Wykład', 1, 0, 0, null]]);
 });
+
+test("a room's day: its classes with their subjects, and the time it is free", () => {
+  const data = { epoch: '2000-01-01', rooms: ['1 S', '2 S', '21 S'], b: [0, 9784, 480, 575, 0, 9784, 590, 685, 0, 9785, 480, 575, 1, 9784, 480, 575] };
+  const what = { names: [['Fizyka', 'Wykład'], ['-', 'Rezerwacja']], n: [0, 1, 0, 0] };
+  assert.deepEqual(I.roomDay(data, what, '1 S', '2026-10-15'), {
+    list: [{ start: '08:00', end: '09:35', subject_full: 'Fizyka', type_full: 'Wykład' }, { start: '09:50', end: '11:25', subject_full: '-', type_full: 'Rezerwacja' }],
+    free: [{ from: 685, to: 1260 }] });
+  assert.deepEqual(I.roomDay(data, null, '2 S', '2026-10-15').list, [{ start: '08:00', end: '09:35', subject_full: '', type_full: '' }]);  // no names: hours only
+  assert.deepEqual(I.roomDay(data, what, '2 S', '2026-10-16'), { list: [], free: [{ from: 480, to: 1260 }] });
+  assert.deepEqual(I.roomsIn(data, '1 S'), ['1 S']);
+  assert.deepEqual(I.roomsIn(data, '1 S 2 S'), ['1 S', '2 S']);  // a class booked into two
+  assert.deepEqual(I.roomsIn(data, '99 X'), []);
+});
