@@ -76,7 +76,9 @@
   }
   function isCredit(l) {
     /* WEL books whole session weeks as "Sesja zasadnicza" of the type "wyk zal": a period, not a date */
-    return hasSubject(l) && /zaliczeni| zal$/i.test(ICS.typeName(l.type_full)) && !SESSION_RE.test(norm(l.subject_full));
+    if (!hasSubject(l) || SESSION_RE.test(norm(l.subject_full))) return false;
+    var type = ICS.typeName(l.type_full);
+    return /zaliczeni/i.test(type) || / zal$/i.test(type);
   }
 
   /* "przerwa  świąteczna" -> "Przerwa świąteczna" */
