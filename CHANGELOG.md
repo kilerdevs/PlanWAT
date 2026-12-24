@@ -90,6 +90,9 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 - **Zajęcia przeniesione na inny dzień** (`src/ics.js`, `src/group.html`, `tools/plan_diff.py`): „Historia zmian” pokazywała
   je jako nowe i usunięte. Teraz to jedno przeniesienie ze starą i nową datą, godziną i salą. Tak samo działają komunikat
   o zmianach, etykieta w planie („Zmiana terminu”) i komentarze bota w pull requestach.
+- **Puste miejsce w kartach tygodnia** (`src/group.html`): na komputerze dopisek o okienku albo przejściu rozciągał wszystkie
+  zajęcia o tej samej godzinie. Teraz stoi między kartami, więc karty mają tylko tyle miejsca, ile potrzebują.
+- **Długie arkusze z klawiatury w Safari** (`src/group.html`): np. „Historię zmian” można przewijać klawiszami.
 - **Zapisany plan przetrwa aktualizację strony** (`src/sw.js`): każda zmiana dowolnego planu tworzyła nową wersję pamięci
   offline i kasowała poprzednią, razem z planami z „Zapisz na urządzeniu”. Teraz pamięć jest jedna: aktualizacja usuwa
   tylko style i skrypty, których nie używa żadna zapisana strona, a plany zapisane przez starszą wersję są przenoszone.

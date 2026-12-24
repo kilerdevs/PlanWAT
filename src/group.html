@@ -727,7 +727,7 @@
   @keyframes flash { 0%, 25% { background-color: var(--accent-flash); } }
 
   /* subject highlight from the legend */
-  .week.has-focus .lesson.is-dim, .agenda.has-focus .lesson.is-dim { opacity: 0.22; }
+  .week.has-focus .lesson.is-dim, .agenda.has-focus .lesson.is-dim, .has-focus .gap { opacity: 0.22; }
 
   /* ---------- empty week / error ---------- */
   .session-banner {
@@ -1216,7 +1216,6 @@
   .gap a { color: var(--t2); text-decoration: underline; text-underline-offset: 2px; }
   .gap a:hover { color: var(--t1); }
   .gap.tight, .gap.tight .i { color: var(--warn); } /* the walk is longer than the break */
-  .gaptag { display: none; }
 
   /* ================= list view ================= */
   .agenda { padding-top: var(--sp-2); padding-bottom: var(--sp-6); }
@@ -1316,6 +1315,7 @@
   /* ================= tool sheet ================= */
   dialog.sheet.tool { max-width: 640px; max-height: min(88vh, 860px); max-height: min(88dvh, 860px); }
   .sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-1) var(--sp-5) var(--sp-5); font-size: var(--fs-15); }
+  .sheet-body:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }  /* focusable: Safari scrolls it by keyboard only then */
   .sheet-body h3 { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-15); font-weight: 600; color: var(--t1); }
   .sheet-body h3:first-child { margin-top: var(--sp-2); }
   .sheet-body p { color: var(--t2); font-size: var(--fs-13); }
@@ -2101,7 +2101,7 @@
       display: grid;
       grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
       grid-template-rows: repeat(var(--trows, 2), auto);
-      gap: 10px 12px;
+      gap: 0 12px;  /* the rows bring their own space: a row of breaks with no break in it takes none */
       /* stretch, not start: every block in a start-time row takes the row height, so blocks
          of the same slot line up across days instead of sizing to their own text */
       align-items: stretch;
@@ -2166,6 +2166,7 @@
       box-shadow: var(--edge);
       isolation: isolate;
     }
+    .week .dayhead, .week .lesson { margin-bottom: 10px; }
     .week .lesson + .lesson::before { content: none; }
     .week .lesson .cap { grid-area: cap; }
     .week .lesson .time { grid-area: time; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 0; padding: 0; font-size: var(--fs-13); }
@@ -2182,15 +2183,19 @@
     .week .lesson .subj { font-size: var(--fs-15); }
     .week .lesson .meta { flex-direction: column; gap: 2px; }
     .week .lesson.is-now { background: color-mix(in srgb, var(--accent) 9%, var(--s2)); box-shadow: var(--edge), 0 0 0 1px var(--accent-line); }
-    .week .gap { display: none; }
-    .week .gaptag {
-      display: flex; align-items: flex-start; gap: 6px; grid-column: 1 / -1; align-self: end;
-      margin: 2px 0 -4px; padding: 6px 0 0; border-top: 1px dashed var(--line);
-      color: var(--t2); font-size: var(--fs-13); line-height: 1.35; font-variant-numeric: tabular-nums;
+    /* the break stands between the cards, in a row of its own: inside a card it stretched every card of that hour */
+    .week .gap {
+      grid-column: var(--col);
+      grid-row: calc(var(--row, 1) + 1 + var(--off, 0));
+      align-items: flex-start;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding: 0 var(--sp-2) 0 14px;
+      background: none;
+      color: var(--t2);
+      line-height: 1.35;
     }
-    .week .gaptag .i { flex: none; margin-top: 2px; color: var(--t3); }
-    .week .gaptag a { color: var(--t2); text-decoration: underline; text-underline-offset: 2px; }
-    .week .gaptag.tight, .week .gaptag.tight .i { color: var(--warn); }
+    .week .gap .i { flex: none; margin-top: 2px; }
     .week .lesson.flash { animation: flash-ring 1.4s var(--ease-out); }
     @keyframes flash-ring { 0%, 25% { box-shadow: var(--edge), 0 0 0 3px rgba(10, 132, 255, 0.6); } }
   }
@@ -2302,7 +2307,7 @@
 
     /* what a sheet of paper does not need */
     .page::before, .backlink, .semprog-top, .semprog .track, .tools, .notice, .viewbar, .live, .skel, .hint, .themeswitch, .toast, .todaypill,
-    .bar .round, .weekbtn .i, .month-head .round, #progress, .legend-tip, .gap, .gaptag, .daymap, .count, .today-pill, .colbg,
+    .bar .round, .weekbtn .i, .month-head .round, #progress, .legend-tip, .gap, .daymap, .count, .today-pill, .colbg,
     .st, .dur, .tick, .room .i, .room svg, .bar::before, .legend, .footwrap, .past-toggle, .rel { display: none !important; }
     .wrap { max-width: none; padding-left: 0; padding-right: 0; margin: 0; }
 
@@ -2578,7 +2583,7 @@
     <h2 id="toolTitle"></h2>
     <button class="round round-sm" id="toolClose" type="button" aria-label="Zamknij"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>
   </div>
-  <div class="sheet-body" id="toolBody"></div>
+  <div class="sheet-body" id="toolBody" role="group" aria-labelledby="toolTitle" tabindex="0"></div>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -3070,13 +3075,6 @@
       text.appendChild(document.createTextNode(' · ~' + walk.minutes + ' min pieszo' + (tight ? ', przerwa ' + brk + ' min' : '')));
     }
     group.appendChild(row);
-    /* the desktop grid hides the full-width row; the same line then sits at the foot of the class it follows */
-    var card = row.previousElementSibling;
-    if (card && card.classList.contains('lesson')) {
-      var tag = row.cloneNode(true);
-      tag.className = tight ? 'gaptag tight' : 'gaptag';
-      card.appendChild(tag);
-    }
   }
 
   /* ---------- rendering ---------- */
@@ -3170,13 +3168,15 @@
         lessons.forEach(function (ev, li) {
           var row = lessonRow(ev, dtIso);
           var rowIdx = starts.indexOf(ev.start);
-          row.style.setProperty('--row', String(rowIdx + 1));
-          if (first && isGrid()) {
-            row.classList.add('enter');
-            row.style.setProperty('--d', String(6 + (col - 1) + rowIdx * 0.5));
-          }
           group.appendChild(row);
           appendGap(group, dayGaps, lessons, li);
+          /* desktop: a row for the classes of one hour, then one for the breaks after them */
+          [row, row.nextElementSibling].filter(Boolean).forEach(function (x, k) {
+            x.style.setProperty('--row', String(2 * rowIdx + 1 + k));
+            if (!first || !isGrid()) return;
+            x.classList.add('enter');
+            x.style.setProperty('--d', String(6 + (col - 1) + rowIdx * 0.5));
+          });
         });
         dayDiv.appendChild(group);
       }
@@ -3189,7 +3189,7 @@
 
     body.style.setProperty('--cols', String(col));
     body.style.setProperty('--off', String(off));
-    body.style.setProperty('--trows', String(1 + off + Math.max(starts.length, 1)));
+    body.style.setProperty('--trows', String(1 + off + Math.max(2 * starts.length, 1)));
 
     applyFocus();
     updateLive(true);

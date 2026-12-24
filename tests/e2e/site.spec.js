@@ -583,6 +583,29 @@ test('the chosen view is remembered', async ({ page }) => {
   await expect(page.locator('#viewSeg button[data-view="list"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('on desktop a break is written between the cards, so it never stretches the class beside it', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'the day x block grid is desktop-only');
+  await openGroup(page);
+  const notes = page.locator('#weekBody .gap');
+  await expect(notes.first()).toBeVisible();
+  const bad = await page.evaluate(() => {
+    const out = [], box = (e) => e.getBoundingClientRect();
+    for (const note of document.querySelectorAll('#weekBody .gap')) {
+      const card = note.previousElementSibling, next = note.nextElementSibling;
+      if (box(note).top < box(card).bottom || box(note).bottom > box(next).top) out.push('over a card: ' + note.textContent);
+      if (Math.abs(box(note).left - box(card).left) > 1) out.push('in another column: ' + note.textContent);
+    }
+    // no card is taller than the fullest one of its row needs: the text's end to the card's foot
+    const rows = {};
+    for (const card of document.querySelectorAll('#weekBody .lesson')) {
+      (rows[card.getAttribute('data-start')] = rows[card.getAttribute('data-start')] || []).push(box(card).bottom - box(card.querySelector('.meta')).bottom);
+    }
+    for (const start of Object.keys(rows)) if (Math.min(...rows[start]) > 24) out.push('empty cards at ' + start);
+    return out;
+  });
+  expect(bad).toEqual([]);
+});
+
 test('week blocks sharing a start time have one height on desktop', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === 'mobile-safari' || testInfo.project.name === 'mobile-chrome',
     'the day x block grid is desktop-only');
