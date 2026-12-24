@@ -2727,8 +2727,7 @@
 </dialog>
 
 <!-- "Co nowego": once per release, for visitors who have seen the tour. A release adds its slides on top, under its own
-     data-version; whoever missed the release before it sees both in one row, so keep that one's slides too.
-     ("2.2.0-2": the slides below it were live as 2.2.0 before the release.) -->
+     data-version; whoever missed the release before it sees both in one row, so keep that one's slides too. -->
 <dialog class="sheet tour" id="newsSheet" aria-labelledby="newsTitle">
   <div class="sheet-head" id="newsHead">
     <span class="grab" aria-hidden="true"></span>
@@ -2736,6 +2735,26 @@
     <button class="round round-sm" id="newsClose" type="button" aria-label="Zamknij"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>
   </div>
   <div class="tour-track" id="newsTrack" tabindex="0" aria-label="Nowości, przesuwaj w bok">
+    <section class="tour-slide" data-version="2.3.0">
+      <div class="tour-art" aria-hidden="true">
+        <div class="tm-card tm-pick tm-btn"><svg class="i" focusable="false"><use href="#i-calendar-x"/></svg>Nie było mnie</div>
+        <span class="tm-tap"></span>
+        <div class="tm-res tm-res-tap"><b>1 z 2</b>Fizyka · ćwiczenia</div>
+      </div>
+      <h3>Nieobecności</h3>
+      <p>Zaznacz zajęcia, które Cię ominęły, i ustaw, ile wolno opuścić. Odrabiane w innej grupie nie liczą się do limitu.</p>
+      <p>Znajdziesz to w Narzędziach, w zakładce Plan.</p>
+    </section>
+    <section class="tour-slide" data-version="2.3.0">
+      <div class="tour-art" aria-hidden="true">
+        <div class="tm-card tm-pick tm-btn"><svg class="i" focusable="false"><use href="#i-door"/></svg>314 S</div>
+        <span class="tm-tap"></span>
+        <div class="tm-res tm-res-tap"><b>Wolna</b>11:25–13:30 i od 15:05</div>
+      </div>
+      <h3>Plan sali</h3>
+      <p>Sprawdź, jakie zajęcia są w sali danego dnia i kiedy jest wolna.</p>
+      <p>Dotknij nazwy sali w „Wolnych salach” (Narzędzia, zakładka Analiza).</p>
+    </section>
     <section class="tour-slide" data-version="2.2.0-2">
       <div class="tour-art" aria-hidden="true">
         <div class="tm-card tm-pick tm-btn"><svg class="i" focusable="false"><use href="#i-rotate-ccw"/></svg>Historia zmian</div>
@@ -2774,25 +2793,6 @@
       <h3>Plan bez internetu</h3>
       <p>Zapisz plan grupy w przeglądarce, a otworzysz go też bez zasięgu.</p>
       <p>Znajdziesz to w Narzędziach, w zakładce Plan.</p>
-    </section>
-    <section class="tour-slide" data-version="2.2.0">
-      <div class="tour-art" aria-hidden="true">
-        <div class="tm-qr"><svg focusable="false"><use href="#i-qrdemo"/></svg><span class="tm-qr-scan"></span><i class="tm-qr-c tl"></i><i class="tm-qr-c tr"></i><i class="tm-qr-c bl"></i><i class="tm-qr-c br"></i></div>
-        <div class="tm-res tm-res-qr"><b>Zeskanowano</b>Otwieram plan WCY26KY3S1</div>
-      </div>
-      <h3>Kod QR planu</h3>
-      <p>Kod z adresem planu Twojej grupy możesz pokazać znajomym albo pobrać i wydrukować.</p>
-      <p>Znajdziesz to w Narzędziach, w zakładce Plan, pod „Kod QR”.</p>
-    </section>
-    <section class="tour-slide" data-version="2.2.0">
-      <div class="tour-art" aria-hidden="true">
-        <div class="tm-card tm-pick tm-btn"><svg class="i" focusable="false"><use href="#i-calendar-plus"/></svg>Dodaj do planu</div>
-        <span class="tm-tap"></span>
-        <div class="tm-res tm-res-tap"><b>Odrabianie</b>Ćw. nr 4 · WCY26KY2S1 · śr 09:50</div>
-      </div>
-      <h3>Odrabianie w Twoim planie</h3>
-      <p>Dotknij w planie ćwiczeń, które Cię ominęły, a „Gdzie odrobić?” pokaże terminy innych grup.</p>
-      <p>„Dodaj do planu” wpisze wybrany termin do Twojego planu.</p>
     </section>
   </div>
   <div class="tour-foot">

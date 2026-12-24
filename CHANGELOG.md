@@ -15,6 +15,8 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-24
+
 ### Dodano
 
 - **Nieobecności** (`src/group.html`, `src/insights.js`): w zakładce Plan zaznaczysz zajęcia, na których Cię nie było,
@@ -1022,7 +1024,8 @@ Pierwsze publiczne wydanie.
 - CI: testy czytnika kalendarza z progami pokrycia, testy budowy, testy przeglądarkowe Playwright (Chromium, Firefox, WebKit;
   pulpit i telefon) ze skanem WCAG axe, skan obrazu Docker (Grype) i test dymny, CodeQL oraz Dependabot.
 
-[Unreleased]: https://github.com/kilerdevs/PlanWAT/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/kilerdevs/PlanWAT/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/kilerdevs/PlanWAT/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/kilerdevs/PlanWAT/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/kilerdevs/PlanWAT/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/kilerdevs/PlanWAT/compare/v1.1.1...v2.0.0
