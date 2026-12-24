@@ -15,11 +15,26 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-24
+
 ### Dodano
 
+- **Następne zajęcia po ostatnich** (`src/group.html`): karta „Teraz” nie znika już wieczorem ani w wolny dzień.
+  Pokazuje najbliższe zajęcia: „Następne · jutro”, a po przerwie „Następne · czw 07.01 (za 14 dni)”; dotknięcie otwiera
+  ich tydzień.
+- **Etykieta przy zmienionych zajęciach** (`src/group.html`): zajęcia nowe albo przeniesione od ostatniej wizyty mają
+  w planie etykietę („Nowe”, „Zmiana sali”, „Zmiana godziny”, „Zmiana terminu”), dopóki nie potwierdzisz zmian przyciskiem „OK”.
+- **„Zmiany” na stronie głównej** (`src/index.html`): ulubiona grupa, której plan zmienił się od ostatniej wizyty na jej
+  stronie, jest oznaczona. Porównanie dzieje się w przeglądarce, dla najwyżej dziesięciu ulubionych grup.
+- **Własne terminy egzaminów** (`src/group.html`): „Sesja egzaminacyjna” ma przycisk „Dodaj egzamin lub zaliczenie”.
+  Dopisany termin widać w sesji, w planie i w pobranym `.ics`, a u góry arkusza stoi najbliższy termin z odliczaniem.
+- **Przenieś ustawienia** (`src/transfer.js`, `src/qr.js`): ulubione grupy, ukryte przedmioty i własne zajęcia trafiają na
+  inne urządzenie linkiem albo kodem QR. Bez konta i bez serwera: dane są w adresie po znaku `#`, a strona pyta, zanim je
+  zapisze. Kod QR rysuje przeglądarka, więc limit wagi `group-support-*.js` rośnie z 81 000 do 100 700 B.
 - **„Co nowego”** (`src/group.html`): po wydaniu z nowościami strona grupy raz pokazuje krótki arkusz ze slajdami
   i animacjami, takimi jak w przewodniku z pierwszej wizyty. Pokazuje się tylko osobom, które widziały już przewodnik
-  (przy pierwszej wizycie przewodnik wystarczy), i tylko w widoku tygodnia.
+  (przy pierwszej wizycie przewodnik wystarczy), i tylko w widoku tygodnia. Kto pominął jedno wydanie, zobaczy nowości
+  z obu w jednym pokazie, od najnowszych.
 - **Budowa jednej grupy** (`build.py --only`): `python3 build.py --only WCY26KY3S1` (albo kilka grup po przecinku)
   buduje tylko wskazane strony, a indeks i feedy danych robi z samych tych kalendarzy. W połączeniu z `--watch`
   daje szybką pętlę nad jedną stroną bez czekania na pozostałe setki grup. Nieznana grupa kończy budowę błędem.
@@ -40,17 +55,56 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 - **Zapis planu na urządzeniu** (`src/sw.js`, `src/group.html`): w zakładce Plan panelu narzędzi jest przycisk
   „Zapisz na urządzeniu”. Prosi on usługę (service workera) o zapamiętanie strony grupy, planu i manifestu w pamięci
   przeglądarki, więc plan otwiera się też bez internetu — nawet przy pierwszej wizycie offline. Po zapisie przycisk
-  pokazuje „Zapisano”, a gdy się nie uda, toast informuje o problemie. Zapis działa tylko po rejestracji usługi i na
+  pokazuje „Zapisano na urządzeniu”, a gdy się nie uda, toast informuje o problemie. Zapis działa tylko po rejestracji usługi i na
   adresach tej samej strony.
 - **Bot różnic planów w pull requestach** (`tools/plan_diff.py`, `.github/workflows/plan-diff.yml`): PR, który
   zmienia pliki w `timetables/`, dostaje komentarz dla każdej grupy — dodane i usunięte zajęcia, te, które tylko się
-  przeniosły (nowa sala albo godzina), tygodnie zmian i kontrolę, czy nowa wersja nie zawiera danych kadry (takie
+  przeniosły (nowa data, godzina albo sala), tygodnie zmian i kontrolę, czy nowa wersja nie zawiera danych kadry (takie
   pliki odrzuca budowa, więc bot mówi o tym, zanim powie CI). Komentarze przy kolejnych pushach aktualizują się na
   miejscu; podsumowanie wymienia wszystkie grupy. Porównanie zna te same klucze zajęć co narzędzia strony — zajęcia
   poza semestrem są przycinane, więc bot nie raportuje zmian, których strona i tak nie pokaże.
 
+### Zmieniono
+
+- **Sesja egzaminacyjna i Moje dodatkowe zajęcia** (`src/group.html`): oba arkusze mają jedną, zwartą listę z kolorem
+  przedmiotu. Terminy sesji stoją przy dacie, własne zajęcia są ułożone od najbliższych, a minione są przygaszone.
+  Formularz jest krótszy i od razu sprawdza kolizje, a „Pobierz terminy” wygląda na nieaktywne, gdy nie ma czego pobrać.
+- **Pozostałe narzędzia w „Analizie”** (`src/group.html`): Statystyki, Porównaj grupy, Wolne sale, Mapa planów i Historia
+  zmian mają te same listy co sesja, krótsze opisy i jeden układ. Porównanie pokazuje wspólne zajęcia raz, z listą grup,
+  a „Wolne sale” mają krótszy formularz i jedno zdanie o każdej sali.
+- **Eksport** (`src/group.html`): „Dodaj do kalendarza” dzieli się na subskrypcję i jednorazowy plik, a uwaga
+  o przypomnieniach stoi przy kalendarzu, którego dotyczy. W „Udostępnij” każdy przycisk jest pod tym, co wysyła. Obraz
+  dnia ma wiersze jak w planie i większe litery, gdy zajęć jest mało.
+- **Zakładka Plan** (`src/group.html`): „Moje przedmioty” to lista z kolorem i liczbą zajęć każdego przedmiotu, a przyciski
+  są zawsze widoczne pod nią. „Przenieś ustawienia” wymienia z nazwy to, co przenosi i co zapisze. Najpierw stoją rzeczy
+  własne, potem zapis i instalacja, a na końcu pomoc. Teksty przewodnika są krótsze i mówią, w której zakładce szukać.
+
 ### Naprawiono
 
+- **Analiza na małym telefonie** (`src/group.html`): w „Porównaj grupy” kod grupy nachodził na nazwę przedmiotu, a tabela
+  w Statystykach nie mieściła się w arkuszu. Napis „Twój plan” na mapie planów jest czytelny także w jasnym motywie.
+- **Przycisk „Narzędzia” na bardzo wąskim ekranie** (`src/group.html`): poniżej 320 px przycisk wychodził za krawędź
+  i narzędzi nie dało się otworzyć.
+- **Wydruk tygodnia na jednej kartce** (`src/group.html`): pełny tydzień zajmował dwie strony, a druga miała tylko stopkę.
+  Każde zajęcia są znów jedną linią. Widoki Lista i Miesiąc drukują to, co widać, bez tygodnia i przycisku na początku,
+  a dalsze strony listy mają marginesy.
+- **Przewodnik na małym telefonie** (`src/group.html`): rysunki nachodziły na siebie i wychodziły za ramkę, a końcówki
+  tekstów były ucięte.
+- **Szybkie „Dalej” w Safari** (`src/group.html`): dotknięcie w trakcie przesuwania slajdu czasem nic nie robiło.
+- **Zajęcia przeniesione na inny dzień** (`src/ics.js`, `src/group.html`, `tools/plan_diff.py`): „Historia zmian” pokazywała
+  je jako nowe i usunięte. Teraz to jedno przeniesienie ze starą i nową datą, godziną i salą. Tak samo działają komunikat
+  o zmianach, etykieta w planie („Zmiana terminu”) i komentarze bota w pull requestach.
+- **Puste miejsce w kartach tygodnia** (`src/group.html`): na komputerze dopisek o okienku albo przejściu rozciągał wszystkie
+  zajęcia o tej samej godzinie. Teraz stoi między kartami, więc karty mają tylko tyle miejsca, ile potrzebują.
+- **Długie arkusze z klawiatury w Safari** (`src/group.html`): np. „Historię zmian” można przewijać klawiszami.
+- **Zapisany plan przetrwa aktualizację strony** (`src/sw.js`): każda zmiana dowolnego planu tworzyła nową wersję pamięci
+  offline i kasowała poprzednią, razem z planami z „Zapisz na urządzeniu”. Teraz pamięć jest jedna: aktualizacja usuwa
+  tylko style i skrypty, których nie używa żadna zapisana strona, a plany zapisane przez starszą wersję są przenoszone.
+- **Przeniesione zajęcia to jedna zmiana** (`src/ics.js`, `src/group.html`): w „Historii zmian” i w „Zmianach w planie”
+  nowa sala albo godzina jest jednym wierszem („sala 203 65 → sala 314 S”), a nie parą dodane i usunięte. Reguła jest ta
+  sama, co w bocie różnic planów (`tools/plan_diff.py`).
+- **Ukrycie przedmiotu nie jest zmianą planu** (`src/group.html`): „Moje przedmioty” wywoływały komunikat o usuniętych
+  zajęciach. Nowy semestr też nie jest już zgłaszany jako setki zmian.
 - **Karty społecznościowe grup trafiają do wdrożenia** (`buildcore/og.py`): przy budowie z względną ścieżką wyjścia
   (jak w `pages.yml`) karty zapisywały się w katalogu kodu zamiast w budowanej stronie, więc strony dalej pokazywały
   logo. Strzelanie dostaje teraz ścieżki bezwzględne.
@@ -939,7 +993,8 @@ Pierwsze publiczne wydanie.
 - CI: testy czytnika kalendarza z progami pokrycia, testy budowy, testy przeglądarkowe Playwright (Chromium, Firefox, WebKit;
   pulpit i telefon) ze skanem WCAG axe, skan obrazu Docker (Grype) i test dymny, CodeQL oraz Dependabot.
 
-[Unreleased]: https://github.com/kilerdevs/PlanWAT/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/kilerdevs/PlanWAT/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/kilerdevs/PlanWAT/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/kilerdevs/PlanWAT/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/kilerdevs/PlanWAT/compare/v1.1.1...v2.0.0
 [1.1.1]: https://github.com/kilerdevs/PlanWAT/compare/v1.1.0...v1.1.1

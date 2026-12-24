@@ -557,12 +557,53 @@ test('the Live card leads back to the week view from the other views', async ({ 
   await expect(page.locator('#weekBody .lesson.is-now')).toBeInViewport();
 });
 
+test('when today is over the Live card turns to the next day with classes', async ({ page }) => {
+  await openGroup(page, { at: new Date('2026-10-15T21:00:00+02:00') });
+  const live = page.locator('#live');
+  await expect(live).toContainText('Następne · jutro');
+  await live.click();
+  await expect(page.locator('#weekBody .lesson[data-date="2026-10-16"].flash')).toHaveCount(1);
+  // over a break it names the day and how far it is; the tap goes to that week
+  await openGroup(page, { at: new Date('2026-12-24T12:00:00+01:00') });
+  await expect(live).toContainText('Następne · czw 07.01 (za 14 dni)');
+  await live.click();
+  await expect(weekLabel(page)).toHaveText('04.01–09.01');
+  // after the last class there is nothing to show
+  await page.clock.setFixedTime(new Date('2027-02-22T23:00:00+01:00'));
+  await page.reload();
+  await expect(weekLabel(page)).not.toHaveText('\u00a0');
+  await expect(live).toBeHidden();
+});
+
 test('the chosen view is remembered', async ({ page }) => {
   await openGroup(page);
   await page.locator('#viewSeg button[data-view="list"]').click();
   await page.reload();
   await expect(page.locator('#listView .lesson').first()).toBeVisible();
   await expect(page.locator('#viewSeg button[data-view="list"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('on desktop a break is written between the cards, so it never stretches the class beside it', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'the day x block grid is desktop-only');
+  await openGroup(page);
+  const notes = page.locator('#weekBody .gap');
+  await expect(notes.first()).toBeVisible();
+  const bad = await page.evaluate(() => {
+    const out = [], box = (e) => e.getBoundingClientRect();
+    for (const note of document.querySelectorAll('#weekBody .gap')) {
+      const card = note.previousElementSibling, next = note.nextElementSibling;
+      if (box(note).top < box(card).bottom || box(note).bottom > box(next).top) out.push('over a card: ' + note.textContent);
+      if (Math.abs(box(note).left - box(card).left) > 1) out.push('in another column: ' + note.textContent);
+    }
+    // no card is taller than the fullest one of its row needs: the text's end to the card's foot
+    const rows = {};
+    for (const card of document.querySelectorAll('#weekBody .lesson')) {
+      (rows[card.getAttribute('data-start')] = rows[card.getAttribute('data-start')] || []).push(box(card).bottom - box(card.querySelector('.meta')).bottom);
+    }
+    for (const start of Object.keys(rows)) if (Math.min(...rows[start]) > 24) out.push('empty cards at ' + start);
+    return out;
+  });
+  expect(bad).toEqual([]);
 });
 
 test('week blocks sharing a start time have one height on desktop', async ({ page }, testInfo) => {
@@ -737,6 +778,16 @@ test('share hands the page link to the system share sheet', async ({ page }) => 
   await expect.poll(() => page.evaluate(() => window.__shared && window.__shared.url)).toMatch(/\/WCY26KY3S1\/$/);
 });
 
+test('without a system share sheet the day is copied, with one button for each thing', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }); });
+  await openGroup(page, { at: new Date('2026-09-20T10:00:00+02:00') }); // before the semester: neither day can be picked
+  await pressTool(page, '#shareBtn');
+  await expect(page.locator('#shareCopy')).toHaveText('Kopiuj tekst');
+  await expect(page.locator('#shareText')).toHaveCount(0);
+  await expect(page.locator('#shareLink')).toHaveText('Kopiuj link do planu');
+  for (const day of ['Dziś', 'Jutro']) await expect(page.locator('#shareQuick').getByText(day)).toBeDisabled();
+});
+
 test('choice rows keep a clear gap before the block they introduce', async ({ page }) => {
   await openGroup(page);
   // measured at rest: a field that was just shown settles a few pixels into place (scroll-linked effects, like the
@@ -799,6 +850,45 @@ test('the session sheet lists exams and credits, filters them and exports them',
   await page.keyboard.press('Escape');
 });
 
+test('an exam I add shows in the session sheet and in the plan, and can be edited there', async ({ page }) => {
+  const problems = await openGroup(page);
+  await pressTool(page, '#sessionBtn');
+  await page.locator('#sessionAdd').click();
+  await expect(page.locator('#extraKind .choice[data-value="exam"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#extraWeekly')).toBeHidden();  // an exam has a date, not a weekday
+  await page.locator('#extraTitle').fill('Matematyka II');
+  await page.locator('#extraRoom').fill('2 S');
+  await page.locator('#extraDate').fill('2026-10-17');
+  await page.locator('#extraSave').click();
+  await expect(page.locator('#toolTitle')).toHaveText('Sesja egzaminacyjna');
+  await expect(tool(page).locator('.session-next')).toContainText('Najbliższy termin za 2 dni');
+  await expect(tool(page).locator('.session-next')).toContainText('sob 17.10 · 10:00–12:00 · 2 S · Egzamin');
+  const row = tool(page).locator('.session-row', { hasText: 'Matematyka II' });
+  await expect(row).toContainText('Egzamin');
+  await expect(row.locator('.my-date')).toHaveText('17 paź');
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 568 });  // the smallest phone: nothing is wider than the sheet
+  expect(await page.locator('#toolBody').evaluate((b) => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(0);
+  const box = (sel) => row.locator(sel).boundingBox();
+  const [date, cap, main] = [await box('.my-date'), await box('.cap'), await box('.my-main')];
+  expect(date.x + date.width).toBeLessThanOrEqual(cap.x);  // the date, the capsule, the name: side by side
+  expect(cap.x + cap.width).toBeLessThanOrEqual(main.x);
+  await page.setViewportSize(size);
+  await row.getByRole('button', { name: 'Edytuj mój termin: Matematyka II' }).click();
+  await page.locator('#extraStart').fill('09:00');
+  await page.locator('#extraSave').click();
+  await expect(row).toContainText('09:00–12:00');
+  const file = page.waitForEvent('download');
+  await page.locator('#sessionDownload').click();
+  expect(fs.readFileSync(await (await file).path(), 'utf-8')).toContain('DTSTART;TZID=Europe/Warsaw:20261017T090000');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.lesson.is-extra')).toContainText('Egzamin · mój termin');
+  await page.reload();
+  await expect(page.locator('.lesson.is-extra')).toHaveCount(1);
+  expect(problems).toEqual([]);
+  await noCsp(page);
+});
+
 test('my extra classes appear in the plan, survive a reload and stay out of the statistics', async ({ page }) => {
   const problems = await openGroup(page);
   await pressTool(page, '#extrasBtn');
@@ -839,12 +929,72 @@ test('comparing groups shows both plans and the shared free time', async ({ page
   await expect(tool(page).locator('.gchips .chip')).toHaveCount(2);
   await expect(page.locator('#cmpWeek')).toHaveText('12.10–17.10');
   await expect(tool(page).locator('.cmp-day').first()).toContainText('Wszyscy wolni');
-  await expect(tool(page).locator('.rows .x', { hasText: 'WCY26KY1S1' }).first()).toBeVisible();
+  // one row per class: a lecture both groups share is there once, a class of one group names it
+  await expect(tool(page).locator('.cmp-row .cmp-who', { hasText: 'Wszystkie grupy' }).first()).toBeVisible();
+  await expect(tool(page).locator('.cmp-row .cmp-who', { hasText: 'WCY26KY1S1' }).first()).toBeVisible();
+  const rows = await tool(page).locator('.cmp-day').first().locator('.cmp-row').evaluateAll((all) => all.map((li) =>
+    [...li.children].filter((c) => !c.classList.contains('cmp-who')).map((c) => c.textContent).join('|')));
+  expect(new Set(rows).size).toBe(rows.length);
   await tool(page).getByRole('button', { name: 'Następny tydzień' }).click();
   await expect(page.locator('#cmpWeek')).toHaveText('19.10–24.10');
   await tool(page).getByRole('button', { name: 'Usuń WCY26KY1S1 z porównania' }).click();
   await expect(tool(page).locator('.gchips .chip')).toHaveCount(1);
   await noCsp(page);
+});
+
+test('on the smallest phone no tool is wider than its sheet and no text overlaps', async ({ page }) => {
+  test.slow();  // twelve sheets and as many page loads: over 30 s on a busy runner
+  await page.setViewportSize({ width: 320, height: 568 });
+  const fits = async (what) => expect(await page.locator('#toolBody').evaluate((b) => b.scrollWidth - b.clientWidth), what).toBeLessThanOrEqual(0);
+  await openGroup(page);
+  // narrower still (a folded phone, a window with a scroll bar): the tools button is whole and on the screen
+  await page.setViewportSize({ width: 280, height: 653 });
+  const button = await page.locator('#toolsBtn').boundingBox();
+  expect(button.width).toBeGreaterThanOrEqual(40);
+  expect(button.x + button.width).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await pressTool(page, '#statsBtn');
+  await tool(page).getByRole('button', { name: 'Pokaż dane liczbowe' }).click();
+  await expect(tool(page).locator('table.data')).toBeVisible();
+  await fits('statistics');
+  const close = async () => { await page.keyboard.press('Escape'); await expect(tool(page)).toBeHidden(); };
+  await close();
+  await pressTool(page, '#calBtn');
+  await page.locator('#calRemind').check(); // the longer lines under the calendars
+  await fits('calendar');
+  await close();
+  await pressTool(page, '#shareBtn');
+  await expect(page.locator('#shareCanvas')).toBeVisible();
+  await fits('share');
+  await close();
+  await pressTool(page, '#subjectsBtn');
+  await fits('my subjects');
+  await close();
+  await page.evaluate(() => localStorage.setItem('planwat:favs', '["WCY26KY3S1","WCY26KY1S1"]'));
+  await pressTool(page, '#moveBtn');
+  await expect(page.locator('#moveCode')).toBeVisible();
+  await fits('moving settings');
+  await close();
+  await page.goto('/');  // a new page: the sheet just closed is still clearing its link from the address
+  await page.goto(GROUP + '#porownaj=groups=WCY26KY1S1');
+  await expect(tool(page).locator('.cmp-row').first()).toBeVisible();
+  await fits('comparison');
+  // the time, the capsule and the name stand side by side in every row (a group code used to print over the subject)
+  expect(await tool(page).locator('.cmp-row').evaluateAll((rows) => rows.filter((li) => {
+    const b = [...li.children].map((c) => c.getBoundingClientRect());
+    return b.some((r, i) => i && r.left < b[i - 1].right);
+  }).length)).toBe(0);
+  await page.goto('/');
+  await page.goto(GROUP + '#wolne=date=2026-10-16&time=10:30&dur=90&later=1');
+  await expect(tool(page).locator('.fr-card').first()).toBeVisible();
+  await fits('free rooms');
+  for (const tab of ['you', 'map', 'like', 'how']) {
+    await page.goto('/');
+    await page.goto(GROUP + '#mapa=tab=' + tab);
+    await expect(tool(page).locator('#pmp-' + tab)).toBeVisible();
+    await expect(tool(page).locator('.pm-hero')).toBeAttached();
+    await fits('plan map: ' + tab);
+  }
 });
 
 test('physical education shows SWF and every map link is real: none points at ?b=null', async ({ page }) => {
@@ -1037,6 +1187,97 @@ test('a plan that changed since the last visit says what changed', async ({ page
   await expect(page.locator('#changeNotice')).toBeHidden();
 });
 
+test('a moved class is one change with both rooms, tagged in the plan until it is confirmed', async ({ page }) => {
+  await openGroup(page);
+  await page.evaluate(() => {
+    const key = 'planwat:seen:WCY26KY3S1';
+    const seen = JSON.parse(localStorage.getItem(key));
+    const i = seen.findIndex((k) => k.startsWith('2026-10-15|09:50|'));
+    seen[i] = seen[i].replace(/[^|]*$/, '203 65');
+    localStorage.setItem(key, JSON.stringify(seen));
+  });
+  // the front page marks the group once it is a favourite
+  await page.evaluate(() => localStorage.setItem('planwat:favs', '["WCY26KY3S1"]'));
+  await page.goto('/');
+  await expect(page.locator('#favList .pick')).toHaveText('WCY26KY3S1 Zmiany');
+  await expect(page.locator('#liveCards .now-group')).toContainText('Zmiany');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);  // the badge fits
+
+  await page.goto(GROUP);
+  await expect(page.locator('#changeText')).toHaveText('Plan zmienił się od ostatniej wizyty: 1 przeniesione zajęcia.');
+  await expect(page.locator('#weekBody .lesson .tag')).toHaveText(['Zmiana sali']);
+  await page.locator('#changeShow').click();
+  await expect(tool(page).locator('.mylist li')).toHaveCount(1);
+  await expect(tool(page).locator('.mylist .my-move')).toHaveText('sala 203 65 → sala 314 S');
+  await page.keyboard.press('Escape');
+  await page.locator('#changeOk').click();
+  await expect(page.locator('#weekBody .lesson .tag')).toHaveCount(0);
+  await page.goto('/');
+  await expect(page.locator('#liveCards .now-card')).toHaveCount(1);
+  await expect(page.locator('#favList .pick')).toHaveText('WCY26KY3S1');
+  await noCsp(page);
+});
+
+test('hiding a subject is not a change of the plan', async ({ page }) => {
+  await openGroup(page);
+  await page.evaluate(() => localStorage.setItem('planwat:hide:WCY26KY3S1', '["Matematyka II"]'));
+  await page.reload();
+  await expect(page.locator('#hiddenNotice')).toBeVisible();
+  await expect(page.locator('#changeNotice')).toBeHidden();
+  await page.evaluate(() => localStorage.setItem('planwat:hide:WCY26KY3S1', '[]'));
+  await page.reload();
+  await expect(page.locator('.lesson').first()).toBeVisible();
+  await expect(page.locator('#changeNotice')).toBeHidden();
+});
+
+test('settings move to another browser with a link, after a confirmation', async ({ page, browser }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.name = t; return Promise.resolve(); } } });
+  });
+  const problems = await openGroup(page);
+  await pressTool(page, '#moveBtn');
+  await expect(tool(page)).toContainText('Nie masz tu jeszcze nic do przeniesienia');
+  await expect(page.locator('#moveCode')).toHaveCount(0);
+  await page.evaluate(() => {
+    localStorage.setItem('planwat:favs', '["WCY26KY3S1","WCY26KY1S1"]');
+    localStorage.setItem('planwat:hide:WCY26KY3S1', '["Matematyka II"]');
+    localStorage.setItem('planwat:extras:WCY26KY3S1', JSON.stringify([
+      { id: 'xa', title: 'SKS <b>żagle</b>', room: 'SWF', start: '18:00', end: '19:30', weekly: false, date: '2026-10-15', from: '2026-10-01' }]));
+  });
+  await page.reload();
+  await pressTool(page, '#moveBtn');
+  await expect(page.locator('#moveCode')).toBeVisible();
+  await page.locator('#moveCopy').click();
+  await expect(page.locator('#toast')).toContainText('Skopiowano link z ustawieniami');
+  const link = await page.evaluate(() => window.name);
+  expect(link).toMatch(/\/WCY26KY3S1\/#przenies=dane=[\w-]+$/);
+
+  const context = await browser.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Warsaw', locale: 'pl-PL' });
+  const other = await context.newPage();
+  await other.clock.setFixedTime(THURSDAY_1030);
+  await other.goto(link);
+  await expect(other.locator('#toolTitle')).toHaveText('Ustawienia z linku');
+  await expect(tool(other).locator('.rows li')).toHaveCount(3);
+  await expect(tool(other)).toContainText('WCY26KY3S1: Matematyka II');  // by name, so the reader knows what they save
+  await expect(other).toHaveURL(ON_GROUP);  // the settings are not left in the address
+  expect(await other.evaluate(() => localStorage.getItem('planwat:favs'))).toBe(null);  // nothing saved before the tap
+  await other.locator('#moveSave').click();
+  await expect(other.locator('.lesson.is-extra')).toContainText('SKS <b>żagle</b>');
+  await expect(other.locator('#hiddenNotice')).toBeVisible();
+  await expect(other.locator('#favBtn')).toHaveAttribute('aria-pressed', 'true');
+  await context.close();
+
+  // pasted instead of opened; anything else is refused
+  await page.locator('#movePaste').fill('https://example.com/#sesja=kind=all');
+  await page.locator('#moveOpen').click();
+  await expect(page.locator('#toast')).toContainText('To nie jest link z ustawieniami');
+  await page.locator('#movePaste').fill(link);
+  await page.locator('#movePaste').press('Enter');
+  await expect(page.locator('#toolTitle')).toHaveText('Ustawienia z linku');
+  expect(problems).toEqual([]);
+  await noCsp(page);
+});
+
 test('tool links open the sheet their address describes and keep it current', async ({ page }) => {
   const closeSheet = async () => {
     await page.locator('#toolClose').click();
@@ -1122,6 +1363,8 @@ test('the plan history tool stays hidden without a feed and renders documented c
       { at: '2026-12-05T06:30',
         added: [['2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '314 S']],
         removed: [['2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '1.16/16']] },
+      { at: '2026-12-04T03:29', added: [['2026-12-16', '16:00', '17:35', 'Matematyka dyskretna I', 'Ćwiczenia', '317 S']],
+        removed: [['2026-12-11', '13:30', '15:05', 'Matematyka dyskretna I', 'Ćwiczenia', '252 S']] },
       { at: '2026-12-03T12:15', added: [],
         removed: [['2026-10-07', '12:00', '13:35', '-', 'Egzamin', '2 S']] },
     ],
@@ -1134,17 +1377,19 @@ test('the plan history tool stays hidden without a feed and renders documented c
   await expect(sheet.locator('#toolTitle')).toHaveText('Historia zmian');
   await expect(sheet).toContainText('Zmiany planu z ostatnich 30 dni, od najnowszej.');
   await expect(sheet.locator('.skel')).toHaveCount(0);
-  await expect(sheet.locator('h3')).toHaveText(['05.12.2026, 06:30', '03.12.2026, 12:15']);
+  await expect(sheet.locator('h3')).toHaveText(['05.12.2026, 06:30', '04.12.2026, 03:29', '03.12.2026, 12:15']);
   await expect(sheet.locator('.history-sub')).toHaveText([
-    'Nowe lub przeniesione (1)', 'Usunięte lub przeniesione (1)', 'Usunięte lub przeniesione (1)',
+    'Przeniesione (1)', 'Przeniesione (1)', 'Usunięte (1)',
   ]);
-  await expect(sheet.locator('.rows li')).toHaveCount(3);
-  await expect(sheet.locator('.rows li').nth(0)).toContainText('pon 05.10');
-  await expect(sheet.locator('.rows li').nth(0)).toContainText('Matematyka · Wykład');
-  await expect(sheet.locator('.rows li').nth(0)).toContainText('314 S');
-  await expect(sheet.locator('.rows li').nth(1)).toContainText('1.16/16');
-  await expect(sheet.locator('.rows li').nth(2)).toContainText('12:00–13:35 · Egzamin');
-  await expect(sheet.locator('.rows li').nth(2)).toContainText('2 S');
+  await expect(sheet.locator('.mylist li')).toHaveCount(3);
+  await expect(sheet.locator('.my-date').first()).toHaveText('5 paź');
+  await expect(sheet.locator('.mylist li').nth(0)).toContainText('Matematyka');
+  await expect(sheet.locator('.mylist li').nth(0)).toContainText('sala 1.16/16 → sala 314 S');
+  // another date: one move under the new day, not a new class and a removed one
+  await expect(sheet.locator('.my-date').nth(1)).toHaveText('16 gru');
+  await expect(sheet.locator('.my-move').nth(1)).toHaveText('pt 11.12, 13:30–15:05, sala 252 S → śr 16.12, 16:00–17:35, sala 317 S');
+  await expect(sheet.locator('.mylist li').nth(2).locator('b').last()).toHaveText('Egzamin');  // no subject: the type names it
+  await expect(sheet.locator('.mylist li').nth(2)).toContainText('śr 12:00–13:35 · 2 S');
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#toolSheet')).opacity === '1');
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
@@ -1172,7 +1417,7 @@ test('the list view and the tool sheets have no serious or critical accessibilit
   expect(await scan()).toEqual([]);
   await page.locator('#viewSeg button[data-view="month"]').click();
   expect(await scan()).toEqual([]);
-  for (const id of ['#statsBtn', '#sessionBtn', '#roomsBtn', '#profileBtn', '#calBtn', '#extrasBtn', '#shareBtn']) {
+  for (const id of ['#statsBtn', '#sessionBtn', '#roomsBtn', '#profileBtn', '#calBtn', '#subjectsBtn', '#extrasBtn', '#moveBtn', '#shareBtn']) {
     await pressTool(page, id);
     await expect(tool(page)).toBeVisible();
     await expect(tool(page).locator('.skel')).toHaveCount(0);
@@ -1502,6 +1747,96 @@ test('printing a week gives one clean A4 sheet without the page chrome', async (
   await expect(page.locator('.dow').first()).toBeVisible();
 });
 
+test('the fullest week still prints on one sheet, one line per class', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'page.pdf is Chromium only');
+  const plan = JSON.parse(fs.readFileSync(path.join(__dirname, '../fixtures/wcy26ky3s1.plan.json'), 'utf8'));
+  const count = (w) => Object.values(w.days).flat().length;
+  const fullest = plan.weeks.reduce((a, b) => (count(b) > count(a) ? b : a));
+  await page.setViewportSize({ width: 794, height: 1123 }); // A4 at 96 dpi: the width the sheet is laid out at
+  await openGroup(page, { at: new Date(`${fullest.monday}T09:00:00+01:00`) });
+  await page.emulateMedia({ media: 'print' });
+  const left = async (s) => Math.round((await page.locator(s).boundingBox()).x);
+  expect(await left('#weekBtn')).toBe(await left('#groupName')); // nothing hangs over the edge, where it is cut off
+  expect(await page.locator('#weekBody .lesson').count()).toBeGreaterThan(14);
+  const wrapped = await page.locator('#weekBody .lesson').evaluateAll((rows) => rows.filter((r) => {
+    const top = (s) => { const x = r.querySelector(s); return x ? x.getBoundingClientRect() : null; };
+    const start = top('.time b'), end = top('.time .end'), type = top('.type'), subj = top('.subj');
+    return end.top > start.bottom - 2 || (type && type.height && type.top > subj.bottom - 2);
+  }).length);
+  expect(wrapped).toBe(0);
+  const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true });
+  expect((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length).toBe(1);
+});
+
+test('the list and the month print themselves, not the week above them', async ({ page }) => {
+  await openGroup(page);
+  await page.locator('#viewSeg [data-view="list"]').click();
+  await expect(page.locator('#listView .dow').first()).toHaveText(/^Dziś · /);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#weekBody')).toBeHidden();
+  await expect(page.locator('.past-toggle')).toBeHidden();
+  await expect(page.locator('#listView .rel').first()).toBeHidden(); // "today" means nothing on paper
+  await expect(page.locator('#listView .dow').first()).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
+  await page.locator('#viewSeg [data-view="month"]').click();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#weekBody')).toBeHidden();
+  await expect(page.locator('#monthGrid')).toBeVisible();
+});
+
+test('"Moje przedmioty" keeps its buttons in view and saves only a change that leaves something', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openGroup(page);
+  await pressTool(page, '#subjectsBtn');
+  const apply = page.getByRole('button', { name: 'Zastosuj' }), all = page.getByRole('button', { name: 'Pokaż wszystkie' });
+  await expect(apply).toBeInViewport({ ratio: 1 });  // without scrolling past the whole list
+  // the bar sits on the sheet's bottom edge wherever the list is scrolled: nothing shows through under it
+  for (const to of [0, 120, 99999]) {
+    const gap = await page.locator('#toolBody').evaluate((b, y) => {
+      b.scrollTop = y;
+      return b.getBoundingClientRect().bottom - b.querySelector('.sheet-foot').getBoundingClientRect().bottom;
+    }, to);
+    expect(Math.abs(gap), 'scrolled to ' + to).toBeLessThanOrEqual(1);
+  }
+  await expect(apply).toBeDisabled();
+  await expect(all).toBeDisabled();
+  const boxes = page.locator('.mysub-head input');
+  await boxes.first().uncheck();
+  await expect(apply).toBeEnabled();
+  await expect(page.locator('.mysub').first()).toHaveClass(/is-off/);
+  await boxes.first().check();
+  await expect(apply).toBeDisabled();
+  for (const box of await boxes.all()) await box.uncheck();
+  await expect(apply).toBeDisabled();
+  await expect(tool(page).getByText('Zostaw przynajmniej jeden przedmiot.')).toBeVisible();
+});
+
+test('on the smallest phone every slide of the tour and the news fits: no cut text, no drawing past its frame', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => localStorage.setItem('planwat:tour', '1'));
+  await openGroup(page, { path: `${GROUP}?news=1` });
+  const misfits = (id) => page.evaluate((sel) => {
+    const track = document.querySelector(sel), out = [];
+    if (track.scrollHeight > track.clientHeight) out.push('text is cut off by ' + (track.scrollHeight - track.clientHeight));
+    for (const art of track.querySelectorAll('.tour-art')) {
+      const frame = art.getBoundingClientRect(), title = art.parentElement.querySelector('h3').textContent;
+      for (const el of art.querySelectorAll('.tm-pt, .tm-res, .tm-found, .tm-list, .tm-bubble, .tm-paper, .tm-facts, .tm-tool, .tm-btn, .tm-qr')) {
+        const box = el.getBoundingClientRect();
+        if (box.width && (box.left < frame.left - 1 || box.right > frame.right + 1)) out.push(title + ': ' + el.className);
+      }
+    }
+    const bars = track.querySelector('.tm-bars'), facts = track.querySelector('.tm-facts');
+    if (bars && bars.getBoundingClientRect().bottom > facts.getBoundingClientRect().top) out.push('the chart runs into the tiles');
+    return out;
+  }, id);
+  await expect(page.locator('#newsSheet')).toBeVisible();
+  expect(await misfits('#newsTrack')).toEqual([]);
+  await page.click('#newsSkip');
+  await pressTool(page, '#tourBtn');
+  await expect(page.locator('#tourSheet')).toBeVisible();
+  expect(await misfits('#tourTrack')).toEqual([]);
+});
+
 test('the first-visit tour opens once, pages with Dalej and is not repeated', async ({ page }) => {
   const problems = await openGroup(page, { path: `${GROUP}?tour=1` });
   const tour = page.locator('#tourSheet');
@@ -1529,8 +1864,8 @@ test('"Co nowego" opens once per release for returning visitors, never on a firs
   const problems = await openGroup(page, { path: `${GROUP}?news=1` });
   const news = page.locator('#newsSheet');
   await expect(news).toBeVisible();
-  await expect(page.locator('#newsSheet h3').first()).toHaveText('Historia zmian planu');
-  for (let i = 0; i < 2; i++) await page.click('#newsNext');
+  await expect(page.locator('#newsSheet h3').first()).toHaveText('Zmiany w planie');
+  for (let i = 0; i < 5; i++) await page.click('#newsNext');
   await expect(page.locator('#newsNext')).toHaveText('Gotowe');
   await page.click('#newsNext');
   await expect(news).toBeHidden();
@@ -1538,6 +1873,25 @@ test('"Co nowego" opens once per release for returning visitors, never on a firs
   await page.waitForTimeout(2000);
   await expect(news).toBeHidden();
   expect(problems).toEqual([]);
+});
+
+test('"Co nowego" joins the releases somebody missed in one slideshow and skips what they have seen', async ({ page }) => {
+  const titles = page.locator('#newsSheet h3'), dots = page.locator('#newsDots button');
+  await page.addInitScript(() => {
+    localStorage.setItem('planwat:tour', '1');
+    if (location.search.includes('seen')) localStorage.setItem('planwat:news', '"2.2.0"');
+  });
+  await openGroup(page, { path: `${GROUP}?news=1` });
+  await expect(page.locator('#newsSheet')).toBeVisible();
+  const latest = ['Zmiany w planie', 'Własne terminy egzaminów', 'Ustawienia na drugim urządzeniu', 'Plan bez internetu'];
+  await expect(titles).toHaveText([...latest, 'Kod QR planu', 'Odrabianie w Twoim planie']);
+  await expect(dots).toHaveCount(6);
+  await expect(page.locator('#newsTrack > *').last()).toHaveAttribute('aria-label', 'Nowość 6 z 6');
+  await openGroup(page, { path: `${GROUP}?news=1&seen` });
+  await expect(page.locator('#newsSheet')).toBeVisible();
+  await expect(titles).toHaveText(latest);
+  await expect(dots).toHaveCount(4);
+  await expect(page.locator('#newsTrack > *').last()).toHaveAttribute('aria-label', 'Nowość 4 z 4');
 });
 
 test('a first visit gets the tour instead of the news', async ({ page }) => {

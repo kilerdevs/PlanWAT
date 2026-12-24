@@ -3,22 +3,29 @@
    Shared styles, scripts and fonts (assets/): cache first — their names carry a hash of their bytes, so a
    name never changes meaning. Styles and scripts are precached with the worker; a font is saved the first
    time a page draws with it. The map's engine and tiles (mapa/lib/, mapa/tiles/) are left to the browser's own cache.
-   The production site and the dev preview share an origin: each worker names its caches after its own scope,
-   cleans up only those, and the root worker leaves dev/ to the preview's own worker. */
+   One cache outlives every update: the plans are refreshed many times a day, and a plan saved for offline use must
+   not go with the version that saved it. An update removes only the styles and scripts no saved page names any more.
+   The production site and the dev preview share an origin: each worker names its cache after its own scope,
+   cleans up only that, and the root worker leaves dev/ to the preview's own worker. */
 'use strict';
-var VERSION = '@@VERSION@@';
+var VERSION = '@@VERSION@@'; /* never read: a new value changes this file, which is what makes browsers update it */
 var SCOPE = self.registration.scope; /* ends with "/" */
 var PREFIX = 'planwat:' + SCOPE + ':';
-var CACHE = PREFIX + VERSION;
+var CACHE = PREFIX + 'saved';
 var PRECACHE = ['./', 'mapa/'@@ASSETS@@];
 var SHARED = /^assets\/.*\.(js|css|woff2)$/;
+var CODE = /^assets\/.*\.(js|css)$/;
 var FRESH = /\.(ics|json|webmanifest|png|svg)$/;
 var TIMEOUT = 4000; /* ms before a slow network gives way to the saved copy */
 
+function relOf(url) { return new URL(url).pathname.slice(new URL(SCOPE).pathname.length); }
+
+/* a page is one entry whatever its query (/?q=…, mapa/?b=…): the server ignores it, the page's script reads it */
 function save(req, res) {
   if (!res || res.redirected || !(res.ok || res.type === 'opaque')) return;
   var copy = res.clone();
-  caches.open(CACHE).then(function (c) { return c.put(req, copy); }).catch(function () {});
+  var key = req.mode === 'navigate' ? req.url.split(/[?#]/)[0] : req;
+  caches.open(CACHE).then(function (c) { return c.put(key, copy); }).catch(function () {});
 }
 
 function saved(req, loose) {
@@ -45,15 +52,50 @@ function cacheFirst(req) {
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
     /* one by one: a page that fails to load must not stop the worker from installing */
-    return Promise.all(PRECACHE.map(function (p) { return c.add(new URL(p, SCOPE).href).catch(function () {}); }));
+    return Promise.all(PRECACHE.map(function (p) {
+      var url = new URL(p, SCOPE).href;
+      return (CODE.test(p) ? c.match(url) : Promise.resolve()).then(function (hit) { return hit || c.add(url); })
+        .catch(function () {});
+    }));
   }).then(function () { return self.skipWaiting(); }));
 });
 
+/* workers up to 2.1 kept one cache per version: what those saved moves over, unless a newer copy is already here */
+function adopt(name) {
+  return Promise.all([caches.open(name), caches.open(CACHE)]).then(function (both) {
+    var from = both[0], to = both[1];
+    return from.keys().then(function (reqs) {
+      return Promise.all(reqs.map(function (req) {
+        return Promise.all([from.match(req), to.match(req)]).then(function (res) {
+          if (res[0] && !res[1]) return to.put(req, res[0]);
+        });
+      }));
+    });
+  }).catch(function () {}).then(function () { return caches.delete(name); });
+}
+
+/* drop the styles and scripts of past versions, except those a saved page still loads */
+function prune() {
+  return caches.open(CACHE).then(function (c) {
+    return c.keys().then(function (reqs) {
+      var pages = reqs.filter(function (req) { return /\/$/.test(new URL(req.url).pathname); });
+      return Promise.all(pages.map(function (req) {
+        return c.match(req).then(function (res) { return res ? res.text() : ''; });
+      })).then(function (texts) {
+        var named = texts.join('\n');
+        return Promise.all(reqs.filter(function (req) {
+          var rel = relOf(req.url);
+          return CODE.test(rel) && PRECACHE.indexOf(rel) < 0 && named.indexOf(rel) < 0;
+        }).map(function (req) { return c.delete(req); }));
+      });
+    });
+  }).catch(function () {});
+}
+
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k.indexOf(PREFIX) === 0 && k !== CACHE; })
-      .map(function (k) { return caches.delete(k); }));
-  }).then(function () { return self.clients.claim(); }));
+    return Promise.all(keys.filter(function (k) { return k.indexOf(PREFIX) === 0 && k !== CACHE; }).map(adopt));
+  }).then(prune).then(function () { return self.clients.claim(); }));
 });
 
 self.addEventListener('fetch', function (e) {
@@ -61,7 +103,7 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin || req.url.indexOf(SCOPE) !== 0) return;
-  var rel = url.pathname.slice(new URL(SCOPE).pathname.length);
+  var rel = relOf(req.url);
   if (rel.indexOf('dev/') === 0) return; /* the dev preview has its own worker */
   if (req.mode === 'navigate') e.respondWith(networkFirst(req, true));
   else if (SHARED.test(rel)) e.respondWith(cacheFirst(req));

@@ -7,7 +7,7 @@ compare them (lessons outside the term's window clipped away, then the same less
 subject with the class type taken back off, type, room normalised), and reports:
 
 - the lessons added and removed,
-- the lessons that only moved (the same day, subject and type at a new time or room),
+- the lessons that only moved (the same subject and type on a new date, at a new time or in a new room),
 - the weeks the changes touch and the plan's coverage (lesson count, first and last day),
 - whether the new version still keeps staff data out — the build refuses those (see buildcore.ical),
   the comment tells the author before the merge does.
@@ -70,21 +70,32 @@ def lessons_of(raw, term_id):
 def diff(before, after):
     """The lessons added, removed and moved between two versions.
 
-    A move is a removed and an added lesson with the same day, subject and type but a new time or
-    room; those pairs leave the added and removed lists, so a moved lesson is not counted twice."""
+    A move is a removed and an added lesson of one subject and type; the pair leaves both lists, so a
+    moved lesson is not counted twice. First the same day (a new time or room), then any other date: as
+    many removed as added pair in time order, otherwise the nearest dates pair and the rest stay. A block
+    with no subject ("-") only pairs within its day. The page's rule too (pairMoves in src/ics.js)."""
     added, removed = after - before, before - after
-    by_key = collections.defaultdict(list)
-    for lesson in sorted(removed):
-        by_key[lesson[:1] + lesson[3:5]].append(lesson)
     moves = []
-    for lesson in sorted(added):
-        candidates = by_key.get(lesson[:1] + lesson[3:5], [])
-        if candidates:
-            old = candidates.pop(0)
-            added.discard(lesson)
-            removed.discard(old)
-            moves.append((old, lesson))
-    return {'added': sorted(added), 'removed': sorted(removed), 'moved': moves}
+
+    def pair(kind):
+        kinds = collections.defaultdict(lambda: ([], []))
+        for side, lessons in enumerate((removed, added)):
+            for lesson in sorted(lessons):
+                kinds[kind(lesson)][side].append(lesson)
+        for gone, new in kinds.values():
+            even, fewer, more = len(gone) == len(new), *((gone, new) if len(gone) < len(new) else (new, gone))
+            for lesson in fewer:
+                day = dt.date.fromisoformat(lesson[0])
+                other = more[0] if even else min(more, key=lambda x: abs(dt.date.fromisoformat(x[0]) - day))
+                more.remove(other)
+                old, fresh = (lesson, other) if fewer is gone else (other, lesson)
+                removed.discard(old)
+                added.discard(fresh)
+                moves.append((old, fresh))
+
+    pair(lambda x: (x[0], *x[3:5]))
+    pair(lambda x: (x[0] if x[3] in ('', '-', '–') else '', *x[3:5]))
+    return {'added': sorted(added), 'removed': sorted(removed), 'moved': sorted(moves, key=lambda m: m[1])}
 
 
 def weeks_touched(difference):
@@ -134,11 +145,14 @@ def _line(lesson):
 
 
 def _move_line(old, new):
-    parts = [_day(old), old[3]]
+    same_day = old[0] == new[0]
+    parts = ([_day(old)] if same_day else []) + [old[3]]
     if old[4]:
         parts.append(old[4])
-    before = [old[1] + '–' + old[2]] + ([old[5]] if old[5] else [])
-    after = [new[1] + '–' + new[2]] + ([new[5]] if new[5] else [])
+
+    def side(lesson):
+        return ([] if same_day else [_day(lesson)]) + [lesson[1] + '–' + lesson[2]] + ([lesson[5]] if lesson[5] else [])
+    before, after = side(old), side(new)
     return f'- {" · ".join(parts)}: {" · ".join(before)} → {" · ".join(after)}'
 
 

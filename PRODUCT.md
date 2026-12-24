@@ -55,12 +55,15 @@ produktu: gdyby któraś musiała zniknąć, znikałby sens projektu.
 - **Obecne możliwości:**
   - Nawigacja po tygodniach: strzałki, arkusz wyboru tygodnia, klawisze ←/→/T i przesunięcie palcem.
   - Otwarcie na bieżącym tygodniu ze znacznikiem „dziś” i skrótem „Bieżący tydzień”.
-  - Karta „Teraz” na górze pokazuje trwające (lub następne dziś) zajęcia, salę i postęp. Dotknięcie przechodzi do zajęć.
+  - Karta „Teraz” na górze pokazuje trwające lub następne zajęcia (także jutro albo po przerwie), salę i postęp. Dotknięcie
+    przechodzi do zajęć.
   - Stany „Teraz” i „Następne” z odliczaniem w dzisiejszych zajęciach, ✓ przy każdych skończonych.
   - Postęp semestru, legenda przedmiotów podświetlająca przedmiot w całym tygodniu, numer spotkania („Wykład · 3/15”).
   - Okienka i czas przejścia między budynkami, z ostrzeżeniem, gdy przerwa jest krótsza.
   - Widoki: Tydzień, Lista, Miesiąc. Dwa semestry z przełącznikiem Zima / Lato.
   - „Moje przedmioty”: ukrywanie przedmiotów, których nie masz (zapis tylko w przeglądarce).
+  - Własne zajęcia i terminy egzaminów; „Przenieś ustawienia” linkiem albo kodem QR na inne urządzenie.
+  - Zmiany planu od ostatniej wizyty, z etykietą przy zajęciach i na stronie głównej.
   - „Gdzie odrobić?”, „Porównaj grupy”, „Wolne sale”, „Mapa planów”, „Statystyki”, „Drukuj / PDF”.
   - Offline: Service Worker zachowuje otwarte strony i plany, a każdą grupę można zainstalować jak aplikację.
   - Subskrypcja kalendarza, w tym wariant z przypomnieniem 15 minut przed zajęciami (`plan-przypomnienia.ics`).

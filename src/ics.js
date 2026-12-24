@@ -371,6 +371,74 @@
     });
     return hidesAll(kept, subjects) ? [] : kept;
   }
+
+  /* ---------- "the plan changed since your last visit" (the group page and the front page) ---------- */
+  /* one class as a string; the browser keeps a visit's plan as a list of these */
+  function lessonKey(l) { return [l.date, l.start, l.end, l.subject_full, l.type_full, l.room].join('|'); }
+  function parseKey(k) {
+    var p = k.split('|');
+    return { date: p[0], start: p[1], end: p[2], subject_full: p[3], type_full: p[4], room: p[5] };
+  }
+  function fingerprint(plan) {
+    var out = [];
+    plan.weeks.forEach(function (w) {
+      Object.keys(w.days || {}).forEach(function (k) { w.days[k].forEach(function (l) { out.push(lessonKey(l)); }); });
+    });
+    return out;
+  }
+  /* A move is a removed and an added class of one subject and type; the pair leaves both lists. First the same day (a
+     new time or room), then any other date. As many removed as added: they pair in time order, so blocks moved together
+     stay together; otherwise the nearest dates pair and the rest stay as they are. A block with no subject ("-") says
+     nothing about which class it is, so it only pairs within its day. The rule of tools/plan_diff.py, so the page and
+     the pull request comments call the same things moves. */
+  function pairMoves(added, removed) {
+    var byWhen = function (x, y) { return lessonKey(x) < lessonKey(y) ? -1 : 1; };
+    var moved = [];
+    [false, true].forEach(function (anyDay) {
+      var kinds = {};
+      [added, removed].forEach(function (list, side) {
+        list.slice().sort(byWhen).forEach(function (l) {
+          var k = [anyDay && !/^[-–]?$/.test(l.subject_full) ? '' : l.date, l.subject_full, l.type_full].join('|');
+          (kinds[k] = kinds[k] || [[], []])[side].push(l);
+        });
+      });
+      added = [];
+      removed = [];
+      Object.keys(kinds).forEach(function (k) {
+        var a = kinds[k][0], r = kinds[k][1], even = a.length === r.length, fewer = a.length < r.length ? a : r, more = fewer === a ? r : a;
+        fewer.splice(0).forEach(function (l) {
+          var away = function (x) { return Math.abs(Date.parse(x.date) - Date.parse(l.date)); };
+          var other = even ? more[0] : more.reduce(function (x, y) { return away(y) < away(x) ? y : x; });
+          more.splice(more.indexOf(other), 1);
+          moved.push(more === a ? { from: l, to: other } : { from: other, to: l });
+        });
+        added = added.concat(a);
+        removed = removed.concat(r);
+      });
+    });
+    return { added: added.sort(byWhen), removed: removed.sort(byWhen), moved: moved.sort(function (x, y) { return byWhen(x.to, y.to); }) };
+  }
+  /* what changed between two fingerprints: { added, removed, moved: [{from, to}] }. Classes the student hides are left
+     out of both sides, so hiding or showing a subject is not a change. null when nothing changed, or when the two share
+     no class at all: that is another plan (a new term), not a change to this one. */
+  function planChanges(before, after, hidden) {
+    var hides = hiddenTest(hidden || []), a = {}, b = {}, shared = 0, added = [], removed = [];
+    var tally = function (keys, into) {
+      keys.forEach(function (k) {
+        var l = parseKey(k);
+        if (!hides(l.subject_full, l.type_full)) into['=' + k] = (into['=' + k] || 0) + 1;
+      });
+    };
+    tally(before, a);
+    tally(after, b);
+    Object.keys(b).forEach(function (k) {
+      if (a[k]) shared++;
+      for (var i = a[k] || 0; i < b[k]; i++) added.push(parseKey(k.slice(1)));
+    });
+    Object.keys(a).forEach(function (k) { for (var i = b[k] || 0; i < a[k]; i++) removed.push(parseKey(k.slice(1))); });
+    return shared && (added.length || removed.length) ? pairMoves(added, removed) : null;
+  }
+
   /* the parsed calendar without the hidden classes */
   function withoutSubjects(parsed, hidden) {
     if (!hidden || !hidden.length) return parsed;
@@ -556,6 +624,7 @@
 
   var PlanICS = { decode: decode, parse: parse, toPlan: toPlan, toIcs: toIcs, initialWeekIndex: initialWeekIndex,
     subjectsOf: subjectsOf, withoutSubjects: withoutSubjects, filterText: filterText,
+    lessonKey: lessonKey, fingerprint: fingerprint, pairMoves: pairMoves, planChanges: planChanges,
     hiddenFor: hiddenFor, hiddenTypes: hiddenTypes, hidesAll: hidesAll, typedTitle: typedTitle, plainTitle: plainTitle };
   if (typeof module === 'object' && module.exports) module.exports = PlanICS;
   else root.PlanICS = PlanICS;

@@ -32,7 +32,9 @@ import build  # noqa: E402
 BUDGETS = (
     ('group-app-*.js', 216_200),          # 188 024 B: ics.js + insights.js + campus.js + the page's own code
     ('group-*.css', 151_400),             # 131 666 B: theme.css + the group page's styles
-    ('group-support-*.js', 81_000),       # 70 459 B
+    # 87 532 B: ics.js + insights.js + campus.js, and since 2.3 qr.js + transfer.js (a QR code of private settings must
+    # be drawn in the browser, so the encoder ships with the page)
+    ('group-support-*.js', 100_700),
     ('index-app-*.js', 19_800),           # 17 176 B
     ('index-support-*.js', 29_500),       # 25 653 B
     ('index-*.css', 31_500),              # 27 373 B
