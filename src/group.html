@@ -2415,7 +2415,7 @@
       <div class="hero-intro">
         <a class="backlink enter" id="backLink" href="../"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-chevron-left"/></svg>Wszystkie grupy</a>
         <h1 class="title enter" id="groupName">@@GROUP@@</h1>
-        <p class="sub enter d1" id="termLine">@@TERM_LINE@@</p>
+        <p class="sub enter d1" data-term="@@TERM_ID@@" id="termLine">@@TERM_LINE@@</p>
         @@TERM_SWITCH@@
         <div class="semprog enter d2" id="semProg">
           <div class="semprog-top"><span>Postęp semestru</span><span class="num" id="semPct">0%</span></div>
@@ -4927,10 +4927,15 @@
         state.subjects = window.PlanICS.subjectsOf(parsed);
         var full = window.PlanICS.toPlan(parsed);
         state.fingerprint = window.PlanICS.fingerprint(full);  /* hidden subjects too */
+        /* before anything saved is read: a new semester starts with settings of its own */
+        var turned = window.PlanTransfer.turnTerm(store, hideKey().split(':')[0], $('termLine').getAttribute('data-term'),
+          planFile === 'plan.ics' && full.weeks.length ? { start: full.meta.semesterStart || full.weeks[0].monday, seen: state.fingerprint } : null,
+          todayIso(), EXTRA_LIMIT);
         state.hidden = hiddenFor(store.get('hide:' + hideKey(), []), state.subjects);
         var data = window.PlanICS.toPlan(window.PlanICS.withoutSubjects(parsed, state.hidden));
         if (!data.weeks.length) throw new Error('plik planu nie zawiera zajęć');
         boot(data);
+        if (turned) toast('Nowy semestr. Ukryte przedmioty i własne zajęcia z poprzedniego zostały w tamtym planie');
       })
       .catch(fail);
   } catch (err) {

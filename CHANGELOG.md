@@ -17,6 +17,9 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ### Zmieniono
 
+- **Nowy semestr od czystej karty** (`src/transfer.js`): ukryte przedmioty i własne zajęcia są zapisane dla
+  semestru. Gdy strona grupy przejdzie na nowy, zostają przy poprzednim planie, a to, co było ustawione zawczasu dla nowego,
+  zaczyna obowiązywać. Własne terminy, które dopiero będą (np. poprawka), widać dalej.
 - **Lżejsza strona grupy** (`src/group.html`): kod narzędzi pobiera się dopiero z pierwszym otwartym narzędziem, więc
   skrypt strony spadł z 216 do 101 KB (limit z 216 200 do 115 000 B). Narzędzia mają własny plik `group-tools-*.js`
   z limitem 138 000 B. Bez internetu działają jak dotąd.

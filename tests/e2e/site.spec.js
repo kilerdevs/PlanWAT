@@ -1306,6 +1306,42 @@ test('hiding a subject is not a change of the plan', async ({ page }) => {
   await expect(page.locator('#changeNotice')).toBeHidden();
 });
 
+test('a new semester starts with its own settings and leaves the old ones with the old plan', async ({ page }) => {
+  await openGroup(page);
+  await expect(page.locator('#termLine')).toHaveAttribute('data-term', '2026-27-zima');
+  await page.evaluate(() => {
+    localStorage.setItem('planwat:hide:WCY26KY3S1', '["Matematyka II"]');
+    localStorage.setItem('planwat:extras:WCY26KY3S1', JSON.stringify([
+      { id: 'xa', title: 'SKS zimą', start: '18:00', end: '19:30', weekly: true, dow: 3, from: '2026-10-01' },
+      { id: 'xb', title: 'Poprawka z fizyki', start: '10:00', end: '12:00', weekly: false, date: '2027-02-25', kind: 'exam' }]));
+  });
+  // the site turns to summer: a new plan under the same address
+  await page.route(new RegExp(GROUP + '$'), async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace('data-term="2026-27-zima"', 'data-term="2026-27-lato"') });
+  });
+  await page.route('**/plan.ics', async (route) => {
+    const res = await route.fetch();
+    const month = { 202609: '202703', 202610: '202703', 202611: '202704', 202612: '202705', 202701: '202707', 202702: '202708' };
+    const body = (await res.text()).replace(/^(DTSTART|DTEND|X-PLAN-SEMESTER)([^:]*:)(\d{6})/gm, (_, a, b, m) => a + b + month[m])
+      .replace(/(SEMESTER-START:)\d+/, '$120270301');
+    await route.fulfill({ response: res, body });
+  });
+  await page.clock.setFixedTime(new Date('2027-02-23T10:00:00+01:00'));
+  await page.goto('/');
+  await page.goto(GROUP);
+  await expect(page.locator('#toast')).toContainText('Nowy semestr');
+  await expect(page.locator('#hiddenNotice')).toBeHidden();
+  await expect(page.locator('#changeNotice')).toBeHidden();
+  await expect(page.locator('#live')).toContainText('Poprawka z fizyki');  // still to come, so it stays in sight
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('planwat:hide:WCY26KY3S1:plan-2026-27-zima.ics')))).toEqual(['Matematyka II']);
+  await pressTool(page, '#extrasBtn');
+  await expect(page.locator('#extraList .extra-item')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('.lesson').first()).toBeVisible();
+  await expect(page.locator('#toast')).not.toContainText('Nowy semestr');
+});
+
 test('settings move to another browser with a link, after a confirmation', async ({ page, browser }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.name = t; return Promise.resolve(); } } });

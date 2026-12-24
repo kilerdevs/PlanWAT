@@ -77,3 +77,43 @@ test('opening the same link twice does not double own classes', () => {
   assert.deepEqual(T.mergeExtras([a, b], [{ ...b, room: '2 S' }, c], 30).map((x) => x.id + x.room), ['xa1SWF', 'xb22 S', 'xc31.12']);
   assert.equal(T.mergeExtras([a, b], [c], 2).length, 2);
 });
+
+/* a browser's storage, as the page's `store` */
+function memory(init) {
+  const m = JSON.parse(JSON.stringify(init));
+  return { all: m, get: (k, d) => (k in m ? m[k] : d), set: (k, v) => { m[k] = v; } };
+}
+const SUMMER = { start: '2027-03-01', seen: ['2027-03-02|08:00|A'] };
+const [SKS, EXAM, MAKEUP] = DATA.extras.WCY26KY3S1;
+
+test('a new semester starts clean and keeps what was set up early, the old one keeps its own', () => {
+  const s = memory({ 'term:G': '2026-27-zima', 'hide:G': ['WF'], 'extras:G': [SKS, EXAM, MAKEUP], 'seen:G': ['2026-10-05|08:00|A'],
+    'hide:G:plan-2026-27-lato.ics': ['Etyka'], 'hide:H': ['WF'] });
+  assert.equal(T.turnTerm(s, 'G', '2026-27-zima', null, '2027-01-20', 30), false);  // the same term: nothing happens
+  assert.equal(T.turnTerm(s, 'G', '2026-27-lato', SUMMER, '2027-02-01', 30), true);
+  assert.deepEqual([s.all['hide:G'], s.all['seen:G'], s.all['term:G']], [['Etyka'], [], '2026-27-lato']);
+  assert.deepEqual(s.all['extras:G'], [EXAM]);  // the exam is still to come; the weekly class and the past make-up were winter's
+  assert.deepEqual(s.all['hide:G:plan-2026-27-zima.ics'], ['WF']);
+  assert.equal(s.all['extras:G:plan-2026-27-zima.ics'].length, 3);
+  assert.deepEqual(s.all['hide:H'], ['WF']);
+  assert.equal(T.turnTerm(s, 'G', '2026-27-lato', SUMMER, '2027-02-02', 30), false);
+  // the site may turn back (a faculty moved its dates): each term finds its own again
+  T.turnTerm(s, 'G', '2026-27-zima', null, '2027-02-02', 30);
+  assert.deepEqual([s.all['hide:G'], s.all['hide:G:plan-2026-27-lato.ics']], [['WF'], ['Etyka']]);
+});
+
+test('a last visit from before terms were noted is told by the plan seen then', () => {
+  const winter = { 'hide:G': ['WF'], 'seen:G': ['2026-10-05|08:00|A', '2027-01-20|08:00|A'] };
+  let s = memory(winter);
+  assert.equal(T.turnTerm(s, 'G', '2026-27-lato', SUMMER, '2027-03-01', 30), true);
+  assert.deepEqual([s.all['hide:G'], s.all['hide:G:plan-2026-27-zima.ics']], [[], ['WF']]);
+  s = memory(winter);  // still the same plan: only the term is noted
+  assert.equal(T.turnTerm(s, 'G', '2026-27-zima', { start: '2026-09-28', seen: winter['seen:G'] }, '2027-01-02', 30), false);
+  assert.deepEqual([s.all['hide:G'], s.all['term:G']], [['WF'], '2026-27-zima']);
+  s = memory(winter);  // another term's plan is on show, so nothing can be told yet
+  assert.equal(T.turnTerm(s, 'G', '2026-27-lato', null, '2027-03-01', 30), false);
+  assert.ok(!('term:G' in s.all));
+  s = memory({ 'hide:G': 'broken', 'seen:G': ['2026-10-05|08:00|A'], 'extras:G': [null] });
+  T.turnTerm(s, 'G', '2027-28-zima', { start: '2027-10-01', seen: [] }, '2027-10-01', 30);
+  assert.ok('seen:G:plan-2026-27-lato.ics' in s.all);  // winter follows the summer before it
+});

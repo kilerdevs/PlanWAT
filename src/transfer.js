@@ -1,4 +1,5 @@
-/* Settings carried to another device in a link: favourite groups, hidden subjects and own classes. The data sits after
+/* What a student keeps in this browser, on the move: to another device in a link, and to the next semester.
+   The link: favourite groups, hidden subjects and own classes. The data sits after
    the # of the address, a part browsers never send to a server. Everything read back is checked here, field by field:
    a link can come from anyone. No DOM access, so node:test covers it. */
 (function (/** @type {any} */ root) {
@@ -9,6 +10,7 @@
   var CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
   var KINDS = ['exam', 'credit'];
+  var PER_TERM = ['hide:', 'extras:', 'seen:'];  /* saved separately for each term of a group */
   var MAX_ITEMS = 100, MAX_TEXT = 20000;
 
   function toText(value) {
@@ -82,7 +84,43 @@
     return mine.filter(function (x) { return ids.indexOf(x.id) < 0; }).concat(theirs).slice(0, limit);
   }
 
-  var PlanTransfer = { encode: encode, decode: decode, mergeExtras: mergeExtras };
+  /* "2026-27-lato" -> "2026-27-zima", "2027-28-zima" -> "2026-27-lato"; null for any other name */
+  function termBefore(id) {
+    var m = /^(\d{4})-\d{2}-(zima|lato)$/.exec(id);
+    if (!m) return null;
+    var y = Number(m[1]) - (m[2] === 'zima' ? 1 : 0);
+    return y + '-' + String((y + 1) % 100).padStart(2, '0') + (m[2] === 'zima' ? '-lato' : '-zima');
+  }
+  /* A group's current term is kept under the group's own name, any other under "<group>:plan-<term>.ics" (group.html
+     hideKey). When the page turns to a new term, what was saved for the old one moves to its own name, and what was
+     set up early for the new one becomes current. Own dates still to come stay in sight: retakes outlast a semester.
+     `plan`: { start, seen } of the plan on show, or null when it is not the current term's. Returns whether hidden subjects
+     or own classes moved away. */
+  function turnTerm(store, group, term, plan, today, limit) {
+    var last = store.get('term:' + group, null), moved = false;
+    if (!term || last === term) return false;
+    var list = function (key) { var v = store.get(key, []); return Array.isArray(v) ? v : []; };
+    if (!last) {
+      /* the last visit was before terms were noted: a plan seen then, all of it older than this term, was the one before */
+      if (!plan) return false;
+      var seen = list('seen:' + group);
+      if (seen.length && seen.every(function (k) { return String(k) < plan.start && plan.seen.indexOf(k) < 0; })) last = termBefore(term);
+    }
+    store.set('term:' + group, term);
+    if (!last) return false;
+    PER_TERM.forEach(function (kind) {
+      var old = list(kind + group), early = kind + group + ':plan-' + term + '.ics', next = list(early);
+      if (!old.length && !next.length) return;
+      store.set(kind + group + ':plan-' + last + '.ics', old);
+      store.set(early, []);
+      if (kind === 'extras:') next = mergeExtras(next, old.filter(function (x) { return x && !x.weekly && x.date >= today; }), limit);
+      store.set(kind + group, next);
+      if (kind !== 'seen:' && old.length) moved = true;
+    });
+    return moved;
+  }
+
+  var PlanTransfer = { encode: encode, decode: decode, mergeExtras: mergeExtras, turnTerm: turnTerm };
   if (typeof module === 'object' && module.exports) module.exports = PlanTransfer;
   else root.PlanTransfer = PlanTransfer;
 })(this);
