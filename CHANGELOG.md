@@ -15,6 +15,12 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+### Zmieniono
+
+- **Lżejsza strona grupy** (`src/group.html`): kod narzędzi pobiera się dopiero z pierwszym otwartym narzędziem, więc
+  skrypt strony spadł z 216 do 101 KB (limit z 216 200 do 115 000 B). Narzędzia mają własny plik `group-tools-*.js`
+  z limitem 138 000 B. Bez internetu działają jak dotąd.
+
 ### Naprawiono
 
 - **Brakujące zaliczenia w sesji** (`src/insights.js`, `src/ics.js`): „Sesja egzaminacyjna” pomijała terminy, które wydziały
@@ -23,8 +29,7 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   z planów WEL. Limit wagi `index-support-*.js` rośnie z 29 500 do 30 800 B, bo te nazwy pokazuje też strona główna.
 - **Własne terminy poza semestrem** (`src/group.html`): egzamin można dopisać do 12 tygodni po końcu semestru, a między
   semestrami także przed początkiem następnego. Taki termin ma swój tydzień w planie, podpisany „Poza semestrem”;
-  numery tygodni i pasek semestru się nie zmieniają. Limit wagi `group-app-*.js`
-  rośnie z 216 200 do 217 000 B.
+  numery tygodni i pasek semestru się nie zmieniają.
 
 ## [2.2.0] - 2026-12-24
 

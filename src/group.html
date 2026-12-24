@@ -2980,10 +2980,6 @@
     var type = short ? typeName(c.type) : c.type;
     return (type ? type + ' ' : '') + 'nr ' + c.n + ' · ' + c.group;
   }
-  /* another group's page at one class: it opens that week and flashes the class */
-  function classUrl(group, date, start) {
-    return siteUrl(encodeURIComponent(group) + '/').href + '#d=' + date + '&s=' + start;
-  }
   function subjectLabel(ev) { return ev.extra ? ev.subject_full : (isReservation(ev) ? (ev.type_full || 'Rezerwacja') : ev.subject_full); }
   /* "Wykład · 3/15": the class type and which meeting of its subject and type it is (no number for a one-off) */
   function typeLine(ev) {
@@ -3034,7 +3030,7 @@
       row.setAttribute('data-catchup-of', ev.catchup.group);
       row.addEventListener('click', function (e) {
         if (e.target.closest && e.target.closest('a')) return;
-        openAdded(ev.extra);
+        useTool('openAdded', ev.extra);
       });
     } else if (isReservation(ev) || ev.extra || !PI.canCatchUp(ev.type_full)) {
       subj = el('span', 'subj', subjectLabel(ev));
@@ -3045,7 +3041,7 @@
       row.setAttribute('data-catchup', '');
       row.addEventListener('click', function (e) {
         if (e.target.closest && e.target.closest('a')) return;
-        openMeeting(ev);
+        useTool('openMeeting', ev);
       });
     }
     info.appendChild(subj);
@@ -3855,7 +3851,6 @@
   var MONTHS_PL = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
   var DOW_SHORT = ['pon', 'wt', 'śr', 'czw', 'pt', 'sob', 'nd'];
   var DOW_MONTH = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
-  var MAX_COMPARE = 3;
 
   /* the browser's own storage: favourites, recent groups, the last view, the plan seen on the last visit */
   var store = {
@@ -4023,17 +4018,6 @@
 
   /* other pages of this site, relative to this group page (works at the root and under /dev/) */
   function siteUrl(rel) { return new URL('../' + rel, location.href); }
-  var jsonCache = {};
-  function getJSON(rel) {
-    if (!jsonCache[rel]) {
-      jsonCache[rel] = fetch(siteUrl(rel), { credentials: 'same-origin' }).then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      });
-      jsonCache[rel].catch(function () { delete jsonCache[rel]; });
-    }
-    return jsonCache[rel];
-  }
 
   var toastTimer = 0;
   function toast(msg) {
@@ -4075,69 +4059,37 @@
   }
   function h3(parent, text) { return parent.appendChild(el('h3', null, text)); }
   function para(parent, text, cls) { return parent.appendChild(el('p', cls || null, text)); }
-  /* placeholder while a tool's data loads, shaped like what replaces it (kind: rows, cards or hero); the caller's
-     render clears it. Screen readers get the label, the shapes are hidden from them. */
-  function skeleton(parent, kind, label) {
-    var s = el('div', 'skel skel-' + kind);
-    s.setAttribute('aria-hidden', 'true');
-    for (var i = 0; i < (kind === 'cards' ? 6 : 4); i++) s.appendChild(el('span'));
-    parent.appendChild(s);
-    var p = parent.appendChild(el('p', 'vh', label));
-    p.setAttribute('role', 'status');
-    return s;
-  }
-  function field(label, control) {
-    var f = el('label', 'field');
-    f.appendChild(el('span', null, label));
-    f.appendChild(control);
-    return f;
-  }
-  function option(value) {
-    var o = el('option');
-    o.value = value;
-    return o;
-  }
-  /* one-of-several choice as toggle chips; used instead of <select>, whose WebKit rendering trips the CSP */
-  /* a choice row as one line of equal buttons; short labels, if given, replace long ones, the long one stays the label */
-  function evenChoices(wrap, short) {
-    var row = wrap.querySelector('.choices');
-    row.classList.add('even');
-    Array.prototype.forEach.call(row.children, function (b, i) {
-      var long = b.textContent;
-      if (!short || short[i] === long) return;
-      // the spoken name must contain the visible text (WCAG 2.5.3): "Nd" is not in "Niedziela"
-      b.setAttribute('aria-label', long.toLowerCase().indexOf(short[i].toLowerCase()) >= 0 ? long : long + ' (' + short[i] + ')');
-      b.textContent = short[i];
-    });
-    return wrap;
-  }
-  function choices(label, id, items, current, onPick) {
-    var wrap = el('div', 'field');
-    wrap.appendChild(el('span', null, label));
-    var row = el('div', 'choices');
-    row.id = id;
-    row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', label);
-    items.forEach(function (it) {
-      var b = el('button', 'choice', it[1]);
-      b.type = 'button';
-      b.setAttribute('data-value', String(it[0]));
-      b.setAttribute('aria-pressed', String(String(it[0]) === String(current)));
-      b.addEventListener('click', function () {
-        // the pressed state moves here once, for callers that do not redraw (the day picker kept the old day lit)
-        Array.prototype.forEach.call(row.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-        onPick(it[0]);
+
+  /* ---------- the tools' own code ----------
+     More than half of the page's script, run only by who opens a tool: a file of its own, loaded with the first one. Its tag
+     (with the integrity hash) waits in #toolsCode, so the policy covers it and the worker keeps it for offline use. */
+  var toolsReady = null;
+  function loadTools() {
+    if (!toolsReady) {
+      toolsReady = new Promise(function (resolve, reject) {
+        var tag = document.importNode($('toolsCode').content.querySelector('script'), true);
+        tag.onload = resolve;
+        tag.onerror = reject;
+        document.head.appendChild(tag);
+      }).then(function () {
+        return window.PlanTools({
+          $, DAY_ORDER, DOW_PL, DOW_SHORT, EXTRA_KINDS, EXTRA_LIMIT, GAP_MIN, PI, SVGNS, addDays, applyExtras,
+          buildingLabel, catchupLine, copyText, dateRow, dowIndex, drawChanges, edgeFade, el, extraDates, extrasKey,
+          fmtDayDate, fmtFullDate, groupCode, h3, hideKey, icon, isBreakLesson, isReservation, isSessionLesson,
+          isShownLesson, isTeaching, isoOf, isoToLocalDate, myRow, noop, nowMinutes, openTool, pad2, para, parseHash,
+          planFile, refreshEdge, roomOf, rowTile, safeColor, setWeek, sheetOut, shortDate, siteUrl, state, store,
+          subjectLabel, termDates, toMin, toast, todayIso, tool, typeLine, typeName, validCatchup, validClock,
+          validExtra, weekIndexOf, weekName, wireTabs
+        });
       });
-      row.appendChild(b);
-    });
-    wrap.appendChild(row);
-    return wrap;
+    }
+    return toolsReady;
   }
-  function rowItem(t, m) {
-    var li = el('li');
-    li.appendChild(el('span', 't', t));
-    li.appendChild(el('span', 'm', m));
-    return li;
+  function useTool(name, a, b) {
+    loadTools().then(function (tools) { tools[name](a, b); }, function () {
+      toolsReady = null;  /* the next tap tries again */
+      toast('Nie udało się otworzyć narzędzia. Sprawdź połączenie z internetem');
+    });
   }
 
   /* ---------- views: week, list, month ---------- */
@@ -4384,7 +4336,7 @@
       all.type = 'button';
       all.append(icon('search'), 'Gdzie odrobić?');
       all.setAttribute('aria-label', 'Gdzie odrobić: ' + subject);
-      all.addEventListener('click', function () { openCatchUp(subject, [t.type]); });
+      all.addEventListener('click', function () { useTool('openCatchUp', subject, [t.type]); });
     }
     var ol = panel.appendChild(el('ol', 'meet-list'));
     t.lessons.forEach(function (m) {
@@ -4397,7 +4349,7 @@
       if (makeUp) {
         chip.type = 'button';
         chip.setAttribute('aria-label', 'Gdzie odrobić: ' + label + ' nr ' + m.n + ', ' + when + (m.done ? ', odbyte' : ''));
-        chip.addEventListener('click', function () { openMeeting(l); });
+        chip.addEventListener('click', function () { useTool('openMeeting', l); });
       }
     });
   }
@@ -4487,6 +4439,600 @@
     });
     section('Nowe', d.added, plain);
     section('Usunięte', d.removed, plain);
+  }
+
+  function roomOf(x) { return x.room && x.room !== '-' ? x.room : ''; }
+  /* a row of the session sheet, of my own classes, of a change or of a comparison: capsule, name, details */
+  function myRow(tag, cls, name, details, label) {
+    var row = el(tag, cls);
+    row.style.setProperty('--c', safeColor(state.data.subjectColors[name]));
+    row.appendChild(el('span', 'cap'));
+    var main = row.appendChild(el('span', 'my-main'));
+    main.appendChild(el('b', null, label || name));
+    var bits = main.appendChild(el('span', 'my-bits'));
+    details.filter(Boolean).forEach(function (d, i, all) {
+      bits.append(el('span', null, d + (i < all.length - 1 ? ' ·' : '')), ' ');
+    });
+    return row;
+  }
+  /* what stands before the capsule: a day over its month, a start over its end */
+  function rowTile(row, big, small) {
+    var tile = el('span', 'my-date');
+    tile.append(el('b', null, big), ' ' + small);
+    row.prepend(tile);
+    return row;
+  }
+  function dateRow(cls, iso, name, details, label) {
+    var day = fmtDayDate(isoToLocalDate(iso)).split(' ');
+    return rowTile(myRow('li', 'session-row' + cls, name, [DOW_SHORT[dowIndex(iso)] + ' ' + details[0]].concat(details.slice(1)), label), day[0], day[1]);
+  }
+
+  /* ---------- my subjects ---------- */
+  /* "Moje przedmioty": untick what you do not attend; kept in this browser only, per group and term */
+  function hideKey() {
+    var parts = location.pathname.split('/').filter(Boolean);
+    return (parts[parts.length - 1] || '') + (planFile === 'plan.ics' ? '' : ':' + planFile);
+  }
+  /* the saved choice: a subject's name hides all of it, a [name, type] pair only its classes of that type (shared with
+     the campus map, in ics.js) */
+  function hiddenFor(saved, subjects) { return window.PlanICS.hiddenFor(saved, subjects); }
+  function initHidden() {
+    var whole = state.hidden.filter(function (h) { return typeof h === 'string'; }).length;
+    var parts = state.hidden.length - whole;
+    $('hiddenNotice').hidden = !state.hidden.length;
+    if (state.hidden.length) {
+      var what = [];
+      if (whole) what.push(whole + ' ' + PI.plural(whole, 'przedmiot', 'przedmioty', 'przedmiotów'));
+      if (parts) what.push(parts + ' ' + PI.plural(parts, 'rodzaj zajęć', 'rodzaje zajęć', 'rodzajów zajęć'));
+      $('hiddenText').textContent = 'Ukryto ' + what.join(' i ') + ' (tylko w tej przeglądarce). Statystyki i pobrany plik też ich nie zawierają.';
+      var href = URL.createObjectURL(new Blob([window.PlanICS.filterText(state.rawText, state.hidden)], { type: 'text/calendar' }));
+      $('icsLink').setAttribute('href', href);
+    }
+  }
+
+  function initTools() {
+    initTool();
+    initFavourite();
+    setTimeout(initChanges, 0);
+    /* subject progress is built when its panel is first opened */
+    $('progress').addEventListener('toggle', function () { if ($('progress').open) renderProgress(); });
+    [['calBtn', 'openCalendar'], ['qrBtn', 'openQr'], ['shareBtn', 'openShare'], ['statsBtn', 'openStats'], ['sessionBtn', 'openSession'],
+     ['historyBtn', 'openHistory'], ['moveBtn', 'openMove'], ['subjectsBtn', 'openSubjects'], ['hiddenEdit', 'openSubjects'],
+     ['extrasBtn', 'openExtras'], ['compareBtn', 'openCompare'], ['roomsBtn', 'openRooms'], ['profileBtn', 'openProfile']].forEach(function (b) {
+      $(b[0]).addEventListener('click', function () { useTool(b[1]); });
+    });
+    initHidden();
+    $('printBtn').addEventListener('click', function () { window.print(); });
+    var seg = $('viewSeg').querySelectorAll('button');
+    for (var i = 0; i < seg.length; i++) {
+      seg[i].addEventListener('click', function (e) { setView(e.currentTarget.getAttribute('data-view')); });
+    }
+    $('monthPrev').addEventListener('click', function () { showMonth(state.month - 1); });
+    $('monthNext').addEventListener('click', function () { showMonth(state.month + 1); });
+  }
+
+  function boot(data) {
+    state.official = data;
+    state.officialByDate = window.PlanInsights.byDate(data);
+    state.sessionRanges = window.PlanInsights.sessionRanges ? window.PlanInsights.sessionRanges(data) : [];
+    state.extraItems = loadExtras();
+    data = withExtras(data, state.extraItems);
+    state.data = data;
+    state.extraTitles = data.extraTitles || [];
+    state.ord = window.PlanInsights.ordinals(state.official);
+    findChanges();
+    state.byDate = window.PlanInsights.byDate(data);
+    state.days = DAY_ORDER.filter(function (k) {
+      return WEEKEND.indexOf(k) < 0 || data.weeks.some(function (w) { return ((w.days && w.days[k]) || []).length > 0; });
+    });
+    /* the "faculty has not published it" check is about the official calendar, never the student's additions */
+    applyMeta(state.official);
+    state.currentIndex = findCurrentWeekIndex(data);
+    state.weekIndex = state.currentIndex;
+
+    $('prevBtn').addEventListener('click', function () { go(-1); });
+    $('nextBtn').addEventListener('click', function () { go(1); });
+    $('todayBtn').addEventListener('click', function () { setWeek(state.currentIndex); });
+    $('live').addEventListener('click', function () {
+      if (state.view !== 'week') setView('week', true);
+      goToLesson(state.liveTarget);
+    });
+    initSheet();
+
+    document.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || sheet.open || tool.open || $('tourSheet').open || $('newsSheet').open || $('tools').classList.contains('open')) return;
+      var tag = e.target && e.target.tagName;
+      if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+      /* each view's keys, as its hint line says: arrows step its unit (the list has none), T goes to now */
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        var dir = e.key === 'ArrowLeft' ? -1 : 1;
+        if (state.view === 'week') go(dir);
+        else if (state.view === 'month') showMonth(state.month + dir);
+        else return;
+        e.preventDefault();
+      } else if (e.key === 't' || e.key === 'T') {
+        if (state.view === 'week') setWeek(state.currentIndex);
+        else if (state.view === 'month') showMonth(thisMonth());
+        else listToNow();
+      } else if (e.key === 'Escape' && state.focus) { state.focus = null; applyFocus(); }
+    });
+
+    var touch = null;
+    var body = $('weekBody');
+    body.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) { touch = null; return; }
+      touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }, { passive: true });
+    body.addEventListener('touchend', function (e) {
+      if (!touch) return;
+      var t = e.changedTouches[0];
+      var dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+      touch = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) go(dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    /* cursor-following light on timetable tiles (desktop) */
+    if (finePointer && !reduceMotion) {
+      var raf = 0, lastMove = null;
+      body.addEventListener('pointermove', function (e) {
+        lastMove = e;
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          var tile = lastMove.target.closest && lastMove.target.closest('.lesson');
+          if (!tile) return;
+          var r = tile.getBoundingClientRect();
+          tile.style.setProperty('--mx', (lastMove.clientX - r.left) + 'px');
+          tile.style.setProperty('--my', (lastMove.clientY - r.top) + 'px');
+        });
+      });
+    }
+
+    var nav = $('nav');
+    if ('IntersectionObserver' in window) {
+      var sentinel = el('div');
+      nav.parentNode.insertBefore(sentinel, nav);
+      new IntersectionObserver(function (entries) {
+        nav.classList.toggle('stuck', !entries[0].isIntersecting);
+      }).observe(sentinel);
+    }
+    if (gridQuery && gridQuery.addEventListener) gridQuery.addEventListener('change', clearReveal);
+
+    setInterval(function () { updateLive(false); }, 30000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) return;
+      updateLive(false);
+      if ($('progress').open) renderProgress();
+    });
+
+    renderLegend();
+    renderSemester();
+    render();
+    /* the tools come after the first paint of the timetable */
+    initTools();
+    initTour();
+    setView(store.get('view', 'week'), true);
+    state.booted = true;
+    /* from here on, what a tap shows settles in (see @starting-style); the first paint is the entrance's job */
+    requestAnimationFrame(function () { document.documentElement.classList.add('motion-ready'); });
+
+    if (!reduceMotion) {
+      var caps = document.querySelectorAll('#liveCap, .lesson.is-now');
+      for (var c = 0; c < caps.length; c++) caps[c].style.setProperty('--prog', '0');
+      setTimeout(function () { updateLive(true); }, 700);
+    }
+    autoScrollToNow();
+    openLinkedClass();
+    window.addEventListener('hashchange', openLinkedClass);
+  }
+  /* ---------- links in the address bar ----------
+     One small grammar, parsed here and nowhere else:
+       #d=<monday>                   a week, kept so the link can be copied or reloaded
+       #d=<date>&s=<hh:mm>           one class in another group: its week, the class flashed, then spent
+       #nastepne                     the home-screen shortcut: the next class, then a clean address bar
+       #wolne=<query>                the five analysis sheets below, with the state they were showing
+       #porownaj=<query>
+       #odrab=<query>
+       #sesja=<query>
+       #mapa=<query>
+       #przenies=dane=<settings>     settings from another device (transfer.js): asked about, then spent
+     A tool query is key=value parts joined by &, each value percent-encoded (`:` and `,` stay readable).
+     Tool sheets rewrite the address with replaceState as their state changes and drop the link when closed. */
+  var HASH_TOOLS = {  /* the keys each tool reads; anything else in a link is ignored */
+    wolne: ['date', 'time', 'dur', 'bld', 'q', 'later'],
+    porownaj: ['groups', 'week'],
+    odrab: ['subject', 'type', 'n', 'of', 'date', 'free'],
+    sesja: ['kind', 'past', 'remind'],
+    mapa: ['tab', 'mode', 'arch', 'group'],
+    przenies: ['dane']
+  };
+  function decodeParam(text) {
+    try { return decodeURIComponent(text); } catch (e) { return null; }
+  }
+  function parseHash(hash) {
+    hash = hash || '';
+    if (hash === '#nastepne') return { kind: 'next' };
+    var link = /^#d=(\d{4}-\d{2}-\d{2})&s=((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(hash);
+    if (link) return { kind: 'class', date: link[1], start: link[2] };
+    var week = /^#d=(\d{4}-\d{2}-\d{2})$/.exec(hash);
+    if (week) return { kind: 'week', date: week[1] };
+    var tool = /^#([a-z]+)=(.*)$/.exec(hash);
+    if (!tool || !Object.prototype.hasOwnProperty.call(HASH_TOOLS, tool[1])) return null;
+    var params = {}, parts = tool[2].split('&');
+    HASH_TOOLS[tool[1]].forEach(function (key) {
+      parts.forEach(function (part) {
+        if (part.indexOf(key + '=') !== 0) return;
+        var value = decodeParam(part.slice(key.length + 1));
+        if (value !== null) params[key] = value;
+      });
+    });
+    return { kind: 'tool', tool: tool[1], params: params };
+  }
+  /* the one door the address bar uses, both on load and on hashchange */
+  function openLinkedClass() {
+    var hash = parseHash(location.hash);
+    if (!hash) return;
+    if (hash.kind === 'class') {
+      if (weekIndexOf(hash.date) < 0) return;
+      history.replaceState(null, '', location.pathname + location.search);
+      toWeekView();
+      suppressHash = true;  /* the class link is spent: a reload still goes to now */
+      goToLesson({ date: hash.date, start: hash.start });
+      suppressHash = false;
+      return;
+    }
+    if (hash.kind === 'week') {
+      if (weekIndexOf(hash.date) < 0) return;  /* a date outside this term: the address bar stays as it is */
+      toWeekView();
+      setWeek(weekIndexOf(hash.date));
+      return;
+    }
+    if (hash.kind === 'next') {
+      history.replaceState(null, '', location.pathname + location.search);
+      var next = nextTarget();
+      if (!next) { toast('Brak nadchodzących zajęć w tym semestrze'); return; }
+      toWeekView();
+      suppressHash = true;  /* an action, not a state: the address bar stays clean */
+      goToLesson(next);
+      suppressHash = false;
+      return;
+    }
+    if (hash.tool === 'wolne') useTool('openRooms', hash);
+    else if (hash.tool === 'porownaj') useTool('openCompare', hash);
+    else if (hash.tool === 'odrab') useTool('openCatchUpFromHash', hash);
+    else if (hash.tool === 'sesja') useTool('openSession', hash);
+    else if (hash.tool === 'mapa') useTool('openProfile', hash);
+    else if (hash.tool === 'przenies') {
+      history.replaceState(null, '', location.pathname + location.search);  /* private: not left in the address or its history */
+      useTool('openReceived', hash.params.dane);
+    }
+  }
+  function toWeekView() {
+    if (state.view !== 'week') { var pref = state.view; setView('week', true); store.set('view', pref); }  /* a visit, not a new habit */
+  }
+
+  /* header text comes from the calendar's metadata; a field the file does not carry is hidden */
+  function applyMeta(data) {
+    var m = data.meta;
+    var weeks = data.weeks;
+    function fact(id, value) {
+      var row = $(id);
+      row.hidden = !value;
+      row.querySelector('dd').textContent = value || '';
+    }
+    if (m.group) {
+      $('groupName').textContent = m.group;
+      $('icsLink').setAttribute('download', 'plan-' + m.group.replace(/[^\w.-]+/g, '-') + '.ics');
+    }
+    /* the faculty may still show last semester's lessons: none of them falls into this semester yet */
+    var stale = !!m.semesterStart && weeks.every(function (w) {
+      return Object.keys(w.days).every(function (k) {
+        return w.days[k].every(function (l) { return l.date < m.semesterStart; });
+      });
+    });
+    $('staleNotice').hidden = !stale;
+    $('termLine').textContent = m.term ? 'Plan zajęć · ' + m.term : 'Plan zajęć';
+    fact('factFaculty', m.faculty);
+    fact('factSemester', fmtFullDate(m.semesterStart || weeks[0].monday) + ' – ' +
+      fmtFullDate(m.semesterEnd || isoOf(addDays(isoToLocalDate(weeks[weeks.length - 1].monday), 5))));
+  }
+
+  function fail(err) {
+    var b = el('div', 'notice session-banner');
+    b.setAttribute('role', 'alert');
+    b.appendChild(icon('alert'));
+    b.appendChild(el('span', 'notice-text', 'Nie udało się wczytać danych planu (' + err + ').'));
+    $('weekBody').replaceChildren();
+    $('notices').insertBefore(b, $('staleNotice'));
+    ['prevBtn', 'nextBtn', 'weekBtn', 'calBtn', 'shareBtn', 'statsBtn', 'sessionBtn', 'compareBtn', 'roomsBtn', 'profileBtn', 'extrasBtn', 'favBtn'].forEach(function (id) { $(id).disabled = true; });
+  }
+
+  /* ---------- tabs ---------- */
+  /* Wires a tab bar that already exists: each [role=tab] names its panel in aria-controls and its key in data-tab.
+     Click, arrows, Home and End move between tabs. Returns show(key). */
+  function wireTabs(list, onShow) {
+    var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+    function show(tab, focus) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        var panel = document.getElementById(t.getAttribute('aria-controls'));
+        if (panel) panel.hidden = !on;
+      });
+      setPill(list, tab);
+      if (focus) tab.focus();
+      if (onShow) onShow(tab.getAttribute('data-tab'));
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { show(t); });
+      t.addEventListener('keydown', function (e) {
+        var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
+        if (j < 0) return;
+        e.preventDefault();
+        show(tabs[(j + tabs.length) % tabs.length], true);
+      });
+    });
+    setPill(list, tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || tabs[0]);
+    return function (key) {
+      var hit = tabs.filter(function (t) { return t.getAttribute('data-tab') === key; })[0];
+      if (hit) show(hit);
+    };
+  }
+
+  /* the tools row: three tabs, the last one used is remembered on this device */
+  (function () {
+    var KEY = 'planwat.toolTab', list = $('toolTabs');
+    var showTool = wireTabs(list, function (key) { try { localStorage.setItem(KEY, key); } catch (e) { /* private mode */ } });
+    try { var saved = localStorage.getItem(KEY); if (saved && saved !== 'plan') showTool(saved); } catch (e) { /* private mode */ }
+  })();
+  /* the tools open from the view bar: from the side on tablets and desktops, from the bottom on phones.
+     Esc, the scrim, the close button or moving focus elsewhere put them away; a sheet opened from them stays on top. */
+  (function () {
+    var panel = $('tools'), btn = $('toolsBtn'), scrim = $('toolsScrim');
+    function set(open, refocus) {
+      if (open === panel.classList.contains('open')) return;
+      panel.classList.add('toggled');  /* from now on it slides (see .tools.toggled) */
+      panel.classList.toggle('open', open);
+      scrim.classList.toggle('open', open);
+      $('hero').classList.toggle('tools-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      if (open) panel.querySelector('[role="tab"][aria-selected="true"]').focus({ preventScroll: true });
+      else if (refocus) btn.focus({ preventScroll: true });
+    }
+    btn.addEventListener('click', function () { set(!panel.classList.contains('open')); });
+    $('toolsClose').addEventListener('click', function () { set(false, true); });
+    scrim.addEventListener('click', function () { set(false, true); });
+    panel.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !panel.classList.contains('open')) return;
+      e.stopPropagation();
+      set(false, true);
+    });
+    panel.addEventListener('focusout', function (e) {
+      var to = e.relatedTarget;
+      if (to && to !== btn && !panel.contains(to) && !to.closest('dialog')) set(false);
+    });
+    if (window.matchMedia) {
+      var wide = window.matchMedia('(min-width: 768px)');
+      if (wide.addEventListener) wide.addEventListener('change', function () { set(false); });
+    }
+  })();
+  /* offline: the service worker keeps the last copy of this page and its plan; say that it is a saved copy.
+     Once the worker is registered, the Plan tab offers to save the plan on the device right away. */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' })
+    .then(saveOffline, function () {});
+  /* installing the site as an app: Chrome/Edge/Android offer a prompt we can trigger; iOS Safari has only the share menu */
+  (function () {
+    var btn = document.getElementById('installBtn');
+    if (!btn) return;
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var offer = null;
+    if (standalone) return;
+    if (ios) {
+      /* iOS has no install prompt to trigger: the button opens the three taps that do it from the share menu */
+      var safari = !/crios|fxios|edgios|opios|duckduckgo|gsa\//i.test(navigator.userAgent);
+      btn.hidden = false;
+      btn.addEventListener('click', function () {
+        openTool('Zainstaluj aplikację', function (body) {
+          para(body, 'PlanWAT działa wtedy jak aplikacja: ikona na ekranie początkowym, pełny ekran i plan także bez internetu.');
+          var steps = el('ol', 'install-steps');
+          ['Dotknij przycisku Udostępnij (kwadrat ze strzałką w górę) na pasku przeglądarki. Jeśli go nie widać, jest w menu z trzema kropkami.',
+           'Przewiń listę i wybierz „Do ekranu początkowego”.',
+           'Dotknij „Dodaj”. Ikona PlanWAT pojawi się na ekranie początkowym.'].forEach(function (t) { steps.appendChild(el('li', null, t)); });
+          body.appendChild(steps);
+          if (!safari) para(body, 'Nie widzisz „Do ekranu początkowego”? Otwórz tę stronę w Safari i powtórz kroki.', 'muted');
+        });
+      });
+      return;
+    }
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); offer = e; btn.hidden = false; });
+    window.addEventListener('appinstalled', function () { offer = null; btn.hidden = true; });
+    btn.addEventListener('click', function () {
+      if (!offer) return;
+      var p = offer;
+      offer = null;
+      btn.hidden = true;
+      p.prompt();
+    });
+  })();
+  /* another term of this group: ?t=<term> opens plan-<term>.ics, but only for a term the page itself links to */
+  var planFile = (function () {
+    var t = new URLSearchParams(location.search).get('t');
+    /* the file name is built from the validated query value, never from page text */
+    if (!t || !/^[\w-]{1,40}$/.test(t)) return 'plan.ics';
+    var link = Array.prototype.filter.call(document.querySelectorAll('#termSwitch a[data-term]'), function (a) { return a.getAttribute('data-term') === t; })[0];
+    return link && !link.hasAttribute('aria-current') ? 'plan-' + t + '.ics' : 'plan.ics';
+  })();
+  if (planFile !== 'plan.ics') {
+    $('icsLink').setAttribute('href', planFile);
+    ['factUpdated', 'factChecked'].forEach(function (id) { $(id).hidden = true; });
+  }
+  function showOffline() { $('offlineNotice').hidden = navigator.onLine !== false; }
+  window.addEventListener('online', showOffline);
+  window.addEventListener('offline', showOffline);
+  showOffline();
+
+  /* "Zapisz na urządzeniu": ask the worker to save this page, the plan and the manifest now, so the plan
+     opens without internet even on a first offline visit. The worker answers over a MessageChannel port;
+     a hung worker must not leave the button spinning, so the whole round trip has a deadline. */
+  function saveOffline() {
+    var btn = $('saveBtn'), text = $('saveBtnText');
+    if (!btn) return;
+    btn.hidden = false;
+    function fail() {
+      btn.disabled = false;
+      text.textContent = 'Zapisz na urządzeniu';
+      toast('Nie udało się zapisać planu na urządzeniu');
+    }
+    btn.addEventListener('click', function () {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      text.textContent = 'Zapisywanie…';
+      var settled = false;  /* the deadline and a late answer must not both report */
+      function once(fn) { return function () { if (settled) return; settled = true; clearTimeout(timer); fn(); }; }
+      var timer = setTimeout(once(fail), 20000);
+      navigator.serviceWorker.ready.then(function (reg) {
+        if (!reg.active) throw new Error('worker not active');
+        return new Promise(function (resolve, reject) {
+          var channel = new MessageChannel();
+          channel.port1.onmessage = function (e) {
+            var d = e.data || {};
+            if (d.type === 'saved') resolve(d);
+            else reject(new Error(d.error || 'save-failed'));
+          };
+          var base = location.href.split('#')[0];
+          reg.active.postMessage({
+            type: 'save-offline',
+            urls: [base, new URL(planFile, base).href, new URL('manifest.webmanifest', base).href]
+          }, [channel.port2]);
+        });
+      }).then(once(function () {
+        btn.disabled = false;
+        text.textContent = 'Zapisano na urządzeniu';
+        toast('Plan zapisany na urządzeniu. Otworzysz go też bez internetu');
+      }), once(fail));
+    });
+  }
+
+  try {
+    fetch(planFile, { credentials: 'same-origin' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.arrayBuffer();
+      })
+      .then(function (buf) {
+        state.rawText = window.PlanICS.decode(buf);
+        var parsed = window.PlanICS.parse(state.rawText);
+        state.subjects = window.PlanICS.subjectsOf(parsed);
+        var full = window.PlanICS.toPlan(parsed);
+        state.fingerprint = window.PlanICS.fingerprint(full);  /* hidden subjects too */
+        state.hidden = hiddenFor(store.get('hide:' + hideKey(), []), state.subjects);
+        var data = window.PlanICS.toPlan(window.PlanICS.withoutSubjects(parsed, state.hidden));
+        if (!data.weeks.length) throw new Error('plik planu nie zawiera zajęć');
+        boot(data);
+      })
+      .catch(fail);
+  } catch (err) {
+    fail(err);
+  }
+})();
+</script>
+<template id="toolsCode"><script data-asset="group-tools">
+/* The tools behind the buttons, loaded with the first one opened (loadTools in the script above). `page`: what they use of
+   the page's own code. */
+window.PlanTools = function (page) {
+  'use strict';
+
+  var {
+    $, DAY_ORDER, DOW_PL, DOW_SHORT, EXTRA_KINDS, EXTRA_LIMIT, GAP_MIN, PI, SVGNS, addDays, applyExtras,
+    buildingLabel, catchupLine, copyText, dateRow, dowIndex, drawChanges, edgeFade, el, extraDates, extrasKey,
+    fmtDayDate, fmtFullDate, groupCode, h3, hideKey, icon, isBreakLesson, isReservation, isSessionLesson,
+    isShownLesson, isTeaching, isoOf, isoToLocalDate, myRow, noop, nowMinutes, openTool, pad2, para, parseHash,
+    planFile, refreshEdge, roomOf, rowTile, safeColor, setWeek, sheetOut, shortDate, siteUrl, state, store,
+    subjectLabel, termDates, toMin, toast, todayIso, tool, typeLine, typeName, validCatchup, validClock, validExtra,
+    weekIndexOf, weekName, wireTabs
+  } = page;
+
+  /* another group's page at one class: it opens that week and flashes the class */
+  function classUrl(group, date, start) {
+    return siteUrl(encodeURIComponent(group) + '/').href + '#d=' + date + '&s=' + start;
+  }
+  var MAX_COMPARE = 3;
+  var jsonCache = {};
+  function getJSON(rel) {
+    if (!jsonCache[rel]) {
+      jsonCache[rel] = fetch(siteUrl(rel), { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      });
+      jsonCache[rel].catch(function () { delete jsonCache[rel]; });
+    }
+    return jsonCache[rel];
+  }
+  /* placeholder while a tool's data loads, shaped like what replaces it (kind: rows, cards or hero); the caller's
+     render clears it. Screen readers get the label, the shapes are hidden from them. */
+  function skeleton(parent, kind, label) {
+    var s = el('div', 'skel skel-' + kind);
+    s.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < (kind === 'cards' ? 6 : 4); i++) s.appendChild(el('span'));
+    parent.appendChild(s);
+    var p = parent.appendChild(el('p', 'vh', label));
+    p.setAttribute('role', 'status');
+    return s;
+  }
+  function field(label, control) {
+    var f = el('label', 'field');
+    f.appendChild(el('span', null, label));
+    f.appendChild(control);
+    return f;
+  }
+  function option(value) {
+    var o = el('option');
+    o.value = value;
+    return o;
+  }
+  /* one-of-several choice as toggle chips; used instead of <select>, whose WebKit rendering trips the CSP */
+  /* a choice row as one line of equal buttons; short labels, if given, replace long ones, the long one stays the label */
+  function evenChoices(wrap, short) {
+    var row = wrap.querySelector('.choices');
+    row.classList.add('even');
+    Array.prototype.forEach.call(row.children, function (b, i) {
+      var long = b.textContent;
+      if (!short || short[i] === long) return;
+      // the spoken name must contain the visible text (WCAG 2.5.3): "Nd" is not in "Niedziela"
+      b.setAttribute('aria-label', long.toLowerCase().indexOf(short[i].toLowerCase()) >= 0 ? long : long + ' (' + short[i] + ')');
+      b.textContent = short[i];
+    });
+    return wrap;
+  }
+  function choices(label, id, items, current, onPick) {
+    var wrap = el('div', 'field');
+    wrap.appendChild(el('span', null, label));
+    var row = el('div', 'choices');
+    row.id = id;
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', label);
+    items.forEach(function (it) {
+      var b = el('button', 'choice', it[1]);
+      b.type = 'button';
+      b.setAttribute('data-value', String(it[0]));
+      b.setAttribute('aria-pressed', String(String(it[0]) === String(current)));
+      b.addEventListener('click', function () {
+        // the pressed state moves here once, for callers that do not redraw (the day picker kept the old day lit)
+        Array.prototype.forEach.call(row.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        onPick(it[0]);
+      });
+      row.appendChild(b);
+    });
+    wrap.appendChild(row);
+    return wrap;
+  }
+  function rowItem(t, m) {
+    var li = el('li');
+    li.appendChild(el('span', 't', t));
+    li.appendChild(el('span', 'm', m));
+    return li;
   }
 
   /* ---------- server-built plan history (zmiany.json from the data branch's git history) ---------- */
@@ -4767,32 +5313,6 @@
       no.type = 'button';
       no.addEventListener('click', function () { $('toolClose').click(); });
     });
-  }
-
-  function roomOf(x) { return x.room && x.room !== '-' ? x.room : ''; }
-  /* a row of the session sheet, of my own classes, of a change or of a comparison: capsule, name, details */
-  function myRow(tag, cls, name, details, label) {
-    var row = el(tag, cls);
-    row.style.setProperty('--c', safeColor(state.data.subjectColors[name]));
-    row.appendChild(el('span', 'cap'));
-    var main = row.appendChild(el('span', 'my-main'));
-    main.appendChild(el('b', null, label || name));
-    var bits = main.appendChild(el('span', 'my-bits'));
-    details.filter(Boolean).forEach(function (d, i, all) {
-      bits.append(el('span', null, d + (i < all.length - 1 ? ' ·' : '')), ' ');
-    });
-    return row;
-  }
-  /* what stands before the capsule: a day over its month, a start over its end */
-  function rowTile(row, big, small) {
-    var tile = el('span', 'my-date');
-    tile.append(el('b', null, big), ' ' + small);
-    row.prepend(tile);
-    return row;
-  }
-  function dateRow(cls, iso, name, details, label) {
-    var day = fmtDayDate(isoToLocalDate(iso)).split(' ');
-    return rowTile(myRow('li', 'session-row' + cls, name, [DOW_SHORT[dowIndex(iso)] + ' ' + details[0]].concat(details.slice(1)), label), day[0], day[1]);
   }
 
   /* ---------- exam session: individual exams and credits, not the whole "Sesja ..." blocks ---------- */
@@ -5546,35 +6066,12 @@
       });
     });
   }
-
-  /* ---------- statistics ---------- */
-  /* "Moje przedmioty": untick what you do not attend; kept in this browser only, per group and term */
-  function hideKey() {
-    var parts = location.pathname.split('/').filter(Boolean);
-    return (parts[parts.length - 1] || '') + (planFile === 'plan.ics' ? '' : ':' + planFile);
-  }
-  /* the saved choice: a subject's name hides all of it, a [name, type] pair only its classes of that type (shared with
-     the campus map, in ics.js) */
-  function hiddenFor(saved, subjects) { return window.PlanICS.hiddenFor(saved, subjects); }
   function hiddenTypes(hidden, sub) { return window.PlanICS.hiddenTypes(hidden, sub); }
   function hidesAll(hidden, subjects) { return window.PlanICS.hidesAll(hidden, subjects); }
   /* "Ćwiczenia" -> "ćwiczenia", "Wykład" -> "wykłady": how a row under the subject names its classes */
   var TYPE_PLURAL = { 'Wykład': 'wykłady', 'Ćwiczenia': 'ćwiczenia', 'Laboratorium': 'laboratoria', 'Projekt': 'projekty',
     'Seminarium': 'seminaria', 'Egzamin': 'egzaminy', 'Zaliczenie': 'zaliczenia' };
   function typeLabel(type) { return type ? TYPE_PLURAL[type] || typeName(type) : 'bez rodzaju'; }
-  function initHidden() {
-    var whole = state.hidden.filter(function (h) { return typeof h === 'string'; }).length;
-    var parts = state.hidden.length - whole;
-    $('hiddenNotice').hidden = !state.hidden.length;
-    if (state.hidden.length) {
-      var what = [];
-      if (whole) what.push(whole + ' ' + PI.plural(whole, 'przedmiot', 'przedmioty', 'przedmiotów'));
-      if (parts) what.push(parts + ' ' + PI.plural(parts, 'rodzaj zajęć', 'rodzaje zajęć', 'rodzajów zajęć'));
-      $('hiddenText').textContent = 'Ukryto ' + what.join(' i ') + ' (tylko w tej przeglądarce). Statystyki i pobrany plik też ich nie zawierają.';
-      var href = URL.createObjectURL(new Blob([window.PlanICS.filterText(state.rawText, state.hidden)], { type: 'text/calendar' }));
-      $('icsLink').setAttribute('href', href);
-    }
-  }
   function openSubjects() {
     /* subject name -> the types unticked in the sheet */
     var off = {};
@@ -6155,191 +6652,6 @@
       });
     });
   }
-
-  function initTools() {
-    initTool();
-    initFavourite();
-    setTimeout(initChanges, 0);
-    /* subject progress is built when its panel is first opened */
-    $('progress').addEventListener('toggle', function () { if ($('progress').open) renderProgress(); });
-    $('calBtn').addEventListener('click', openCalendar);
-    $('qrBtn').addEventListener('click', openQr);
-    $('shareBtn').addEventListener('click', openShare);
-    $('statsBtn').addEventListener('click', openStats);
-    $('sessionBtn').addEventListener('click', function () { openSession(); });
-    $('historyBtn').addEventListener('click', openHistory);
-    $('moveBtn').addEventListener('click', openMove);
-    $('subjectsBtn').addEventListener('click', openSubjects);
-    $('extrasBtn').addEventListener('click', function () { openExtras(); });
-    $('hiddenEdit').addEventListener('click', openSubjects);
-    initHidden();
-    $('compareBtn').addEventListener('click', function () { openCompare(); });
-    $('printBtn').addEventListener('click', function () { window.print(); });
-    var seg = $('viewSeg').querySelectorAll('button');
-    for (var i = 0; i < seg.length; i++) {
-      seg[i].addEventListener('click', function (e) { setView(e.currentTarget.getAttribute('data-view')); });
-    }
-    $('monthPrev').addEventListener('click', function () { showMonth(state.month - 1); });
-    $('monthNext').addEventListener('click', function () { showMonth(state.month + 1); });
-  }
-
-  function boot(data) {
-    state.official = data;
-    state.officialByDate = window.PlanInsights.byDate(data);
-    state.sessionRanges = window.PlanInsights.sessionRanges ? window.PlanInsights.sessionRanges(data) : [];
-    state.extraItems = loadExtras();
-    data = withExtras(data, state.extraItems);
-    state.data = data;
-    state.extraTitles = data.extraTitles || [];
-    state.ord = window.PlanInsights.ordinals(state.official);
-    findChanges();
-    state.byDate = window.PlanInsights.byDate(data);
-    state.days = DAY_ORDER.filter(function (k) {
-      return WEEKEND.indexOf(k) < 0 || data.weeks.some(function (w) { return ((w.days && w.days[k]) || []).length > 0; });
-    });
-    /* the "faculty has not published it" check is about the official calendar, never the student's additions */
-    applyMeta(state.official);
-    state.currentIndex = findCurrentWeekIndex(data);
-    state.weekIndex = state.currentIndex;
-
-    $('prevBtn').addEventListener('click', function () { go(-1); });
-    $('nextBtn').addEventListener('click', function () { go(1); });
-    $('todayBtn').addEventListener('click', function () { setWeek(state.currentIndex); });
-    $('live').addEventListener('click', function () {
-      if (state.view !== 'week') setView('week', true);
-      goToLesson(state.liveTarget);
-    });
-    initSheet();
-
-    document.addEventListener('keydown', function (e) {
-      if (e.altKey || e.ctrlKey || e.metaKey || sheet.open || tool.open || $('tourSheet').open || $('newsSheet').open || $('tools').classList.contains('open')) return;
-      var tag = e.target && e.target.tagName;
-      if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
-      /* each view's keys, as its hint line says: arrows step its unit (the list has none), T goes to now */
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        var dir = e.key === 'ArrowLeft' ? -1 : 1;
-        if (state.view === 'week') go(dir);
-        else if (state.view === 'month') showMonth(state.month + dir);
-        else return;
-        e.preventDefault();
-      } else if (e.key === 't' || e.key === 'T') {
-        if (state.view === 'week') setWeek(state.currentIndex);
-        else if (state.view === 'month') showMonth(thisMonth());
-        else listToNow();
-      } else if (e.key === 'Escape' && state.focus) { state.focus = null; applyFocus(); }
-    });
-
-    var touch = null;
-    var body = $('weekBody');
-    body.addEventListener('touchstart', function (e) {
-      if (e.touches.length !== 1) { touch = null; return; }
-      touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    }, { passive: true });
-    body.addEventListener('touchend', function (e) {
-      if (!touch) return;
-      var t = e.changedTouches[0];
-      var dx = t.clientX - touch.x, dy = t.clientY - touch.y;
-      touch = null;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) go(dx < 0 ? 1 : -1);
-    }, { passive: true });
-
-    /* cursor-following light on timetable tiles (desktop) */
-    if (finePointer && !reduceMotion) {
-      var raf = 0, lastMove = null;
-      body.addEventListener('pointermove', function (e) {
-        lastMove = e;
-        if (raf) return;
-        raf = requestAnimationFrame(function () {
-          raf = 0;
-          var tile = lastMove.target.closest && lastMove.target.closest('.lesson');
-          if (!tile) return;
-          var r = tile.getBoundingClientRect();
-          tile.style.setProperty('--mx', (lastMove.clientX - r.left) + 'px');
-          tile.style.setProperty('--my', (lastMove.clientY - r.top) + 'px');
-        });
-      });
-    }
-
-    var nav = $('nav');
-    if ('IntersectionObserver' in window) {
-      var sentinel = el('div');
-      nav.parentNode.insertBefore(sentinel, nav);
-      new IntersectionObserver(function (entries) {
-        nav.classList.toggle('stuck', !entries[0].isIntersecting);
-      }).observe(sentinel);
-    }
-    if (gridQuery && gridQuery.addEventListener) gridQuery.addEventListener('change', clearReveal);
-
-    setInterval(function () { updateLive(false); }, 30000);
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) return;
-      updateLive(false);
-      if ($('progress').open) renderProgress();
-    });
-
-    renderLegend();
-    renderSemester();
-    render();
-    /* the tools come after the first paint of the timetable */
-    initTools();
-    initTour();
-    setView(store.get('view', 'week'), true);
-    state.booted = true;
-    /* from here on, what a tap shows settles in (see @starting-style); the first paint is the entrance's job */
-    requestAnimationFrame(function () { document.documentElement.classList.add('motion-ready'); });
-
-    if (!reduceMotion) {
-      var caps = document.querySelectorAll('#liveCap, .lesson.is-now');
-      for (var c = 0; c < caps.length; c++) caps[c].style.setProperty('--prog', '0');
-      setTimeout(function () { updateLive(true); }, 700);
-    }
-    autoScrollToNow();
-    openLinkedClass();
-    window.addEventListener('hashchange', openLinkedClass);
-  }
-  /* ---------- links in the address bar ----------
-     One small grammar, parsed here and nowhere else:
-       #d=<monday>                   a week, kept so the link can be copied or reloaded
-       #d=<date>&s=<hh:mm>           one class in another group: its week, the class flashed, then spent
-       #nastepne                     the home-screen shortcut: the next class, then a clean address bar
-       #wolne=<query>                the five analysis sheets below, with the state they were showing
-       #porownaj=<query>
-       #odrab=<query>
-       #sesja=<query>
-       #mapa=<query>
-       #przenies=dane=<settings>     settings from another device (transfer.js): asked about, then spent
-     A tool query is key=value parts joined by &, each value percent-encoded (`:` and `,` stay readable).
-     Tool sheets rewrite the address with replaceState as their state changes and drop the link when closed. */
-  var HASH_TOOLS = {  /* the keys each tool reads; anything else in a link is ignored */
-    wolne: ['date', 'time', 'dur', 'bld', 'q', 'later'],
-    porownaj: ['groups', 'week'],
-    odrab: ['subject', 'type', 'n', 'of', 'date', 'free'],
-    sesja: ['kind', 'past', 'remind'],
-    mapa: ['tab', 'mode', 'arch', 'group'],
-    przenies: ['dane']
-  };
-  function decodeParam(text) {
-    try { return decodeURIComponent(text); } catch (e) { return null; }
-  }
-  function parseHash(hash) {
-    hash = hash || '';
-    if (hash === '#nastepne') return { kind: 'next' };
-    var link = /^#d=(\d{4}-\d{2}-\d{2})&s=((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(hash);
-    if (link) return { kind: 'class', date: link[1], start: link[2] };
-    var week = /^#d=(\d{4}-\d{2}-\d{2})$/.exec(hash);
-    if (week) return { kind: 'week', date: week[1] };
-    var tool = /^#([a-z]+)=(.*)$/.exec(hash);
-    if (!tool || !Object.prototype.hasOwnProperty.call(HASH_TOOLS, tool[1])) return null;
-    var params = {}, parts = tool[2].split('&');
-    HASH_TOOLS[tool[1]].forEach(function (key) {
-      parts.forEach(function (part) {
-        if (part.indexOf(key + '=') !== 0) return;
-        var value = decodeParam(part.slice(key.length + 1));
-        if (value !== null) params[key] = value;
-      });
-    });
-    return { kind: 'tool', tool: tool[1], params: params };
-  }
   function hashValue(value) {
     return encodeURIComponent(String(value)).replace(/%3A/gi, ':').replace(/%2C/gi, ',');
   }
@@ -6356,84 +6668,6 @@
     var hash = toolHash(tool, params);
     if (location.hash === hash) return;
     history.replaceState(null, '', location.pathname + location.search + hash);
-  }
-  /* the one door the address bar uses, both on load and on hashchange */
-  function openLinkedClass() {
-    var hash = parseHash(location.hash);
-    if (!hash) return;
-    if (hash.kind === 'class') {
-      if (weekIndexOf(hash.date) < 0) return;
-      history.replaceState(null, '', location.pathname + location.search);
-      toWeekView();
-      suppressHash = true;  /* the class link is spent: a reload still goes to now */
-      goToLesson({ date: hash.date, start: hash.start });
-      suppressHash = false;
-      return;
-    }
-    if (hash.kind === 'week') {
-      if (weekIndexOf(hash.date) < 0) return;  /* a date outside this term: the address bar stays as it is */
-      toWeekView();
-      setWeek(weekIndexOf(hash.date));
-      return;
-    }
-    if (hash.kind === 'next') {
-      history.replaceState(null, '', location.pathname + location.search);
-      var next = nextTarget();
-      if (!next) { toast('Brak nadchodzących zajęć w tym semestrze'); return; }
-      toWeekView();
-      suppressHash = true;  /* an action, not a state: the address bar stays clean */
-      goToLesson(next);
-      suppressHash = false;
-      return;
-    }
-    if (hash.tool === 'wolne') openRooms(hash);
-    else if (hash.tool === 'porownaj') openCompare(hash);
-    else if (hash.tool === 'odrab') openCatchUpFromHash(hash);
-    else if (hash.tool === 'sesja') openSession(hash);
-    else if (hash.tool === 'mapa') openProfile(hash);
-    else if (hash.tool === 'przenies') {
-      history.replaceState(null, '', location.pathname + location.search);  /* private: not left in the address or its history */
-      openReceived(hash.params.dane);
-    }
-  }
-  function toWeekView() {
-    if (state.view !== 'week') { var pref = state.view; setView('week', true); store.set('view', pref); }  /* a visit, not a new habit */
-  }
-
-  /* header text comes from the calendar's metadata; a field the file does not carry is hidden */
-  function applyMeta(data) {
-    var m = data.meta;
-    var weeks = data.weeks;
-    function fact(id, value) {
-      var row = $(id);
-      row.hidden = !value;
-      row.querySelector('dd').textContent = value || '';
-    }
-    if (m.group) {
-      $('groupName').textContent = m.group;
-      $('icsLink').setAttribute('download', 'plan-' + m.group.replace(/[^\w.-]+/g, '-') + '.ics');
-    }
-    /* the faculty may still show last semester's lessons: none of them falls into this semester yet */
-    var stale = !!m.semesterStart && weeks.every(function (w) {
-      return Object.keys(w.days).every(function (k) {
-        return w.days[k].every(function (l) { return l.date < m.semesterStart; });
-      });
-    });
-    $('staleNotice').hidden = !stale;
-    $('termLine').textContent = m.term ? 'Plan zajęć · ' + m.term : 'Plan zajęć';
-    fact('factFaculty', m.faculty);
-    fact('factSemester', fmtFullDate(m.semesterStart || weeks[0].monday) + ' – ' +
-      fmtFullDate(m.semesterEnd || isoOf(addDays(isoToLocalDate(weeks[weeks.length - 1].monday), 5))));
-  }
-
-  function fail(err) {
-    var b = el('div', 'notice session-banner');
-    b.setAttribute('role', 'alert');
-    b.appendChild(icon('alert'));
-    b.appendChild(el('span', 'notice-text', 'Nie udało się wczytać danych planu (' + err + ').'));
-    $('weekBody').replaceChildren();
-    $('notices').insertBefore(b, $('staleNotice'));
-    ['prevBtn', 'nextBtn', 'weekBtn', 'calBtn', 'shareBtn', 'statsBtn', 'sessionBtn', 'compareBtn', 'roomsBtn', 'profileBtn', 'extrasBtn', 'favBtn'].forEach(function (id) { $(id).disabled = true; });
   }
 
   /* ---------- free rooms ---------- */
@@ -6672,40 +6906,6 @@
       if (asof) asof.textContent = 'Według opublikowanych planów' + (d.asof ? ' z ' + fmtFullDate(d.asof) : '') + '. Innych rezerwacji, wydarzeń i godzin otwarcia sal tu nie widać.';
       if (out) render();
     }, function () { data = { error: true }; if (out) render(); });
-  }
-  $('roomsBtn').addEventListener('click', function () { openRooms(); });
-
-  /* ---------- tabs ---------- */
-  /* Wires a tab bar that already exists: each [role=tab] names its panel in aria-controls and its key in data-tab.
-     Click, arrows, Home and End move between tabs. Returns show(key). */
-  function wireTabs(list, onShow) {
-    var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
-    function show(tab, focus) {
-      tabs.forEach(function (t) {
-        var on = t === tab;
-        t.setAttribute('aria-selected', String(on));
-        t.tabIndex = on ? 0 : -1;
-        var panel = document.getElementById(t.getAttribute('aria-controls'));
-        if (panel) panel.hidden = !on;
-      });
-      setPill(list, tab);
-      if (focus) tab.focus();
-      if (onShow) onShow(tab.getAttribute('data-tab'));
-    }
-    tabs.forEach(function (t, i) {
-      t.addEventListener('click', function () { show(t); });
-      t.addEventListener('keydown', function (e) {
-        var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
-        if (j < 0) return;
-        e.preventDefault();
-        show(tabs[(j + tabs.length) % tabs.length], true);
-      });
-    });
-    setPill(list, tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || tabs[0]);
-    return function (key) {
-      var hit = tabs.filter(function (t) { return t.getAttribute('data-tab') === key; })[0];
-      if (hit) show(hit);
-    };
   }
 
   /* ---------- plan map ---------- */
@@ -7076,165 +7276,13 @@
       panels.you.replaceChildren(el('p', 'muted', 'Nie udało się wczytać planów do porównania. Spróbuj ponownie później.'));
     });
   }
-  $('profileBtn').addEventListener('click', function () { openProfile(); });
 
-  /* the tools row: three tabs, the last one used is remembered on this device */
-  (function () {
-    var KEY = 'planwat.toolTab', list = $('toolTabs');
-    var showTool = wireTabs(list, function (key) { try { localStorage.setItem(KEY, key); } catch (e) { /* private mode */ } });
-    try { var saved = localStorage.getItem(KEY); if (saved && saved !== 'plan') showTool(saved); } catch (e) { /* private mode */ }
-  })();
-  /* the tools open from the view bar: from the side on tablets and desktops, from the bottom on phones.
-     Esc, the scrim, the close button or moving focus elsewhere put them away; a sheet opened from them stays on top. */
-  (function () {
-    var panel = $('tools'), btn = $('toolsBtn'), scrim = $('toolsScrim');
-    function set(open, refocus) {
-      if (open === panel.classList.contains('open')) return;
-      panel.classList.add('toggled');  /* from now on it slides (see .tools.toggled) */
-      panel.classList.toggle('open', open);
-      scrim.classList.toggle('open', open);
-      $('hero').classList.toggle('tools-open', open);
-      btn.setAttribute('aria-expanded', String(open));
-      if (open) panel.querySelector('[role="tab"][aria-selected="true"]').focus({ preventScroll: true });
-      else if (refocus) btn.focus({ preventScroll: true });
-    }
-    btn.addEventListener('click', function () { set(!panel.classList.contains('open')); });
-    $('toolsClose').addEventListener('click', function () { set(false, true); });
-    scrim.addEventListener('click', function () { set(false, true); });
-    panel.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape' || !panel.classList.contains('open')) return;
-      e.stopPropagation();
-      set(false, true);
-    });
-    panel.addEventListener('focusout', function (e) {
-      var to = e.relatedTarget;
-      if (to && to !== btn && !panel.contains(to) && !to.closest('dialog')) set(false);
-    });
-    if (window.matchMedia) {
-      var wide = window.matchMedia('(min-width: 768px)');
-      if (wide.addEventListener) wide.addEventListener('change', function () { set(false); });
-    }
-  })();
-  /* offline: the service worker keeps the last copy of this page and its plan; say that it is a saved copy.
-     Once the worker is registered, the Plan tab offers to save the plan on the device right away. */
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' })
-    .then(saveOffline, function () {});
-  /* installing the site as an app: Chrome/Edge/Android offer a prompt we can trigger; iOS Safari has only the share menu */
-  (function () {
-    var btn = document.getElementById('installBtn');
-    if (!btn) return;
-    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var offer = null;
-    if (standalone) return;
-    if (ios) {
-      /* iOS has no install prompt to trigger: the button opens the three taps that do it from the share menu */
-      var safari = !/crios|fxios|edgios|opios|duckduckgo|gsa\//i.test(navigator.userAgent);
-      btn.hidden = false;
-      btn.addEventListener('click', function () {
-        openTool('Zainstaluj aplikację', function (body) {
-          para(body, 'PlanWAT działa wtedy jak aplikacja: ikona na ekranie początkowym, pełny ekran i plan także bez internetu.');
-          var steps = el('ol', 'install-steps');
-          ['Dotknij przycisku Udostępnij (kwadrat ze strzałką w górę) na pasku przeglądarki. Jeśli go nie widać, jest w menu z trzema kropkami.',
-           'Przewiń listę i wybierz „Do ekranu początkowego”.',
-           'Dotknij „Dodaj”. Ikona PlanWAT pojawi się na ekranie początkowym.'].forEach(function (t) { steps.appendChild(el('li', null, t)); });
-          body.appendChild(steps);
-          if (!safari) para(body, 'Nie widzisz „Do ekranu początkowego”? Otwórz tę stronę w Safari i powtórz kroki.', 'muted');
-        });
-      });
-      return;
-    }
-    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); offer = e; btn.hidden = false; });
-    window.addEventListener('appinstalled', function () { offer = null; btn.hidden = true; });
-    btn.addEventListener('click', function () {
-      if (!offer) return;
-      var p = offer;
-      offer = null;
-      btn.hidden = true;
-      p.prompt();
-    });
-  })();
-  /* another term of this group: ?t=<term> opens plan-<term>.ics, but only for a term the page itself links to */
-  var planFile = (function () {
-    var t = new URLSearchParams(location.search).get('t');
-    /* the file name is built from the validated query value, never from page text */
-    if (!t || !/^[\w-]{1,40}$/.test(t)) return 'plan.ics';
-    var link = Array.prototype.filter.call(document.querySelectorAll('#termSwitch a[data-term]'), function (a) { return a.getAttribute('data-term') === t; })[0];
-    return link && !link.hasAttribute('aria-current') ? 'plan-' + t + '.ics' : 'plan.ics';
-  })();
-  if (planFile !== 'plan.ics') {
-    $('icsLink').setAttribute('href', planFile);
-    ['factUpdated', 'factChecked'].forEach(function (id) { $(id).hidden = true; });
-  }
-  function showOffline() { $('offlineNotice').hidden = navigator.onLine !== false; }
-  window.addEventListener('online', showOffline);
-  window.addEventListener('offline', showOffline);
-  showOffline();
-
-  /* "Zapisz na urządzeniu": ask the worker to save this page, the plan and the manifest now, so the plan
-     opens without internet even on a first offline visit. The worker answers over a MessageChannel port;
-     a hung worker must not leave the button spinning, so the whole round trip has a deadline. */
-  function saveOffline() {
-    var btn = $('saveBtn'), text = $('saveBtnText');
-    if (!btn) return;
-    btn.hidden = false;
-    function fail() {
-      btn.disabled = false;
-      text.textContent = 'Zapisz na urządzeniu';
-      toast('Nie udało się zapisać planu na urządzeniu');
-    }
-    btn.addEventListener('click', function () {
-      if (btn.disabled) return;
-      btn.disabled = true;
-      text.textContent = 'Zapisywanie…';
-      var settled = false;  /* the deadline and a late answer must not both report */
-      function once(fn) { return function () { if (settled) return; settled = true; clearTimeout(timer); fn(); }; }
-      var timer = setTimeout(once(fail), 20000);
-      navigator.serviceWorker.ready.then(function (reg) {
-        if (!reg.active) throw new Error('worker not active');
-        return new Promise(function (resolve, reject) {
-          var channel = new MessageChannel();
-          channel.port1.onmessage = function (e) {
-            var d = e.data || {};
-            if (d.type === 'saved') resolve(d);
-            else reject(new Error(d.error || 'save-failed'));
-          };
-          var base = location.href.split('#')[0];
-          reg.active.postMessage({
-            type: 'save-offline',
-            urls: [base, new URL(planFile, base).href, new URL('manifest.webmanifest', base).href]
-          }, [channel.port2]);
-        });
-      }).then(once(function () {
-        btn.disabled = false;
-        text.textContent = 'Zapisano na urządzeniu';
-        toast('Plan zapisany na urządzeniu. Otworzysz go też bez internetu');
-      }), once(fail));
-    });
-  }
-
-  try {
-    fetch(planFile, { credentials: 'same-origin' })
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.arrayBuffer();
-      })
-      .then(function (buf) {
-        state.rawText = window.PlanICS.decode(buf);
-        var parsed = window.PlanICS.parse(state.rawText);
-        state.subjects = window.PlanICS.subjectsOf(parsed);
-        state.hidden = hiddenFor(store.get('hide:' + hideKey(), []), state.subjects);
-        state.fingerprint = window.PlanICS.fingerprint(window.PlanICS.toPlan(parsed));  /* hidden subjects too */
-        var data = window.PlanICS.toPlan(window.PlanICS.withoutSubjects(parsed, state.hidden));
-        if (!data.weeks.length) throw new Error('plik planu nie zawiera zajęć');
-        boot(data);
-      })
-      .catch(fail);
-  } catch (err) {
-    fail(err);
-  }
-})();
-</script>
+  return {
+    openSession, openExtras, openShare, openStats, openCompare, openCatchUp, openRooms, openProfile, openMove,
+    openReceived, openQr, openCalendar, openHistory, openSubjects, openAdded, openMeeting, openCatchUpFromHash
+  };
+};
+</script></template>
 
 </body>
 </html>

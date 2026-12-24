@@ -836,6 +836,27 @@ test('a break is a day note, not a class, and the statistics separate it from te
   expect(problems).toEqual([]);
 });
 
+test("the tools' code comes with the first tool opened, and a failed download can be tried again", async ({ page }) => {
+  const asked = [];
+  let fail = true;
+  await page.route('**/assets/group-tools-*.js', (route) => { asked.push(1); return fail ? route.abort() : route.continue(); });
+  await openGroup(page);
+  await page.waitForLoadState('load');
+  expect(asked).toHaveLength(0);
+  await pressTool(page, '#statsBtn');
+  await expect(page.locator('#toast')).toContainText('Nie udało się otworzyć narzędzia');
+  await expect(page.locator('#toolSheet')).toBeHidden();
+  fail = false;
+  await page.locator('#statsBtn').click();
+  await expect(page.locator('#toolTitle')).toHaveText('Statystyki planu');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#toolSheet')).toBeHidden();
+  await pressTool(page, '#shareBtn');
+  await expect(page.locator('#toolTitle')).toHaveText('Udostępnij');
+  expect(asked).toHaveLength(2);
+  await noCsp(page);
+});
+
 test('the session sheet lists exams and credits, filters them and exports them', async ({ page }) => {
   await openGroup(page);
   await pressTool(page, '#sessionBtn');

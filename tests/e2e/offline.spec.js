@@ -26,6 +26,12 @@ test('the group page and its plan open offline from the saved copy', async ({ pa
   await expect(page.locator('.lesson').first()).toBeVisible();
   await expect(page.locator('#offlineNotice')).toBeVisible();
   await expect(page.locator('#offlineNotice')).toContainText('offline');
+  // the tools' code is a file of its own, never opened so far: the worker has it too
+  const tools = page.locator('#toolsBtn');
+  if (await tools.isVisible()) await tools.click();
+  await page.locator('#tt-analysis').click();
+  await page.locator('#statsBtn').click();
+  await expect(page.locator('#toolTitle')).toHaveText('Statystyki planu');
 
   await context.setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
