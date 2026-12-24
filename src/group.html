@@ -1473,6 +1473,8 @@
   /* the row is as light as a .link: one step up makes them read as buttons, and the hit area reaches 44 px */
   .mylist .link { position: relative; display: inline-flex; align-items: center; background: var(--s4); text-decoration: none; }
   .mylist .link[hidden] { display: none; }
+  .mylist .choice { min-height: 32px; padding: 4px 12px; font-size: var(--fs-13); }
+  .mylist .choice[aria-pressed="false"] { background: var(--s4); }
   .mylist .link::after { content: ''; position: absolute; inset: -6px -4px; }
   /* one rhythm between every row of the form (a label sat flush on the input above it) */
   .extra-form { display: grid; gap: var(--sp-4); }
@@ -1679,6 +1681,7 @@
   .link.tint .i { flex: none; width: 14px; height: 14px; }
   .link.tint[aria-pressed="true"] { background: var(--s4); color: var(--t2); }
   .tag { display: inline-block; padding: 1px 8px; border-radius: var(--r-pill); background: var(--s4); color: var(--t1); font-size: var(--fs-12); font-weight: 600; }
+  .tag.over { color: var(--warn); }
   .tag.warn { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--t2); }
   .gchips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
   .gchips .chip { cursor: default; background: var(--s3); }
@@ -2439,6 +2442,7 @@
         <button class="dl" id="favBtn" type="button" aria-pressed="false"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-star"/></svg><span id="favText">Dodaj do ulubionych</span></button>
         <button class="dl" id="subjectsBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-user"/></svg>Moje przedmioty</button>
         <button class="dl" id="extrasBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-calendar-plus"/></svg>Moje dodatkowe zajęcia</button>
+        <button class="dl" id="absentBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-calendar-x"/></svg>Nieobecności</button>
         <button class="dl" id="saveBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-wifi-off"/></svg><span id="saveBtnText">Zapisz na urządzeniu</span></button>
         <button class="dl" id="installBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-smartphone"/></svg>Zainstaluj aplikację</button>
         <button class="dl" id="moveBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-swap"/></svg>Przenieś ustawienia</button>
@@ -2840,7 +2844,7 @@
   var finePointer = mq('(hover: hover) and (pointer: fine)');
   var gridQuery = mql('(min-width: 1080px)');
   function isGrid() { return !!(gridQuery && gridQuery.matches); }
-  var state = { weekIndex: 0, currentIndex: 0, data: null, official: null, byDate: {}, officialByDate: {}, dir: 0, focus: null, pending: null, booted: false, liveTarget: null, subjects: [], hidden: [], rawText: '', days: DAY_ORDER, view: 'week', showPast: false, month: null, sessionRanges: [], extraItems: [], extraTitles: [] };
+  var state = { weekIndex: 0, currentIndex: 0, data: null, official: null, byDate: {}, officialByDate: {}, dir: 0, focus: null, pending: null, booted: false, liveTarget: null, subjects: [], hidden: [], rawText: '', days: DAY_ORDER, view: 'week', showPast: false, month: null, sessionRanges: [], absent: [], extraItems: [], extraTitles: [] };
   var revealIO = null;
 
   function noop() {}
@@ -3062,6 +3066,7 @@
     }
     var change = state.changed && !ev.extra && state.changed[window.PlanICS.lessonKey(ev)];
     if (change) metaRow.appendChild(el('span', 'tag', change));
+    if (!ev.extra && state.absent.indexOf(PI.absenceId(ev)) >= 0) metaRow.appendChild(el('span', 'tag', 'Nieobecność'));
     if (metaRow.childNodes.length) info.appendChild(metaRow);
     row.appendChild(info);
     return row;
@@ -4074,12 +4079,12 @@
       }).then(function () {
         return window.PlanTools({
           $, DAY_ORDER, DOW_PL, DOW_SHORT, EXTRA_KINDS, EXTRA_LIMIT, GAP_MIN, PI, SVGNS, addDays, applyExtras,
-          buildingLabel, catchupLine, copyText, dateRow, dowIndex, drawChanges, edgeFade, el, extraDates, extrasKey,
-          fmtDayDate, fmtFullDate, groupCode, h3, hideKey, icon, isBreakLesson, isReservation, isSessionLesson,
-          isShownLesson, isTeaching, isoOf, isoToLocalDate, myRow, noop, nowMinutes, openTool, pad2, para, parseHash,
-          planFile, refreshEdge, roomOf, rowTile, safeColor, setWeek, sheetOut, shortDate, siteUrl, state, store,
-          subjectLabel, termDates, toMin, toast, todayIso, tool, typeLine, typeName, validCatchup, validClock,
-          validExtra, weekIndexOf, weekName, wireTabs
+          applyFocus, buildingLabel, catchupLine, copyText, dateRow, dowIndex, drawChanges, edgeFade, el, extraDates,
+          extrasKey, fmtDayDate, fmtFullDate, groupCode, h3, hideKey, icon, isBreakLesson, isReservation,
+          isSessionLesson, isShownLesson, isTeaching, isoOf, isoToLocalDate, myRow, noop, nowMinutes, openTool, pad2,
+          para, parseHash, planFile, refreshEdge, render, renderList, roomOf, rowTile, safeColor, setWeek, sheetOut,
+          shortDate, siteUrl, state, store, subjectLabel, termDates, toMin, toast, todayIso, tool, typeLine,
+          typeName, validCatchup, validClock, validExtra, weekIndexOf, weekName, wireTabs
         });
       });
     }
@@ -4498,7 +4503,7 @@
     $('progress').addEventListener('toggle', function () { if ($('progress').open) renderProgress(); });
     [['calBtn', 'openCalendar'], ['qrBtn', 'openQr'], ['shareBtn', 'openShare'], ['statsBtn', 'openStats'], ['sessionBtn', 'openSession'],
      ['historyBtn', 'openHistory'], ['moveBtn', 'openMove'], ['subjectsBtn', 'openSubjects'], ['hiddenEdit', 'openSubjects'],
-     ['extrasBtn', 'openExtras'], ['compareBtn', 'openCompare'], ['roomsBtn', 'openRooms'], ['profileBtn', 'openProfile']].forEach(function (b) {
+     ['extrasBtn', 'openExtras'], ['absentBtn', 'openAbsences'], ['compareBtn', 'openCompare'], ['roomsBtn', 'openRooms'], ['profileBtn', 'openProfile']].forEach(function (b) {
       $(b[0]).addEventListener('click', function () { useTool(b[1]); });
     });
     initHidden();
@@ -4516,6 +4521,8 @@
     state.officialByDate = window.PlanInsights.byDate(data);
     state.sessionRanges = window.PlanInsights.sessionRanges ? window.PlanInsights.sessionRanges(data) : [];
     state.extraItems = loadExtras();
+    state.absent = store.get('absent:' + hideKey(), []);
+    if (!Array.isArray(state.absent)) state.absent = [];
     data = withExtras(data, state.extraItems);
     state.data = data;
     state.extraTitles = data.extraTitles || [];
@@ -4935,7 +4942,7 @@
         var data = window.PlanICS.toPlan(window.PlanICS.withoutSubjects(parsed, state.hidden));
         if (!data.weeks.length) throw new Error('plik planu nie zawiera zajęć');
         boot(data);
-        if (turned) toast('Nowy semestr. Ukryte przedmioty i własne zajęcia z poprzedniego zostały w tamtym planie');
+        if (turned) toast('Nowy semestr. Ukryte przedmioty, własne zajęcia i nieobecności z poprzedniego zostały w tamtym planie');
       })
       .catch(fail);
   } catch (err) {
@@ -4950,13 +4957,13 @@ window.PlanTools = function (page) {
   'use strict';
 
   var {
-    $, DAY_ORDER, DOW_PL, DOW_SHORT, EXTRA_KINDS, EXTRA_LIMIT, GAP_MIN, PI, SVGNS, addDays, applyExtras,
+    $, DAY_ORDER, DOW_PL, DOW_SHORT, EXTRA_KINDS, EXTRA_LIMIT, GAP_MIN, PI, SVGNS, addDays, applyExtras, applyFocus,
     buildingLabel, catchupLine, copyText, dateRow, dowIndex, drawChanges, edgeFade, el, extraDates, extrasKey,
     fmtDayDate, fmtFullDate, groupCode, h3, hideKey, icon, isBreakLesson, isReservation, isSessionLesson,
     isShownLesson, isTeaching, isoOf, isoToLocalDate, myRow, noop, nowMinutes, openTool, pad2, para, parseHash,
-    planFile, refreshEdge, roomOf, rowTile, safeColor, setWeek, sheetOut, shortDate, siteUrl, state, store,
-    subjectLabel, termDates, toMin, toast, todayIso, tool, typeLine, typeName, validCatchup, validClock, validExtra,
-    weekIndexOf, weekName, wireTabs
+    planFile, refreshEdge, render, renderList, roomOf, rowTile, safeColor, setWeek, sheetOut, shortDate, siteUrl,
+    state, store, subjectLabel, termDates, toMin, toast, todayIso, tool, typeLine, typeName, validCatchup,
+    validClock, validExtra, weekIndexOf, weekName, wireTabs
   } = page;
 
   /* another group's page at one class: it opens that week and flashes the class */
@@ -5225,7 +5232,7 @@ window.PlanTools = function (page) {
   function moveData() {
     var extras = savedByKey('extras:');
     Object.keys(extras).forEach(function (k) { extras[k] = extras[k].filter(validExtra); });
-    return { favs: store.get('favs', []), hide: savedByKey('hide:'), extras: extras };
+    return { favs: store.get('favs', []), hide: savedByKey('hide:'), extras: extras, absent: savedByKey('absent:'), limit: savedByKey('limit:') };
   }
   /* what a set of settings holds, one line per kind */
   function listSettings(body, data) {
@@ -5241,6 +5248,8 @@ window.PlanTools = function (page) {
     add('Ulubione grupy', data.favs.join(', '));
     add('Ukryte przedmioty', per(data.hide, function (h) { return typeof h === 'string' ? h : h[0] + ' (' + typeLabel(h[1]) + ')'; }));
     add('Własne zajęcia', per(data.extras, function (x) { return x.title; }));
+    add('Nieobecności', per(data.absent, function (id) { return shortDate(id.slice(0, 10)) + ' ' + id.split('|')[2]; }));
+    add('Limity nieobecności', per(data.limit, function (x) { return x[0] + ' (' + typeLabel(x[1]) + '): ' + x[2]; }));
     if (ul.childNodes.length) body.appendChild(ul);
     return ul.childNodes.length;
   }
@@ -5268,7 +5277,7 @@ window.PlanTools = function (page) {
             navigator.clipboard.writeText(url).then(function () { toast('Skopiowano link z ustawieniami'); }, function () { toast('Nie udało się skopiować linku'); });
           } else toast('Nie udało się skopiować linku');
         });
-      } else para(body, 'Nie masz tu jeszcze nic do przeniesienia: ulubionych grup, ukrytych przedmiotów ani własnych zajęć.');
+      } else para(body, 'Nie masz tu jeszcze nic do przeniesienia: ulubionych grup, ukrytych przedmiotów, własnych zajęć ani nieobecności.');
 
       h3(body, 'Z innego urządzenia');
       para(body, 'Otwórz link w tej przeglądarce albo wklej go tutaj. W aplikacji zainstalowanej na iPhonie zawsze go wklej, bo linki otwierają się w Safari.');
@@ -5299,7 +5308,7 @@ window.PlanTools = function (page) {
       if (!data) { para(body, 'Ten link jest uszkodzony albo niepełny. Skopiuj go jeszcze raz na urządzeniu, z którego przenosisz ustawienia.'); return; }
       para(body, 'Zapisać te ustawienia w tej przeglądarce?');
       listSettings(body, data);
-      para(body, 'Ulubione i własne zajęcia dopiszemy do tych, które już tu masz. Ukryte przedmioty z linku zastąpią Twój wybór w tych samych grupach.', 'muted');
+      para(body, 'Ulubione, własne zajęcia i nieobecności dopiszemy do tych, które już tu masz. Ukryte przedmioty i limity z linku zastąpią Twoje w tych samych grupach.', 'muted');
       var actions = body.appendChild(el('div', 'session-actions'));
       var save = actions.appendChild(el('button', 'dl primary', 'Zapisz tutaj'));
       save.type = 'button';
@@ -5312,6 +5321,11 @@ window.PlanTools = function (page) {
           var mine = store.get('extras:' + k, []);
           store.set('extras:' + k, window.PlanTransfer.mergeExtras(Array.isArray(mine) ? mine : [], data.extras[k], EXTRA_LIMIT));
         });
+        Object.keys(data.absent).forEach(function (k) {
+          var mine = store.get('absent:' + k, []);
+          store.set('absent:' + k, mine.concat(data.absent[k].filter(function (id) { return mine.indexOf(id) < 0; })));
+        });
+        Object.keys(data.limit).forEach(function (k) { store.set('limit:' + k, window.PlanTransfer.mergeLimits(store.get('limit:' + k, []), data.limit[k])); });
         location.reload();
       });
       var no = actions.appendChild(el('button', 'link', 'Nie zapisuj'));
@@ -6533,6 +6547,16 @@ window.PlanTools = function (page) {
           all.append(icon('search'), 'Pokaż wszystkie terminy przedmiotu');
           all.id = 'cuAll';
           all.addEventListener('click', function () { meeting = null; opts.type = ''; opts.limit = 40; draw(data); $('cuType').querySelector('[aria-pressed="true"]').focus(); });
+          var mine = meetingLesson(meeting, subject);
+          if (mine && hasStarted(mine)) {
+            var gone = body.appendChild(el('label', 'check'));
+            var goneCb = gone.appendChild(el('input'));
+            goneCb.type = 'checkbox';
+            goneCb.id = 'cuAbsent';
+            goneCb.checked = isAbsent(mine);
+            gone.append('Nie było mnie na tych zajęciach');
+            goneCb.addEventListener('change', function () { setAbsent(mine, goneCb.checked); });
+          }
         } else {
           para(body, 'Te same zajęcia, o tym samym numerze w semestrze, w innych grupach Twojego kierunku i rocznika, od dziś do końca semestru. Numer (nr) musi się zgadzać: drugie ćwiczenia odrabiasz na drugich ćwiczeniach. Udział w zajęciach innej grupy uzgodnij z prowadzącym.');
           var kinds = [['', 'Wszystkie']].concat(types.filter(function (t) { return t !== 'Inne'; }).map(function (t) { return [t, t]; }));
@@ -6673,6 +6697,132 @@ window.PlanTools = function (page) {
     var hash = toolHash(tool, params);
     if (location.hash === hash) return;
     history.replaceState(null, '', location.pathname + location.search + hash);
+  }
+
+  /* ---------- absences (kept in this browser only, per group and term) ---------- */
+  function isAbsent(l) { return state.absent.indexOf(PI.absenceId(l)) >= 0; }
+  function hasStarted(l) { return l.date < todayIso() || (l.date === todayIso() && toMin(l.start) <= nowMinutes()); }
+  function setAbsent(l, on) {
+    var id = PI.absenceId(l);
+    state.absent = state.absent.filter(function (x) { return x !== id; });
+    if (on) state.absent.push(id);
+    store.set('absent:' + hideKey(), state.absent);
+    render();
+    if (state.view === 'list') { renderList(); applyFocus(); }
+  }
+  /* the classes a student can miss: not reservations, exams or credits */
+  function missable() {
+    return PI.lessons(state.official).filter(function (l) { return isTeaching(l) && !PI.isExam(l) && !PI.isCredit(l); });
+  }
+  function meetingLesson(meeting, subject) {
+    return missable().filter(function (l) {
+      var o = state.ord[PI.lessonKey(l)];
+      return l.date === meeting.date && l.subject_full === subject && PI.norm(l.type_full) === PI.norm(meeting.type) && o && o.n === meeting.n;
+    })[0];
+  }
+  /* the same meeting of the class stands in my plan as a make-up class ("Gdzie odrobić?") */
+  function isMadeUp(l) {
+    var o = l && state.ord[PI.lessonKey(l)];
+    return !!o && state.extraItems.some(function (x) {
+      return x.catchup && x.title === l.subject_full && PI.norm(x.catchup.type) === PI.norm(l.type_full) && x.catchup.n === o.n;
+    });
+  }
+  function absentButton(l, id, redraw) {
+    var b = el('button', 'choice', 'Nie było mnie');
+    b.type = 'button';
+    b.id = id;
+    b.setAttribute('aria-pressed', String(isAbsent(l)));
+    b.setAttribute('aria-label', 'Nie było mnie: ' + l.subject_full + ', ' + shortDate(l.date) + ', ' + l.start);
+    b.addEventListener('click', function () {
+      setAbsent(l, !isAbsent(l));
+      var at = $('toolBody').scrollTop;
+      redraw();
+      $('toolBody').scrollTop = at;
+      if ($(id)) $(id).focus({ preventScroll: true });
+    });
+    return b;
+  }
+  function absenceRows(list) {
+    var by = {};
+    list.forEach(function (l) { by[PI.absenceId(l)] = l; });
+    var limits = store.get('limit:' + hideKey(), []);
+    return PI.absences(list, state.absent, Array.isArray(limits) ? limits : [], function (id) { return isMadeUp(by[id]); });
+  }
+  function countAbsences(r) {
+    return r.missed ? r.missed + ' ' + PI.plural(r.missed, 'nieobecność', 'nieobecności', 'nieobecności') + (r.made ? ', w tym odrabiane: ' + r.made : '') : 'Bez nieobecności';
+  }
+  /* "1 z 2": what counts against the limit; a make-up class takes an absence off */
+  function limitTag(r) {
+    var n = r.missed - r.made;
+    return el('span', 'tag' + (n >= r.limit && n ? ' over' : ''), n + ' z ' + r.limit + (n > r.limit ? ' · ponad limit' : ''));
+  }
+  function openAbsences() {
+    var list = missable();
+    openTool('Nieobecności', function (body) {
+      para(body, 'Zaznacz zajęcia, na których Cię nie było. Widzisz to tylko Ty, w tej przeglądarce. Ile wolno opuścić, ustala prowadzący.');
+      var last = list.filter(hasStarted).slice(-5).reverse();
+      if (last.length) {
+        h3(body, 'Ostatnie zajęcia');
+        var ul = body.appendChild(el('ul', 'mylist'));
+        ul.id = 'absentLast';
+        last.forEach(function (l, i) {
+          ul.appendChild(dateRow('', l.date, l.subject_full, [l.start, typeName(l.type_full)]))
+            .appendChild(el('span', 'my-side')).appendChild(absentButton(l, 'absentLast' + i, openAbsences));
+        });
+      }
+      h3(body, 'Przedmioty');
+      var all = body.appendChild(el('ul', 'mylist'));
+      all.id = 'absentAll';
+      absenceRows(list).forEach(function (r) {
+        var li = all.appendChild(myRow('li', '', r.subject, [typeName(r.type), countAbsences(r)]));
+        if (r.limit != null) li.appendChild(el('span', 'my-side')).appendChild(limitTag(r));
+        var open = li.querySelector('.my-main').appendChild(el('span', 'my-acts')).appendChild(el('button', 'link', 'Zajęcia i limit'));
+        open.type = 'button';
+        open.setAttribute('aria-label', 'Zajęcia i limit: ' + r.subject + ', ' + typeName(r.type));
+        open.addEventListener('click', function () { openAbsence(r.subject, r.type); });
+      });
+    });
+  }
+  function openAbsence(subject, type) {
+    var list = missable().filter(function (l) { return l.subject_full === subject && l.type_full === type; });
+    var again = function () { openAbsence(subject, type); };
+    openTool(subject, function (body) {
+      var r = absenceRows(list)[0];
+      var back = body.appendChild(el('button', 'link tint'));
+      back.type = 'button';
+      back.id = 'absentBack';
+      back.append(icon('chevron-left'), 'Wszystkie przedmioty');
+      back.addEventListener('click', function () { openAbsences(); $('toolClose').focus({ preventScroll: true }); });
+      var sum = para(body, typeName(type) + ' (' + r.total + ' w semestrze) · ' + countAbsences(r).toLowerCase() + ' ');
+      sum.setAttribute('role', 'status');
+      if (r.limit != null) sum.appendChild(limitTag(r));
+      body.appendChild(evenChoices(choices('Ile wolno opuścić', 'absentLimit',
+        [['', 'Nie ustawiam'], [0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], r.limit == null ? '' : r.limit, function (v) {
+          var rest = store.get('limit:' + hideKey(), []);
+          rest = (Array.isArray(rest) ? rest : []).filter(function (x) { return x[0] !== subject || x[1] !== type; });
+          if (v !== '') rest.push([subject, type, v]);
+          store.set('limit:' + hideKey(), rest);
+          again();
+          $('absentLimit').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+        }), ['–', '0', '1', '2', '3', '4', '5']));
+      var past = list.filter(hasStarted).reverse();
+      if (!past.length) { para(body, 'Te zajęcia jeszcze się nie zaczęły.', 'muted'); return; }
+      var ul = body.appendChild(el('ul', 'mylist'));
+      ul.id = 'absentList';
+      past.forEach(function (l) {
+        var o = state.ord[PI.lessonKey(l)], li = ul.appendChild(dateRow('', l.date, subject, [l.start + '–' + l.end, roomOf(l)], 'Nr ' + (o ? o.n : 1)));
+        li.appendChild(el('span', 'my-side')).appendChild(absentButton(l, 'absent' + PI.dayNumber(l.date) + '-' + toMin(l.start), again));
+        if (!isAbsent(l)) return;
+        var acts = li.querySelector('.my-main').appendChild(el('span', 'my-acts'));
+        if (isMadeUp(l)) acts.appendChild(el('span', 'tag', 'Odrabiasz w innej grupie'));
+        else if (PI.canCatchUp(type)) {
+          var find = acts.appendChild(el('button', 'link', 'Gdzie odrobić?'));
+          find.type = 'button';
+          find.setAttribute('aria-label', 'Gdzie odrobić? Nr ' + (o ? o.n : 1) + ', ' + shortDate(l.date));
+          find.addEventListener('click', function () { openMeeting(l); });
+        }
+      });
+    });
   }
 
   /* ---------- free rooms ---------- */
@@ -7284,7 +7434,7 @@ window.PlanTools = function (page) {
 
   return {
     openSession, openExtras, openShare, openStats, openCompare, openCatchUp, openRooms, openProfile, openMove,
-    openReceived, openQr, openCalendar, openHistory, openSubjects, openAdded, openMeeting, openCatchUpFromHash
+    openReceived, openQr, openCalendar, openHistory, openSubjects, openAdded, openMeeting, openCatchUpFromHash, openAbsences
   };
 };
 </script></template>

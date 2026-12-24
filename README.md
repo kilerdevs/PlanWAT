@@ -187,7 +187,7 @@ node tests/e2e/serve.js           # podgląd: http://127.0.0.1:4173 (tak jak Git
 
 ### Narzędzia
 
-Narzędzia są w trzech zakładkach pod tytułem planu: **Plan** (ulubione, moje przedmioty i zajęcia, zapis na urządzeniu, instalacja, przenoszenie ustawień, kod QR, przewodnik), **Eksport**
+Narzędzia są w trzech zakładkach pod tytułem planu: **Plan** (ulubione, moje przedmioty i zajęcia, nieobecności, zapis na urządzeniu, instalacja, przenoszenie ustawień, kod QR, przewodnik), **Eksport**
 (pobranie `.ics`, kalendarz, udostępnianie, drukowanie) i **Analiza** (statystyki, porównanie grup, wolne sale, mapa planów).
 
 - **Gdzie odrobić?** znajduje te same zajęcia (ten sam przedmiot, rodzaj i numer) w innych grupach rocznika i zaznacza
@@ -195,6 +195,8 @@ Narzędzia są w trzech zakładkach pod tytułem planu: **Plan** (ulubione, moje
 - **Porównaj grupy**: plany do czterech grup obok siebie i godziny, w których wszyscy mają wolne.
 - **Wolne sale**: dzień, godzina, czas od 30 min do 3 h, budynek i numer sali; przy każdej sali pasek dnia z zajęciami i wolnym
   oknem, a „pokaż też sale wolne później” dopisuje te, które zwolnią się w ciągu dnia. To nie jest rezerwacja.
+- **Nieobecności**: zaznaczasz opuszczone zajęcia i ustawiasz, ile wolno opuścić; odrabiane w innej grupie nie liczą się do
+  limitu. Zapis tylko w przeglądarce.
 - **Mapa planów** (cztery zakładki: Twój plan, Mapa, Podobne, Metoda): „Współczynnik przejebania™” (0–100, jaka część
   porównanych planów jest lżejsza od Twojego), archetyp, to, co plan wyróżnia, mapa wszystkich planów z numerowaną listą
   archetypów, wyszukiwanie planu podobnego, lżejszego albo z mniejszą liczbą okienek i definicje wszystkich cech. Liczone w
@@ -207,7 +209,7 @@ Narzędzia są w trzech zakładkach pod tytułem planu: **Plan** (ulubione, moje
   do `.ics`.
 - **Zmiany planu**: informacja, co zmieniło się od ostatniej wizyty, etykieta przy zmienionych zajęciach i oznaczenie „Zmiany”
   przy ulubionej grupie na stronie głównej. Nowa data, godzina albo sala to jedna zmiana („sala 203 65 → sala 314 S”).
-- **Przenieś ustawienia**: link albo kod QR z ulubionymi grupami, ukrytymi przedmiotami i własnymi zajęciami, bez konta
+- **Przenieś ustawienia**: link albo kod QR z ulubionymi grupami, ukrytymi przedmiotami, własnymi zajęciami i nieobecnościami, bez konta
   i bez serwera.
 - **Ulubione i ostatnie grupy** na stronie głównej. Zapis wyłącznie w pamięci przeglądarki.
 

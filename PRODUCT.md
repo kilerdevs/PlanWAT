@@ -64,6 +64,7 @@ produktu: gdyby któraś musiała zniknąć, znikałby sens projektu.
   - „Moje przedmioty”: ukrywanie przedmiotów, których nie masz (zapis tylko w przeglądarce).
   - Własne zajęcia i terminy egzaminów; „Przenieś ustawienia” linkiem albo kodem QR na inne urządzenie.
   - Zmiany planu od ostatniej wizyty, z etykietą przy zajęciach i na stronie głównej.
+  - Nieobecności z limitem na przedmiot (zapis tylko w przeglądarce, osobno dla każdego semestru).
   - „Gdzie odrobić?”, „Porównaj grupy”, „Wolne sale”, „Mapa planów”, „Statystyki”, „Drukuj / PDF”.
   - Offline: Service Worker zachowuje otwarte strony i plany, a każdą grupę można zainstalować jak aplikację.
   - Subskrypcja kalendarza, w tym wariant z przypomnieniem 15 minut przed zajęciami (`plan-przypomnienia.ics`).

@@ -996,6 +996,74 @@ test('my extra classes appear in the plan, survive a reload and stay out of the 
   expect(problems).toEqual([]);
 });
 
+test('a missed class is marked, counted against my limit and offered for making up', async ({ page }) => {
+  const problems = await openGroup(page);
+  await pressTool(page, '#absentBtn');
+  await expect(page.locator('#toolTitle')).toHaveText('Nieobecności');
+  // the newest first: Matematyka II started at 9:50, later classes today cannot be missed yet
+  const first = tool(page).locator('#absentLast li').first();
+  await expect(first).toContainText('Matematyka II');
+  await expect(first).toContainText('09:50');
+  await first.getByRole('button', { name: /^Nie było mnie/ }).click();
+  await expect(page.locator('#absentLast0')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#absentLast0')).toBeFocused();
+  const row = tool(page).locator('#absentAll li').first();
+  await expect(row).toContainText('1 nieobecność');
+  await row.getByRole('button', { name: /^Zajęcia i limit: Matematyka II/ }).click();
+  await expect(page.locator('#toolTitle')).toHaveText('Matematyka II');
+  await page.locator('#absentLimit .choice[data-value="1"]').click();
+  await expect(tool(page).locator('.tag.over')).toHaveText('1 z 1');
+  await tool(page).locator('#absentList li').nth(1).getByRole('button', { name: /^Nie było mnie/ }).click();
+  await expect(tool(page).locator('.tag.over')).toHaveText('2 z 1 · ponad limit');
+  await page.locator('#absentBack').click();
+  await expect(tool(page).locator('#absentAll li').first()).toContainText('2 z 1');
+  await page.keyboard.press('Escape');
+  const today = page.locator('.lesson[data-date="2026-10-15"][data-start="09:50"]');
+  await expect(today.locator('.tag')).toHaveText('Nieobecność');
+  await page.reload();
+  await expect(today.locator('.tag')).toHaveText('Nieobecność');
+  // taken back in the sheet of the class itself
+  if (await today.locator('button.subj').count()) {
+    await today.locator('button.subj').click();
+    await page.locator('#cuAbsent').uncheck();
+    await expect(today.locator('.tag')).toHaveCount(0);
+  }
+  expect(problems).toEqual([]);
+  await noCsp(page);
+});
+
+test('a make-up class takes an absence off the limit', async ({ page }) => {
+  await openGroup(page);
+  // an exercise of a subject with peers, missed; the same meeting added from another group
+  const lesson = await page.evaluate(() => {
+    const plan = window.PlanICS, I = window.PlanInsights;
+    return fetch('plan.ics').then((r) => r.text()).then((t) => {
+      const p = plan.toPlan(plan.parse(t)), ord = I.ordinals(p);
+      const l = I.lessons(p).filter((x) => I.canCatchUp(x.type_full) && x.date < '2026-10-15').pop();
+      return { id: I.absenceId(l), subject: l.subject_full, type: l.type_full, n: ord[I.lessonKey(l)].n };
+    });
+  });
+  await page.evaluate((l) => {
+    localStorage.setItem('planwat:absent:WCY26KY3S1', JSON.stringify([l.id]));
+    localStorage.setItem('planwat:limit:WCY26KY3S1', JSON.stringify([[l.subject, l.type, 1]]));
+  }, lesson);
+  await page.reload();
+  await pressTool(page, '#absentBtn');
+  await expect(tool(page).locator('#absentAll li').first()).toContainText('1 z 1');
+  await tool(page).locator('#absentAll li').first().getByRole('button').click();
+  await tool(page).getByRole('button', { name: /^Gdzie odrobić/ }).click();
+  await expect(page.locator('#toolTitle')).toHaveText('Gdzie odrobić: ' + lesson.subject);
+  await expect(page.locator('#cuAbsent')).toBeChecked();
+  await page.keyboard.press('Escape');
+  await page.evaluate((l) => localStorage.setItem('planwat:extras:WCY26KY3S1', JSON.stringify([{ id: 'xm', title: l.subject, start: '18:00',
+    end: '19:35', weekly: false, date: '2026-10-21', catchup: { group: 'WCY26KY2S1', type: l.type, n: l.n } }])), lesson);
+  await page.goto('/');
+  await page.goto(GROUP);
+  await pressTool(page, '#absentBtn');
+  await expect(tool(page).locator('#absentAll li').first()).toContainText('w tym odrabiane: 1');
+  await expect(tool(page).locator('#absentAll li').first()).toContainText('0 z 1');
+});
+
 test('comparing groups shows both plans and the shared free time', async ({ page }) => {
   await openGroup(page);
   await pressTool(page, '#compareBtn');
@@ -1045,6 +1113,14 @@ test('on the smallest phone no tool is wider than its sheet and no text overlaps
   await close();
   await pressTool(page, '#subjectsBtn');
   await fits('my subjects');
+  await close();
+  await pressTool(page, '#absentBtn');
+  await page.locator('#absentLast0').click();
+  await fits('absences');
+  await tool(page).locator('#absentAll .link').first().click();
+  await page.locator('#absentLimit .choice[data-value="0"]').click();
+  await expect(tool(page).locator('.tag.over')).toBeVisible();
+  await fits('absences of a subject');
   await close();
   await page.evaluate(() => localStorage.setItem('planwat:favs', '["WCY26KY3S1","WCY26KY1S1"]'));
   await pressTool(page, '#moveBtn');

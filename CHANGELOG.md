@@ -15,9 +15,16 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+### Dodano
+
+- **Nieobecności** (`src/group.html`, `src/insights.js`): w zakładce Plan zaznaczysz zajęcia, na których Cię nie było,
+  i ustawisz, ile wolno opuścić. Licznik jest osobny dla każdego przedmiotu i rodzaju zajęć, a odrabianie dodane z „Gdzie
+  odrobić?” zdejmuje nieobecność z limitu. Opuszczone zajęcia mają w planie etykietę. Zapis tylko w przeglądarce;
+  „Przenieś ustawienia” zabiera też nieobecności i limity.
+
 ### Zmieniono
 
-- **Nowy semestr od czystej karty** (`src/transfer.js`): ukryte przedmioty i własne zajęcia są zapisane dla
+- **Nowy semestr od czystej karty** (`src/transfer.js`): ukryte przedmioty, własne zajęcia i nieobecności są zapisane dla
   semestru. Gdy strona grupy przejdzie na nowy, zostają przy poprzednim planie, a to, co było ustawione zawczasu dla nowego,
   zaczyna obowiązywać. Własne terminy, które dopiero będą (np. poprawka), widać dalej.
 - **Lżejsza strona grupy** (`src/group.html`): kod narzędzi pobiera się dopiero z pierwszym otwartym narzędziem, więc

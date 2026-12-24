@@ -468,6 +468,30 @@
     return { list: list, skipped: skipped };
   }
 
+  /* ---------- absences ---------- */
+  /* a class as it is kept: the room may change later, the hour of a past class does not */
+  function absenceId(l) { return [l.date, l.start, l.subject_full, l.type_full].join('|'); }
+  /* `marks`: ids of missed classes; `limits`: [subject, type, how many may be missed]; `madeUp(id)`: made up in another group.
+     One row per subject and type of `list`: the missed ones first, then by name */
+  function absences(list, marks, limits, madeUp) {
+    var rows = {}, key = function (subject, type) { return subject + '|' + type; };
+    list.forEach(function (l) {
+      var k = key(l.subject_full, l.type_full);
+      rows[k] = rows[k] || { subject: l.subject_full, type: l.type_full, total: 0, missed: 0, made: 0, limit: null };
+      rows[k].total++;
+    });
+    marks.forEach(function (id) {
+      var r = rows[String(id).split('|').slice(2).join('|')];
+      if (!r) return;
+      r.missed++;
+      if (madeUp(id)) r.made++;
+    });
+    limits.forEach(function (x) { var r = rows[key(x[0], x[1])]; if (r) r.limit = x[2]; });
+    return Object.keys(rows).map(function (k) { return rows[k]; }).sort(function (a, b) {
+      return Number(!a.missed) - Number(!b.missed) || a.subject.localeCompare(b.subject, 'pl') || a.type.localeCompare(b.type, 'pl');
+    });
+  }
+
   /* ---------- "Mapa planów" ---------- */
   /* data/profiles.json rows: [group, faculty, x, y, percentile, archetype, load, z1 ... z13], x and y in 0..1000,
      z-scores in hundredths. The first PROFILE_Z columns are everything before the z-scores. */
@@ -579,6 +603,7 @@
     freeWindows: freeWindows, intervals: intervals, overlaps: overlaps, byDate: byDate,
     yearOf: yearOf, peersOf: peersOf, catchUp: catchUp,
     differences: differences, likeness: likeness, featureValue: featureValue, fmtFeature: fmtFeature, fmtTypical: fmtTypical, profileRow: profileRow, traits: traits, similarPlans: similarPlans, neighbourhood: neighbourhood, hitDot: hitDot,
+    absenceId: absenceId, absences: absences,
     freeRooms: freeRooms, firstWindow: firstWindow, dataRange: dataRange, building: building,
     monthGrid: monthGrid, dayNumber: dayNumber, isoFromDayNumber: isoFromDayNumber
   };

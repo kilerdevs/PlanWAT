@@ -518,3 +518,15 @@ test('differences names how another plan is unlike this one, and likeness grades
   assert.equal(I.likeness(1.5), 'podobny');
   assert.equal(I.likeness(3), 'trochę inny');
 });
+
+test('absences: per subject and type, with the made-up ones apart and the limit beside', () => {
+  const list = [L('2026-10-06', '08:00', '09:35', 'Fizyka', 'Ćwiczenia'), L('2026-10-13', '08:00', '09:35', 'Fizyka', 'Ćwiczenia'),
+    L('2026-10-20', '08:00', '09:35', 'Fizyka', 'Ćwiczenia'), L('2026-10-07', '08:00', '09:35', 'Fizyka'), L('2026-10-08', '08:00', '09:35', 'Algebra')];
+  const id = (l) => I.absenceId(l);
+  assert.equal(id(list[0]), '2026-10-06|08:00|Fizyka|Ćwiczenia');
+  // a class the faculty has since dropped still counts; a broken entry does not
+  const marks = [id(list[0]), id(list[1]), '2026-10-01|08:00|Fizyka|Ćwiczenia', '2026-10-01|08:00|Chemia|Wykład', 'x'];
+  const rows = I.absences(list, marks, [['Fizyka', 'Ćwiczenia', 2], ['Algebra', 'Wykład', 0]], (m) => m === id(list[1]));
+  assert.deepEqual(rows.map((r) => [r.subject, r.type, r.total, r.missed, r.made, r.limit]), [
+    ['Fizyka', 'Ćwiczenia', 3, 3, 1, 2], ['Algebra', 'Wykład', 1, 0, 0, 0], ['Fizyka', 'Wykład', 1, 0, 0, null]]);
+});
