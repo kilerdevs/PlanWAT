@@ -69,6 +69,9 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 - **Pozostałe narzędzia w „Analizie”** (`src/group.html`): Statystyki, Porównaj grupy, Wolne sale, Mapa planów i Historia
   zmian mają te same listy co sesja, krótsze opisy i jeden układ. Porównanie pokazuje wspólne zajęcia raz, z listą grup,
   a „Wolne sale” mają krótszy formularz i jedno zdanie o każdej sali.
+- **Eksport** (`src/group.html`): „Dodaj do kalendarza” dzieli się na subskrypcję i jednorazowy plik, a uwaga
+  o przypomnieniach stoi przy kalendarzu, którego dotyczy. W „Udostępnij” każdy przycisk jest pod tym, co wysyła. Obraz
+  dnia ma wiersze jak w planie i większe litery, gdy zajęć jest mało.
 
 ### Naprawiono
 
@@ -76,6 +79,9 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   w Statystykach nie mieściła się w arkuszu. Napis „Twój plan” na mapie planów jest czytelny także w jasnym motywie.
 - **Przycisk „Narzędzia” na bardzo wąskim ekranie** (`src/group.html`): poniżej 320 px przycisk wychodził za krawędź
   i narzędzi nie dało się otworzyć.
+- **Wydruk tygodnia na jednej kartce** (`src/group.html`): pełny tydzień zajmował dwie strony, a druga miała tylko stopkę.
+  Każde zajęcia są znów jedną linią. Widoki Lista i Miesiąc drukują to, co widać, bez tygodnia i przycisku na początku,
+  a dalsze strony listy mają marginesy.
 - **Zapisany plan przetrwa aktualizację strony** (`src/sw.js`): każda zmiana dowolnego planu tworzyła nową wersję pamięci
   offline i kasowała poprzednią, razem z planami z „Zapisz na urządzeniu”. Teraz pamięć jest jedna: aktualizacja usuwa
   tylko style i skrypty, których nie używa żadna zapisana strona, a plany zapisane przez starszą wersję są przenoszone.

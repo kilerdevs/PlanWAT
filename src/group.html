@@ -1408,7 +1408,7 @@
   /* a standalone link sat flush under the paragraph above it */
   #toolBody > .link { margin: var(--sp-3) 0; }
   /* the calendar download button gets the same breathing room as the choice row's label */
-  #toolBody > .field + #calFile { margin-top: var(--sp-4); }
+  #toolBody > .field + .action { width: 100%; margin-top: var(--sp-4); }
   /* the sheet is as light as a pill is, so the buttons inside it take the chips' fill */
   #toolBody .dl { background: var(--s3); }
   .check { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; font-size: var(--fs-13); color: var(--t2); }
@@ -1491,14 +1491,14 @@
   .session-actions .dl, .session-actions .link { min-height: 40px; margin-top: 0; padding: 8px 18px; }
   #toolBody .dl.primary { background: var(--accent); color: #fff; box-shadow: none; }
   .dl.primary .i { color: inherit; }
-  .dl:disabled { opacity: 0.4; pointer-events: none; }
+  .dl:disabled, .choice:disabled { opacity: 0.4; pointer-events: none; }
   @media (hover: hover) and (pointer: fine) {
     #toolBody .dl.primary:hover { background: var(--accent-text); }
   }
 
   /* sharing one day as text or an image */
   .share-preview {
-    margin: var(--sp-3) 0;
+    margin: 0;
     padding: var(--sp-4);
     border-radius: var(--r-card);
     background: var(--s1);
@@ -1508,7 +1508,7 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .share-canvas { display: block; width: 100%; max-width: 300px; height: auto; margin: var(--sp-3) auto; border-radius: var(--r-card); box-shadow: var(--edge); }
+  .share-canvas { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto; border-radius: var(--r-card); box-shadow: var(--edge); }
   .share-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-2); margin-top: var(--sp-3); }
   .share-grid .action { min-height: 48px; }
   #frPresets { margin-top: var(--sp-2); }
@@ -2281,14 +2281,15 @@
       color-scheme: light;
     }
     html, body { background: #fff !important; }
-    body { padding: 10mm 14mm 8mm; font-size: 9.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    /* clone: a list of many pages keeps its margins on every one of them */
+    body { padding: 10mm 14mm 8mm; -webkit-box-decoration-break: clone; box-decoration-break: clone; font-size: 9.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     *, *::before, *::after { animation: none !important; transition: none !important; box-shadow: none !important; text-shadow: none !important; }
     .rv, .enter, .hero-intro { transform: none !important; opacity: 1 !important; }
 
     /* what a sheet of paper does not need */
     .page::before, .backlink, .semprog-top, .semprog .track, .tools, .notice, .viewbar, .live, .skel, .hint, .themeswitch, .toast, .todaypill,
     .bar .round, .weekbtn .i, .month-head .round, #progress, .legend-tip, .gap, .gaptag, .daymap, .count, .today-pill, .colbg,
-    .st, .dur, .tick, .room .i, .room svg, .bar::before, .legend, .footwrap { display: none !important; }
+    .st, .dur, .tick, .room .i, .room svg, .bar::before, .legend, .footwrap, .past-toggle, .rel { display: none !important; }
     .wrap { max-width: none; padding-left: 0; padding-right: 0; margin: 0; }
 
     /* header: group, term and facts on three quiet lines */
@@ -2297,6 +2298,7 @@
     .sub { font-size: 10pt; color: #444; margin: 1mm 0 0; }
     .facts { display: flex; flex-wrap: wrap; gap: 0 6mm; margin: 2mm 0 0; font-size: 8.5pt; color: #555; }
     .facts > div { display: flex; gap: 1.5mm; }
+    .facts > div::before { content: none !important; }
     .facts dt { color: #777; }
     .facts dd { margin: 0; }
     .semprog { margin: 2mm 0 0; }
@@ -2310,13 +2312,17 @@
     #weekBody { margin-top: 0; padding-top: 0; }
     .bar-inner { display: block; padding: 0 0 2mm; }
     .navcenter { display: flex; align-items: baseline; gap: 4mm; }
-    .weekbtn { display: inline-flex; gap: 1.2mm; width: auto; min-width: 0; height: auto; overflow: visible; padding: 0; background: none; border: 0; font-size: 13pt; font-weight: 700; color: #111; }
-    .navcenter::before { content: 'Tydzień'; font-size: 13pt; font-weight: 600; color: #111; margin-right: 0; }
+    .weekbtn { display: inline-flex; gap: 1.2mm; margin: 0; width: auto; min-width: 0; height: auto; overflow: visible; padding: 0; background: none; border: 0; font-size: 13pt; font-weight: 700; color: #111; }
     .weekmeta { font-size: 9pt; color: #555; }
 
     /* days: heading with a rule, then dense rows; a day never splits from its heading */
-    .week { display: block !important; }
-    .week { margin: 0; padding-top: 0; gap: 0; }
+    /* the view on the screen is the one that prints */
+    body:not([data-view="list"], [data-view="month"]) .week { display: block; }
+    .week, .agenda, .month { margin: 0; padding: 0; gap: 0; }
+    .agenda > * { max-width: none; }
+    .month { break-inside: avoid; }
+    .month-grid { gap: 0; }
+    .mday { min-height: 24mm; border: 0.5pt solid #ddd; border-radius: 0; }
     .day { display: block; margin: 0 0 2.6mm; padding: 0; break-inside: avoid; opacity: 1 !important; }
     .dayhead { display: flex; align-items: baseline; gap: 2mm; padding: 0 0 1mm; margin: 0; border-bottom: 1.1pt solid #111; break-after: avoid; }
     .dow { font-size: 11.5pt; font-weight: 700; letter-spacing: 0; }
@@ -2325,20 +2331,20 @@
     .day.is-empty { margin-top: 0; }
     .group { padding: 0; margin: 0; background: none !important; border-radius: 0; }
     .lesson, .lesson.is-now, .lesson.is-done, .lesson.flash {
-      display: grid; grid-template-columns: 21mm 1.1mm minmax(0, 1fr); column-gap: 2.5mm; align-items: stretch;
-      padding: 0.9mm 0; margin: 0; border-radius: 0; background: none !important; border-bottom: 0.5pt solid #ddd; break-inside: avoid;
+      display: grid; grid-template-columns: 23mm 1.1mm minmax(0, 1fr); column-gap: 2.5mm; align-items: baseline;
+      padding: 1.1mm 0; margin: 0; border-radius: 0; background: none !important; border-bottom: 0.5pt solid #ddd; break-inside: avoid;
     }
     .group > .lesson:last-child { border-bottom: 0; }
-    .time { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1mm; padding: 0; }
+    .time { display: flex; flex-direction: row; align-items: baseline; gap: 0; padding: 0; white-space: nowrap; }
     .time b { font-size: 10pt; font-weight: 700; color: #111; }
     .time .end { font-size: 9pt; color: #555; }
-    .time .end::before { content: '\2013\00a0'; }
-    .cap, .day.is-past .cap, .lesson.is-done .cap { width: 1.1mm; min-height: 0; border-radius: 0.6mm; opacity: 1 !important; background: var(--c) !important; }
+    .time .end::before { content: '\2013'; }
+    .cap, .day.is-past .cap, .lesson.is-done .cap { align-self: stretch; width: 1.1mm; min-height: 0; border-radius: 0.6mm; opacity: 1 !important; background: var(--c) !important; }
     .cap::after { display: none; }
-    .info { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 4mm; align-items: center; padding: 0; }
+    .info { display: grid; grid-template-columns: minmax(0, 1fr) 38mm 32mm; column-gap: 3mm; align-items: baseline; padding: 0; }
     .subj { grid-column: 1; padding: 0; margin: 0; border: 0; background: none; font: inherit; font-size: 10.5pt; font-weight: 600; text-align: left; color: #111; cursor: default; }
-    .type { grid-column: 1; font-size: 8.5pt; color: #555; }
-    .meta { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: 9.5pt; font-weight: 600; white-space: nowrap; }
+    .type { grid-column: 2; grid-row: 1; margin: 0; font-size: 8.5pt; color: #555; }
+    .meta { grid-column: 3; grid-row: 1; justify-content: flex-end; margin: 0; font-size: 9.5pt; font-weight: 600; text-align: right; }
     .room a, .room { color: #111; text-decoration: none; border: 0; }
 
     /* a quiet colophon, so a printed sheet says where it came from */
@@ -2419,8 +2425,8 @@
         <span id="installRow" hidden><button class="dl" id="installBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-smartphone"/></svg>Zainstaluj aplikację</button><span id="installHint" class="muted"></span></span>
       </div>
       <div class="toolpanel" id="tp-export" role="tabpanel" aria-labelledby="tt-export" hidden>
-        <a class="dl" id="icsLink" href="plan.ics" download="plan-@@GROUP@@.ics"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Pobierz plan (.ics)</a>
         <button class="dl" id="calBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-calendar-plus"/></svg>Dodaj do kalendarza</button>
+        <a class="dl" id="icsLink" href="plan.ics" download="plan-@@GROUP@@.ics"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Pobierz plan (.ics)</a>
         <button class="dl" id="shareBtn" type="button"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-share"/></svg>Udostępnij</button>
         <button class="dl" id="printBtn" type="button"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-printer"/></svg>Drukuj / PDF</button>
       </div>
@@ -4110,7 +4116,7 @@
     if (!keepScroll && window.scrollY > $('hero').offsetHeight) window.scrollTo({ top: $('hero').offsetHeight, behavior: 'auto' });
   }
 
-  function dayBlock(iso, lessons, label) {
+  function dayBlock(iso, lessons, label, rel) {
     var today = todayIso();
     var raw = lessons;
     lessons = raw.filter(isShownLesson);
@@ -4119,7 +4125,7 @@
     if (iso === today) dayDiv.classList.add('is-today');
     else if (iso < today) dayDiv.classList.add('is-past');
     var head = el('div', 'dayhead');
-    head.appendChild(el('h2', 'dow', label));
+    head.appendChild(el('h2', 'dow')).append(rel ? el('span', 'rel', rel + ' · ') : '', label);
     var sub = el('span', 'dsub');
     sub.appendChild(el('span', 'date', fmtDayDate(isoToLocalDate(iso))));
     sub.appendChild(el('span', 'count', blocks(lessons.length)));
@@ -4167,9 +4173,7 @@
       return;
     }
     shown.forEach(function (iso) {
-      var name = DOW_PL[DAY_ORDER[dowIndex(iso)]];
-      var label = iso === today ? 'Dziś · ' + name : iso === tomorrow ? 'Jutro · ' + name : name;
-      box.appendChild(dayBlock(iso, state.byDate[iso], label));
+      box.appendChild(dayBlock(iso, state.byDate[iso], DOW_PL[DAY_ORDER[dowIndex(iso)]], iso === today ? 'Dziś' : iso === tomorrow ? 'Jutro' : ''));
     });
   }
 
@@ -4503,59 +4507,52 @@
     toast('Pobrano ' + filename);
   }
 
+  /* a big button (or link, given an address) with an icon and, if given, a second line */
+  function action(box, id, ic, title, sub, onClick) {
+    var a = box.appendChild(el(onClick ? 'button' : 'a', 'action'));
+    if (id) a.id = id;
+    var text = el('span', null, title);
+    if (sub) text.appendChild(el('small', null, sub));
+    a.append(icon(ic), text);
+    if (onClick) { a.type = 'button'; a.addEventListener('click', onClick); }
+    return a;
+  }
+
   function openCalendar() {
-    var feeds = { plain: planFile, remind: planFile.replace(/\.ics$/, '-przypomnienia.ics') };
     var remind = 15;
     openTool('Dodaj do kalendarza', function (body) {
-      para(body, 'Subskrypcja dodaje plan do aplikacji kalendarza i aktualizuje go sama, gdy plan się zmieni (zwykle w ciągu kilku godzin).');
+      h3(body, 'Subskrypcja');
+      para(body, 'Cały plan grupy w Twoim kalendarzu. Zmiany pojawiają się w nim same, zwykle w ciągu kilku godzin.');
       var chk = body.appendChild(el('label', 'check'));
       var cb = chk.appendChild(el('input'));
       cb.type = 'checkbox';
       cb.id = 'calRemind';
-      chk.appendChild(document.createTextNode('Przypomnienie 15 min przed zajęciami'));
-      var note = para(body, 'Kalendarz Apple zachowa przypomnienia, jeśli przy subskrypcji odznaczysz „Usuń: alerty”. Google Calendar pomija przypomnienia z subskrypcji, więc ustaw je tam w ustawieniach kalendarza. Pobrany plik .ics zachowuje wybrane przypomnienie.', 'muted');
-      note.hidden = true;
+      chk.append('Przypomnienie 15 min przed zajęciami');
       var box = body.appendChild(el('div', 'actions'));
-      var action = function (tag, title, sub, ic) {
-        var a = el(tag, 'action');
-        a.appendChild(icon(ic));
-        var t = el('span', null, title);
-        t.appendChild(el('small', null, sub));
-        a.appendChild(t);
-        box.appendChild(a);
-        return a;
-      };
-      var g = action('a', 'Google Calendar', 'Subskrypcja: otwiera Google Calendar w nowej karcie', 'external');
+      var g = action(box, 'calGoogle', 'external', 'Google Calendar', ' ');
       g.target = '_blank';
       g.rel = 'noopener noreferrer';
-      g.id = 'calGoogle';
-      var ap = action('a', 'Kalendarz Apple (iPhone, iPad, Mac)', 'Subskrypcja przez webcal', 'calendar-plus');
-      ap.id = 'calApple';
-      var cp = action('button', 'Kopiuj link subskrypcji', 'Outlook i inne aplikacje: „Dodaj kalendarz z adresu URL”', 'copy');
-      cp.type = 'button';
-      cp.id = 'calCopy';
+      var ap = action(box, 'calApple', 'calendar-plus', 'Kalendarz Apple', ' ');
       var feed;
-      function use(file) {
-        feed = new URL(file, location.href).href;
-        var webcal = feed.replace(/^https?:/, 'webcal:');
-        g.href = 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(webcal);
-        ap.href = webcal;
+      action(box, 'calCopy', 'copy', 'Kopiuj link', 'Outlook i inne: „Dodaj kalendarz z adresu URL”', function () { copyText(feed, 'Skopiowano link subskrypcji'); });
+      /* what each calendar does with the reminders is said on its own button */
+      function use() {
+        var on = cb.checked;
+        feed = new URL(on ? planFile.replace(/\.ics$/, '-przypomnienia.ics') : planFile, location.href).href;
+        ap.href = feed.replace(/^https?:/, 'webcal:');
+        g.href = 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(ap.href);
+        g.querySelector('small').textContent = on ? 'Przypomnienia ustaw w samym kalendarzu' : 'Otwiera się w nowej karcie';
+        ap.querySelector('small').textContent = on ? 'Przy dodawaniu odznacz „Usuń: alerty”' : 'iPhone, iPad i Mac';
       }
-      cp.addEventListener('click', function () { copyText(feed, 'Skopiowano link subskrypcji'); });
-      cb.addEventListener('change', function () { use(cb.checked ? feeds.remind : feeds.plain); note.hidden = !cb.checked; });
-      use(feeds.plain);
+      cb.addEventListener('change', use);
+      use();
 
-      h3(body, 'Pobierz plik .ics');
-      para(body, 'Jednorazowy import do dowolnego kalendarza. Plik zawiera przedmioty widoczne w planie (ukryte są pominięte) i wybrane przypomnienie. Subskrypcja powyżej ma stałe przypomnienie 15 min.', 'muted');
-      body.appendChild(evenChoices(choices('Przypomnienie w pobranym pliku', 'calFileRemind',
+      h3(body, 'Plik .ics');
+      para(body, 'Jednorazowa kopia, bez późniejszych zmian. Zawiera to, co widzisz w planie: bez ukrytych przedmiotów, z Twoimi zajęciami.');
+      body.appendChild(evenChoices(choices('Przypomnienie w pliku', 'calFileRemind',
         [[0, 'Brak przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
-        function (v) {
-          remind = Number(v);
-        }), ['Brak', '15 min', '30 min', '1 h', '1 dzień']));
-      var dl = body.appendChild(el('button', 'dl', 'Pobierz plan (.ics)'));
-      dl.type = 'button';
-      dl.id = 'calFile';
-      dl.addEventListener('click', function () {
+        function (v) { remind = Number(v); }), ['Brak', '15 min', '30 min', '1 h', '1 dzień']));
+      action(body, 'calFile', 'download', 'Pobierz plan (.ics)', '', function () {
         var base = ($('icsLink').getAttribute('download') || 'plan.ics').replace(/\.ics$/, '');
         var suffix = remind ? '-przypomnienie-' + remind + 'min' : '';
         downloadIcs(icsLessons(), base + suffix + '.ics', remind ? [remind] : []);
@@ -4583,15 +4580,11 @@
         addr.append(part);
       });
       var actions = body.appendChild(el('div', 'share-grid'));
-      var dl = actions.appendChild(el('a', 'action'));
+      var dl = action(actions, '', 'download', 'Pobierz kod');
       dl.href = 'qr.svg';
       dl.download = 'plan-' + groupCode() + '-qr.svg';
-      dl.append(icon('download'), 'Pobierz kod');
       dl.title = 'Plik SVG: ostry w każdym rozmiarze wydruku';
-      var copy = actions.appendChild(el('button', 'action'));
-      copy.type = 'button';
-      copy.append(icon('copy'), 'Kopiuj link');
-      copy.addEventListener('click', function () { copyText(url, 'Skopiowano link do planu'); });
+      action(actions, '', 'copy', 'Kopiuj link', '', function () { copyText(url, 'Skopiowano link do planu'); });
     });
   }
 
@@ -5131,18 +5124,16 @@
     ctx.textAlign = 'left';
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = accent;
-    ctx.fillRect(0, 0, W, 10);
 
     /* header: who, when, which week, and how fresh the data is */
-    ctx.fillStyle = accent;
-    ctx.font = '700 26px ' + font;
-    ctx.fillText('PLANWAT', pad, 56);
+    ctx.fillStyle = sub;
+    ctx.font = '600 24px ' + font;
+    ctx.fillText('PlanWAT', pad, 50);
     if (meta.generated) {
       ctx.fillStyle = sub;
       ctx.font = '500 20px ' + font;
       ctx.textAlign = 'right';
-      ctx.fillText('plan z ' + fmtFullDate(meta.generated), right, 62);
+      ctx.fillText('plan z ' + fmtFullDate(meta.generated), right, 53);
       ctx.textAlign = 'left';
     }
     ctx.fillStyle = fg;
@@ -5169,11 +5160,11 @@
     /* the day in numbers */
     var summaryTop = dividerY + 28, tileH = 96, tileGap = 10;
     var tiles = [
-      [list.length === 1 ? 'ZAJĘCIE' : 'ZAJĘCIA', String(list.length)],
-      ['PIERWSZE', list.length ? list[0].start : '—'],
-      ['OSTATNIE', list.length ? list[list.length - 1].end : '—'],
-      ['W PLANIE', list.length ? PI.fmtDuration(plannedMin) : '—'],
-      ['OKIENKA', gaps.length ? PI.fmtDuration(gapMin) : (list.length ? 'brak' : '—')]
+      ['Zajęcia', String(list.length)],
+      ['Początek', list.length ? list[0].start : '—'],
+      ['Koniec', list.length ? list[list.length - 1].end : '—'],
+      ['W planie', list.length ? PI.fmtDuration(plannedMin) : '—'],
+      ['Okienka', gaps.length ? PI.fmtDuration(gapMin) : (list.length ? 'brak' : '—')]
     ];
     var tileW = (contentW - tileGap * (tiles.length - 1)) / tiles.length;
     tiles.forEach(function (tile, i) {
@@ -5186,26 +5177,27 @@
       cardRoundRect(ctx, x + 0.5, summaryTop + 0.5, tileW - 1, tileH - 1, 18);
       ctx.stroke();
       ctx.fillStyle = t3;
-      ctx.font = '600 15px ' + font;
-      ctx.fillText(tile[0], x + 16, summaryTop + 14);
+      ctx.font = '500 20px ' + font;
+      ctx.fillText(tile[0], x + 16, summaryTop + 15);
       ctx.fillStyle = fg;
-      ctx.font = '700 28px ' + font;
-      ctx.fillText(cardClip(ctx, tile[1], tileW - 32), x + 16, summaryTop + 42);
+      ctx.font = '700 26px ' + font;
+      ctx.fillText(cardClip(ctx, tile[1], tileW - 32), x + 16, summaryTop + 46);
     });
-    var listTop = summaryTop + tileH + 32;
+    var listTop = summaryTop + tileH + 44;
 
     /* the week at a glance fades away when a busy day needs the room */
     var weekInfo = cardWeek(iso);
-    var showWeek = !!weekInfo && list.length <= 7;
     var footerLineY = H - 122, contentBottom = footerLineY - 24;
-    var weekH = 120, weekGap = 26;
+    var weekH = 134, weekGap = 40;
     var configs = [
-      { subject: 31, subjectH: 37, subjectLines: 3, meta: 21, metaH: 26, metaLines: 2, time: 25, base: 16, gapRow: 42, gapText: 19, maxExtra: 70, bar: 38 },
-      { subject: 27, subjectH: 33, subjectLines: 3, meta: 19, metaH: 24, metaLines: 1, time: 23, base: 12, gapRow: 34, gapText: 18, maxExtra: 28, bar: 32 },
-      { subject: 24, subjectH: 29, subjectLines: 2, meta: 17, metaH: 22, metaLines: 1, time: 21, base: 8, gapRow: 28, gapText: 16, maxExtra: 18, bar: 27 }
+      { subject: 44, subjectH: 52, subjectLines: 3, meta: 28, metaH: 36, metaLines: 2, time: 36, base: 32, gapRow: 62, gapText: 24, maxExtra: 40 },
+      { subject: 37, subjectH: 44, subjectLines: 3, meta: 25, metaH: 32, metaLines: 2, time: 31, base: 22, gapRow: 50, gapText: 21, maxExtra: 50 },
+      { subject: 31, subjectH: 37, subjectLines: 3, meta: 21, metaH: 26, metaLines: 2, time: 25, base: 16, gapRow: 42, gapText: 19, maxExtra: 70 },
+      { subject: 27, subjectH: 33, subjectLines: 3, meta: 19, metaH: 24, metaLines: 1, time: 23, base: 12, gapRow: 34, gapText: 18, maxExtra: 28 },
+      { subject: 24, subjectH: 29, subjectLines: 2, meta: 17, metaH: 22, metaLines: 1, time: 21, base: 8, gapRow: 28, gapText: 16, maxExtra: 18 }
     ];
-    var rowW = contentW - 200;
     function buildRows(cfg) {
+      var rowW = contentW - cfg.time * 3 - 44;
       return list.map(function (l) {
         ctx.font = '600 ' + cfg.subject + 'px ' + font;
         var subject = cardLines(ctx, subjectLabel(l), rowW, cfg.subjectLines);
@@ -5221,7 +5213,7 @@
           l: l,
           subject: subject,
           meta: metaLines,
-          height: subject.length * cfg.subjectH + (metaLines.length ? 6 + metaLines.length * cfg.metaH : 0)
+          height: Math.max(cfg.time * 2.3, subject.length * cfg.subjectH + (metaLines.length ? 6 + metaLines.length * cfg.metaH : 0))
         };
       });
     }
@@ -5234,9 +5226,8 @@
       return { cfg: cfg, rows: rows, need: need, area: area, withWeek: withWeek, noGaps: !!noGaps };
     }
     var fit = null;
-    if (showWeek) {
-      fit = fitCard(configs[0], true, false);
-      if (fit.need > fit.area) { showWeek = false; fit = null; }
+    if (weekInfo && list.length <= 7) {
+      fit = [0, 1, 2].map(function (k) { return fitCard(configs[k], true, false); }).filter(function (f) { return f.need <= f.area; })[0];
     }
     if (!fit) {
       var lastFit = null;
@@ -5264,12 +5255,16 @@
       var perPair = pairs ? Math.min(fit.cfg.maxExtra, extra / pairs) : 0;
       fit.rows.forEach(function (row, i) {
         var l = row.l;
+        var size = fit.cfg.time, tx = pad + size * 3 + 44;
+        ctx.fillStyle = fg;
+        ctx.font = '600 ' + size + 'px ' + font;
+        ctx.fillText(l.start, pad, y + 3);
         ctx.fillStyle = sub;
-        ctx.font = '600 ' + fit.cfg.time + 'px ' + font;
-        ctx.fillText(l.start + '–' + l.end, pad, y + 3);
+        ctx.font = '400 ' + size * 0.85 + 'px ' + font;
+        ctx.fillText(l.end, pad, y + size * 1.3);
         ctx.fillStyle = safeColor(state.data.subjectColors[l.subject_full]);
-        ctx.fillRect(pad + 176, y + 7, 7, Math.max(18, Math.min(fit.cfg.bar, row.height - 4)));
-        var tx = pad + 200;
+        cardRoundRect(ctx, tx - 28, y + 2, 8, row.height - 4, 4);
+        ctx.fill();
         ctx.fillStyle = fg;
         ctx.font = '600 ' + fit.cfg.subject + 'px ' + font;
         row.subject.forEach(function (ln, j) { ctx.fillText(ln, tx, y + j * fit.cfg.subjectH); });
@@ -5287,7 +5282,7 @@
           y += perPair / 2;
           ctx.fillStyle = t3;
           ctx.font = '500 ' + fit.cfg.gapText + 'px ' + font;
-          ctx.fillText(cardClip(ctx, gapText, rowW), tx, y + 10);
+          ctx.fillText(cardClip(ctx, gapText, right - tx), tx, y + (fit.cfg.gapRow - fit.cfg.gapText) / 2);
           y += fit.cfg.gapRow + perPair / 2;
         } else if (i < fit.rows.length - 1) {
           y += fit.cfg.base + perPair;
@@ -5300,10 +5295,10 @@
       var weekTop = contentBottom - weekH;
       var monday = isoToLocalDate(weekInfo.from), sunday = addDays(monday, 6);
       ctx.fillStyle = t3;
-      ctx.font = '600 18px ' + font;
-      ctx.fillText('Ten tydzień · ' + cardRange(monday, sunday), pad, weekTop);
+      ctx.font = '500 20px ' + font;
+      ctx.fillText('Tydzień · ' + cardRange(monday, sunday), pad, weekTop);
       var cellY = weekTop + 32, cellGap = 10;
-      var cellW = (contentW - cellGap * 6) / 7, cellH = 88;
+      var cellW = (contentW - cellGap * 6) / 7, cellH = 98;
       weekInfo.days.forEach(function (day, i) {
         var x = pad + i * (cellW + cellGap), on = day.iso === iso;
         ctx.fillStyle = on ? accent : s2;
@@ -5317,14 +5312,14 @@
         }
         var d = isoToLocalDate(day.iso);
         ctx.fillStyle = on ? '#ffffff' : t3;
-        ctx.font = '600 14px ' + font;
-        ctx.fillText(DOW_SHORT[i].toUpperCase(), x + 12, cellY + 12);
+        ctx.font = '500 18px ' + font;
+        ctx.fillText(DOW_SHORT[i], x + 14, cellY + 12);
         ctx.fillStyle = on ? '#ffffff' : fg;
-        ctx.font = '600 19px ' + font;
-        ctx.fillText(d.getDate() + '.' + pad2(d.getMonth() + 1), x + 12, cellY + 34);
+        ctx.font = '600 22px ' + font;
+        ctx.fillText(d.getDate() + '.' + pad2(d.getMonth() + 1), x + 14, cellY + 37);
         ctx.fillStyle = on ? '#ffffff' : sub;
-        ctx.font = '500 14px ' + font;
-        ctx.fillText(day.count ? day.count + ' zaj.' : 'wolne', x + 12, cellY + 62);
+        ctx.font = '400 17px ' + font;
+        ctx.fillText(day.count ? day.count + ' zaj.' : 'wolne', x + 14, cellY + 68);
       });
     }
 
@@ -5417,7 +5412,7 @@
     var max = (state.official.meta && state.official.meta.semesterEnd) || isoOf(addDays(isoToLocalDate(state.official.weeks[state.official.weeks.length - 1].monday), 6));
     if (iso < min || iso > max) iso = min;
     openTool('Udostępnij', function (body) {
-      para(body, 'Wyślij koleżance lub koledze plan jednego dnia. Tekst wkleisz do wiadomości, a obraz wyślesz na grupę.', 'muted');
+      para(body, 'Wyślij plan jednego dnia jako wiadomość albo obraz.');
       var dateIn = el('input');
       dateIn.type = 'date';
       dateIn.id = 'shareDate';
@@ -5433,47 +5428,36 @@
         var b = el('button', 'choice', x[0]);
         b.type = 'button';
         b.setAttribute('data-date', x[1]);
+        b.disabled = x[1] < min || x[1] > max;  /* outside the semester */
         b.addEventListener('click', function () {
-          if (x[1] < min || x[1] > max) { toast('Ten dzień jest poza semestrem'); return; }
           iso = x[1];
           dateIn.value = iso;
           refresh();
         });
         quick.appendChild(b);
       });
+      h3(body, 'Wiadomość');
       var preview = body.appendChild(el('pre', 'share-preview'));
       preview.id = 'sharePreview';
+      var grid = function () { return body.appendChild(el('div', 'share-grid')); };
+      var send = grid();
+      /* without a system share sheet "share" could only copy, which is the other button */
+      if (navigator.share) action(send, 'shareText', 'share', 'Udostępnij', '', function () {
+        navigator.share({ title: 'Plan ' + groupCode(), text: shareDayText(iso) }).catch(noop);
+      });
+      action(send, 'shareCopy', 'copy', 'Kopiuj tekst', '', function () { copyText(shareDayText(iso), 'Skopiowano plan dnia'); });
+      h3(body, 'Obraz');
       var canvas = el('canvas', 'share-canvas');
       canvas.width = 1080;
       canvas.height = 1350;
       canvas.id = 'shareCanvas';
       canvas.setAttribute('aria-hidden', 'true');
       body.appendChild(canvas);
-      para(body, 'Podgląd obrazu: dzień w liczbach, wszystkie zajęcia i cały tydzień. Pobrany plik ma 1080 × 1350 px.', 'muted');
-      var actions = body.appendChild(el('div', 'share-grid'));
-      var shareTextBtn = actions.appendChild(el('button', 'action'));
-      shareTextBtn.type = 'button';
-      shareTextBtn.id = 'shareText';
-      shareTextBtn.appendChild(icon('share'));
-      shareTextBtn.appendChild(document.createTextNode('Udostępnij tekst'));
-      var copyBtn = actions.appendChild(el('button', 'action'));
-      copyBtn.type = 'button';
-      copyBtn.id = 'shareCopy';
-      copyBtn.appendChild(icon('copy'));
-      copyBtn.appendChild(document.createTextNode('Kopiuj tekst'));
-      var imgBtn = actions.appendChild(el('button', 'action'));
-      imgBtn.type = 'button';
-      imgBtn.id = 'shareImage';
-      imgBtn.appendChild(icon('download'));
-      imgBtn.appendChild(document.createTextNode('Pobierz obraz PNG'));
-      var linkBtn = actions.appendChild(el('button', 'action'));
-      linkBtn.type = 'button';
-      linkBtn.id = 'shareLink';
-      linkBtn.appendChild(icon('external'));
-      linkBtn.appendChild(document.createTextNode('Udostępnij link do planu'));
+      action(grid(), 'shareImage', 'download', 'Pobierz obraz PNG', '', function () { downloadShareCard(canvas, iso); });
+      h3(body, 'Cały plan');
+      action(grid(), 'shareLink', navigator.share ? 'share' : 'copy', (navigator.share ? 'Udostępnij' : 'Kopiuj') + ' link do planu', '', sharePlan);
       var refresh = function () {
-        var text = shareDayText(iso);
-        preview.textContent = text;
+        preview.textContent = shareDayText(iso);
         drawShareCard(canvas, iso);
         var pressed = quick.querySelectorAll('.choice');
         for (var i = 0; i < pressed.length; i++) pressed[i].setAttribute('aria-pressed', String(pressed[i].getAttribute('data-date') === iso));
@@ -5482,14 +5466,6 @@
       dateIn.addEventListener('change', function () {
         if (dateIn.value && dateIn.value >= min && dateIn.value <= max) { iso = dateIn.value; refresh(); }
       });
-      shareTextBtn.addEventListener('click', function () {
-        var text = shareDayText(iso);
-        if (navigator.share) navigator.share({ title: 'Plan ' + groupCode(), text: text }).catch(noop);
-        else copyText(text, 'Skopiowano plan dnia');
-      });
-      copyBtn.addEventListener('click', function () { copyText(shareDayText(iso), 'Skopiowano plan dnia'); });
-      imgBtn.addEventListener('click', function () { downloadShareCard(canvas, iso); });
-      linkBtn.addEventListener('click', sharePlan);
     });
   }
 

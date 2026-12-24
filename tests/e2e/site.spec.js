@@ -755,6 +755,16 @@ test('share hands the page link to the system share sheet', async ({ page }) => 
   await expect.poll(() => page.evaluate(() => window.__shared && window.__shared.url)).toMatch(/\/WCY26KY3S1\/$/);
 });
 
+test('without a system share sheet the day is copied, with one button for each thing', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }); });
+  await openGroup(page, { at: new Date('2026-09-20T10:00:00+02:00') }); // before the semester: neither day can be picked
+  await pressTool(page, '#shareBtn');
+  await expect(page.locator('#shareCopy')).toHaveText('Kopiuj tekst');
+  await expect(page.locator('#shareText')).toHaveCount(0);
+  await expect(page.locator('#shareLink')).toHaveText('Kopiuj link do planu');
+  for (const day of ['Dziś', 'Jutro']) await expect(page.locator('#shareQuick').getByText(day)).toBeDisabled();
+});
+
 test('choice rows keep a clear gap before the block they introduce', async ({ page }) => {
   await openGroup(page);
   // measured at rest: a field that was just shown settles a few pixels into place (scroll-linked effects, like the
@@ -909,7 +919,7 @@ test('comparing groups shows both plans and the shared free time', async ({ page
   await noCsp(page);
 });
 
-test('on the smallest phone no analysis tool is wider than its sheet and no text overlaps', async ({ page }) => {
+test('on the smallest phone no tool is wider than its sheet and no text overlaps', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const fits = async (what) => expect(await page.locator('#toolBody').evaluate((b) => b.scrollWidth - b.clientWidth), what).toBeLessThanOrEqual(0);
   await openGroup(page);
@@ -923,7 +933,16 @@ test('on the smallest phone no analysis tool is wider than its sheet and no text
   await tool(page).getByRole('button', { name: 'Pokaż dane liczbowe' }).click();
   await expect(tool(page).locator('table.data')).toBeVisible();
   await fits('statistics');
-  await page.keyboard.press('Escape');
+  const close = async () => { await page.keyboard.press('Escape'); await expect(tool(page)).toBeHidden(); };
+  await close();
+  await pressTool(page, '#calBtn');
+  await page.locator('#calRemind').check(); // the longer lines under the calendars
+  await fits('calendar');
+  await close();
+  await pressTool(page, '#shareBtn');
+  await expect(page.locator('#shareCanvas')).toBeVisible();
+  await fits('share');
+  await close();
   await page.goto(GROUP + '#porownaj=groups=WCY26KY1S1');
   await expect(tool(page).locator('.cmp-row').first()).toBeVisible();
   await fits('comparison');
@@ -1687,6 +1706,43 @@ test('printing a week gives one clean A4 sheet without the page chrome', async (
     await expect(page.locator(gone).first()).toBeHidden();
   }
   await expect(page.locator('.dow').first()).toBeVisible();
+});
+
+test('the fullest week still prints on one sheet, one line per class', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'page.pdf is Chromium only');
+  const plan = JSON.parse(fs.readFileSync(path.join(__dirname, '../fixtures/wcy26ky3s1.plan.json'), 'utf8'));
+  const count = (w) => Object.values(w.days).flat().length;
+  const fullest = plan.weeks.reduce((a, b) => (count(b) > count(a) ? b : a));
+  await page.setViewportSize({ width: 794, height: 1123 }); // A4 at 96 dpi: the width the sheet is laid out at
+  await openGroup(page, { at: new Date(`${fullest.monday}T09:00:00+01:00`) });
+  await page.emulateMedia({ media: 'print' });
+  const left = async (s) => Math.round((await page.locator(s).boundingBox()).x);
+  expect(await left('#weekBtn')).toBe(await left('#groupName')); // nothing hangs over the edge, where it is cut off
+  expect(await page.locator('#weekBody .lesson').count()).toBeGreaterThan(14);
+  const wrapped = await page.locator('#weekBody .lesson').evaluateAll((rows) => rows.filter((r) => {
+    const top = (s) => { const x = r.querySelector(s); return x ? x.getBoundingClientRect() : null; };
+    const start = top('.time b'), end = top('.time .end'), type = top('.type'), subj = top('.subj');
+    return end.top > start.bottom - 2 || (type && type.height && type.top > subj.bottom - 2);
+  }).length);
+  expect(wrapped).toBe(0);
+  const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true });
+  expect((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length).toBe(1);
+});
+
+test('the list and the month print themselves, not the week above them', async ({ page }) => {
+  await openGroup(page);
+  await page.locator('#viewSeg [data-view="list"]').click();
+  await expect(page.locator('#listView .dow').first()).toHaveText(/^Dziś · /);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#weekBody')).toBeHidden();
+  await expect(page.locator('.past-toggle')).toBeHidden();
+  await expect(page.locator('#listView .rel').first()).toBeHidden(); // "today" means nothing on paper
+  await expect(page.locator('#listView .dow').first()).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
+  await page.locator('#viewSeg [data-view="month"]').click();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#weekBody')).toBeHidden();
+  await expect(page.locator('#monthGrid')).toBeVisible();
 });
 
 test('the first-visit tour opens once, pages with Dalej and is not repeated', async ({ page }) => {
