@@ -1530,7 +1530,7 @@ test('"Co nowego" opens once per release for returning visitors, never on a firs
   const news = page.locator('#newsSheet');
   await expect(news).toBeVisible();
   await expect(page.locator('#newsSheet h3').first()).toHaveText('Historia zmian planu');
-  for (let i = 0; i < 3; i++) await page.click('#newsNext');
+  for (let i = 0; i < 2; i++) await page.click('#newsNext');
   await expect(page.locator('#newsNext')).toHaveText('Gotowe');
   await page.click('#newsNext');
   await expect(news).toBeHidden();

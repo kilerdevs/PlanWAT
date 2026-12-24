@@ -109,7 +109,6 @@ zawsze prowadzi do bieżącego tygodnia.
 | Plik kalendarza | `…/<GRUPA>/plan.ics`: pobierz albo zasubskrybuj w aplikacji kalendarza |
 | Wszystkie grupy | [`https://kilerdevs.github.io/PlanWAT/`](https://kilerdevs.github.io/PlanWAT/): lista z wyszukiwarką i filtrem wydziałów |
 | Mapa kampusu | [`…/mapa/`](https://kilerdevs.github.io/PlanWAT/mapa/) |
-| Połącz plany | [`…/polacz/`](https://kilerdevs.github.io/PlanWAT/polacz/): jeden plan z 2–4 grup tego samego semestru |
 | Odświeżanie planów | [`…/stan/`](https://kilerdevs.github.io/PlanWAT/stan/): ostatnie przebiegi i serwery, które je zrobiły |
 
 Interfejs jest po polsku. Kod i nazwy techniczne są angielskie, dokumentacja w tym repozytorium: polski.
@@ -418,10 +417,8 @@ buildcore/                części build.py: kalendarze i semestry, dane, zasoby
 src/group.html            szablon strony grupy: znaczniki oraz styl i skrypt wynoszone do wspólnych plików assets/
 src/index.html, 404.html  lista grup i strona błędu
 src/mapa.html             mapa kampusu (/mapa/)
-src/polacz.html             łączenie planów grup w jeden (/polacz/)
 src/ics.js                czytnik iCalendar
 src/insights.js           statystyki, postęp, porównanie, odrabianie
-src/merge.js              łączenie planów kilku grup (dla /polacz/)
 src/campus.js             budynki kampusu, sala → budynek, wyszukiwanie
 src/places.js             miejsca wokół kampusu (generowany z OpenStreetMap)
 src/theme*.css, theme.js  motyw jasny i ciemny
