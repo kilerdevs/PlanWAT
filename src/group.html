@@ -3120,7 +3120,7 @@
     var meta = $('weekMeta');
     meta.replaceChildren();
     var total = weekLessonCount(week);
-    meta.appendChild(document.createTextNode('Tydzień ' + (state.weekIndex + 1) + ' z ' + d.weeks.length));
+    meta.appendChild(document.createTextNode(weekName(state.weekIndex)));
     if (total) meta.appendChild(document.createTextNode(' · ' + blocks(total)));
 
     $('prevBtn').disabled = state.weekIndex === 0;
@@ -3397,7 +3397,7 @@
 
   /* the term on the progress bar: from the first Monday to the last week's Sunday, in ms */
   function semBounds() {
-    var weeks = state.data.weeks;
+    var weeks = state.official.weeks;
     return [isoToLocalDate(weeks[0].monday).getTime(), addDays(isoToLocalDate(weeks[weeks.length - 1].monday), 6).getTime()];
   }
   /* marks the week on screen on the semester bar, forwards or back; the current week needs no mark (the fill ends there) */
@@ -3406,7 +3406,7 @@
     if (!wk) return;
     var b = semBounds(), span = b[1] - b[0];
     var from = isoToLocalDate(state.data.weeks[state.weekIndex].monday).getTime();
-    wk.style.setProperty('--wl', String(Math.max(0, (from - b[0]) / span * 100)));
+    wk.style.setProperty('--wl', String(Math.max(0, Math.min(100, (from - b[0]) / span * 100))));
     wk.style.setProperty('--ww', String(Math.min(100, 7 * 864e5 / span * 100)));
     wk.classList.toggle('on', state.weekIndex !== state.currentIndex);
   }
@@ -3612,6 +3612,7 @@
   function buildWeekList() {
     var list = $('weekList');
     var weeks = state.data.weeks;
+    list.replaceChildren();
     weeks.forEach(function (w, i) {
       var n = weekLessonCount(w);
       var b = el('button', 'opt' + (n ? '' : ' is-empty'));
@@ -3622,7 +3623,7 @@
       b.tabIndex = -1;
       var main = el('span', 'opt-main');
       main.appendChild(el('span', 'opt-label', w.label));
-      main.appendChild(el('span', 'opt-meta', 'Tydzień ' + (i + 1) + ' z ' + weeks.length + (n ? ' · ' + blocks(n) : '')));
+      main.appendChild(el('span', 'opt-meta', weekName(i) + (n ? ' · ' + blocks(n) : '')));
       b.appendChild(main);
       if (i === state.currentIndex) {
         var cur = el('span', 'opt-cur');
@@ -3636,6 +3637,10 @@
       });
       list.appendChild(b);
     });
+  }
+  function initWeekList() {
+    var list = $('weekList');
+    buildWeekList();
     list.addEventListener('keydown', function (e) {
       var opts = list.querySelectorAll('.opt');
       var idx = Array.prototype.indexOf.call(opts, document.activeElement);
@@ -3756,7 +3761,7 @@
 
   function initSheet() {
     sheet = $('weekSheet');
-    buildWeekList();
+    initWeekList();
     $('weekBtn').addEventListener('click', openSheet);
     $('weekCopyLink').addEventListener('click', function () {
       var monday = state.data.weeks[state.weekIndex].monday;
@@ -3866,6 +3871,16 @@
   function nowMinutes() { var n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
   function dowIndex(iso) { return (isoToLocalDate(iso).getDay() + 6) % 7; }
   function shortDate(iso) { var d = isoToLocalDate(iso); return DOW_SHORT[dowIndex(iso)] + ' ' + pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1); }
+  /* own dates may add weeks on either side of the semester: they are not counted in it */
+  function weekName(i) {
+    var n = i - state.data.before + 1, of = state.official.weeks.length;
+    return n > 0 && n <= of ? 'Tydzień ' + n + ' z ' + of : 'Poza semestrem';
+  }
+  /* the semester's first and last day */
+  function termDates() {
+    var m = state.official.meta || {}, weeks = state.official.weeks;
+    return [m.semesterStart || weeks[0].monday, m.semesterEnd || isoOf(addDays(isoToLocalDate(weeks[weeks.length - 1].monday), 6))];
+  }
   function weekIndexOf(iso) {
     var weeks = state.data.weeks;
     for (var i = 0; i < weeks.length; i++) {
@@ -3950,7 +3965,8 @@
     });
     /* keep the shape of the official plan: an empty week must stay empty for the "not published" check,
        and a day key is created only when the student actually adds something to that day */
-    var weeks = base.weeks.map(function (w) {
+    var all = PI.stretch(base.weeks, items.map(function (it) { return it.date || base.weeks[0].monday; }));
+    var weeks = all.weeks.map(function (w) {
       var days = {};
       Object.keys(w.days || {}).forEach(function (k) { days[k] = w.days[k].slice(); });
       return { monday: w.monday, label: w.label, days: days };
@@ -3981,18 +3997,23 @@
         if (!list) return;
         list.sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : 0; });
         /* a day key created only for an extra disappears again when that extra is deleted */
-        if (!list.length && !Object.prototype.hasOwnProperty.call((base.weeks[wi].days || {}), k)) delete w.days[k];
+        if (!list.length && !Object.prototype.hasOwnProperty.call((all.weeks[wi].days || {}), k)) delete w.days[k];
       });
     });
-    return { meta: base.meta, subjectColors: colors, weeks: weeks, extraTitles: extraTitles };
+    return { meta: base.meta, subjectColors: colors, weeks: weeks, before: all.before, extraTitles: extraTitles };
   }
   function applyExtras() {
+    var monday = state.data.weeks[state.weekIndex].monday;
     state.data = withExtras(state.official, state.extraItems);
     state.extraTitles = state.data.extraTitles || [];
     state.byDate = PI.byDate(state.data);
     state.days = DAY_ORDER.filter(function (k) {
       return WEEKEND.indexOf(k) < 0 || state.data.weeks.some(function (w) { return ((w.days && w.days[k]) || []).length > 0; });
     });
+    state.currentIndex = findCurrentWeekIndex(state.data);
+    state.weekIndex = weekIndexOf(monday);
+    if (state.weekIndex < 0) state.weekIndex = state.currentIndex;  /* the week was there only for a date now gone */
+    buildWeekList();
     renderLegend();
     render();
     if (state.view === 'list') { renderList(); applyFocus(); }
@@ -4782,8 +4803,7 @@
     var past = p.past === '1';
     var remind = [0, 15, 30, 60, 1440].indexOf(Number(p.remind)) >= 0 ? Number(p.remind) : 15;
     var today = todayIso();
-    var semesterStart = (state.official.meta && state.official.meta.semesterStart) || state.official.weeks[0].monday;
-    var all = PI.session(state.data, today, { from: semesterStart });  /* the plan's dates and the student's own */
+    var all = PI.session(state.data, today, { from: termDates()[0] });  /* the plan's dates and the student's own */
     function sessionParams() {
       var out = { kind: kind };
       if (past) out.past = '1';
@@ -4951,8 +4971,11 @@
       var dateIn = el('input');
       dateIn.type = 'date';
       dateIn.id = 'extraDate';
-      dateIn.min = (state.official.meta && state.official.meta.semesterStart) || state.official.weeks[0].monday;
-      dateIn.max = (state.official.meta && state.official.meta.semesterEnd) || isoOf(addDays(isoToLocalDate(state.official.weeks[state.official.weeks.length - 1].monday), 6));
+      /* exams outlast the semester, and between two of them the next one is already on show: 12 weeks each way (stretch) */
+      var term = termDates(), early = isoOf(addDays(isoToLocalDate(term[0]), -84)), now = todayIso();
+      dateIn.min = now > term[0] ? term[0] : now > early ? now : early;
+      dateIn.max = isoOf(addDays(isoToLocalDate(term[1]), 84));
+      var badDay = 'Wybierz dzień od ' + fmtFullDate(dateIn.min) + ' do ' + fmtFullDate(dateIn.max) + '.';
       dateIn.value = draft.date || todayIso();
       var dateField = field('Dzień', dateIn);
       form.appendChild(dateField);
@@ -5022,7 +5045,7 @@
         }
         if (!item.weekly && (!item.date || item.date < dateIn.min || item.date > dateIn.max)) {
           warn.className = 'form-warn clash';
-          warn.textContent = 'Wybierz dzień w semestrze.';
+          warn.textContent = badDay;
           return;
         }
         var list = conflictsOf(item);
@@ -5038,8 +5061,7 @@
         }
       }
       weeklyCb.addEventListener('change', refresh);
-      [title, room, start, end].forEach(function (inp) { inp.addEventListener('input', refresh); });
-      dateIn.addEventListener('change', refresh);
+      [title, room, dateIn, start, end].forEach(function (inp) { inp.addEventListener('input', refresh); });
       var actions = form.appendChild(el('div', 'session-actions'));
       // "Add" opens the form with a blank draft (no id): only a saved entry is being changed
       var changing = !!(editing && editing.id);
@@ -5050,7 +5072,7 @@
         var item = current();
         if (!item.title) { toast('Podaj nazwę zajęć'); title.focus(); return; }
         if (!validClock(item.start) || !validClock(item.end) || item.start >= item.end) { toast('Godzina końca musi być późniejsza'); start.focus(); return; }
-        if (!item.weekly && (!item.date || item.date < dateIn.min || item.date > dateIn.max)) { toast('Wybierz dzień w semestrze'); dateIn.focus(); return; }
+        if (!item.weekly && (!item.date || item.date < dateIn.min || item.date > dateIn.max)) { toast(badDay); dateIn.focus(); return; }
         if (!changing && state.extraItems.length >= EXTRA_LIMIT) { toast('Możesz dodać do ' + EXTRA_LIMIT + ' zajęć'); return; }
         if (!item.id) item.id = 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
         if (editing) {
@@ -5198,7 +5220,7 @@
     ctx.fillText(cardClip(ctx, groupCode(), contentW), pad, 88);
     var wi = weekIndexOf(iso);
     var dateLine = DOW_PL[DAY_ORDER[dowIndex(iso)]] + ', ' + fmtFullDate(iso);
-    if (wi >= 0) dateLine += ' · tydzień ' + (wi + 1) + ' z ' + state.data.weeks.length;
+    if (wi >= 0) dateLine += ' · ' + weekName(wi).toLowerCase();
     ctx.fillStyle = sub;
     ctx.font = '500 30px ' + font;
     ctx.fillText(cardClip(ctx, dateLine, contentW), pad, 178);
@@ -5465,8 +5487,7 @@
   }
   function openShare() {
     var iso = todayIso();
-    var min = (state.official.meta && state.official.meta.semesterStart) || state.official.weeks[0].monday;
-    var max = (state.official.meta && state.official.meta.semesterEnd) || isoOf(addDays(isoToLocalDate(state.official.weeks[state.official.weeks.length - 1].monday), 6));
+    var min = termDates()[0], max = termDates()[1];
     if (iso < min || iso > max) iso = min;
     openTool('Udostępnij', function (body) {
       para(body, 'Wyślij plan jednego dnia jako wiadomość albo obraz.');
@@ -5714,7 +5735,7 @@
         cols.setAttribute('role', 'group');
         cols.setAttribute('aria-label', 'Godziny zajęć w ' + weeks.length + ' tygodniach; słupek otwiera ten tydzień planu, dane liczbowe w tabeli poniżej.');
         weeks.forEach(function (w, i) {
-          var current = i === state.currentIndex;
+          var current = i === state.currentIndex - state.data.before;
           var label = 'Tydzień ' + (i + 1) + ' (' + w.label + '): ' + (w.teachingMinutes ? hours(w.teachingMinutes) : 'brak zajęć') +
             (current ? ', bieżący tydzień' : '') + '. Otwórz tydzień.';
           var c = cols.appendChild(el('button', current ? 'is-cur' : null));
@@ -5723,7 +5744,7 @@
           c.setAttribute('aria-label', label);
           if (current) c.setAttribute('aria-current', 'date');
           c.appendChild(el('span')).style.setProperty('--h', String(Math.round(w.teachingMinutes / max * 100)));
-          c.addEventListener('click', function () { sheetOut(tool); setWeek(i); });
+          c.addEventListener('click', function () { sheetOut(tool); setWeek(i + state.data.before); });
         });
         var axis = body.appendChild(el('div', 'cols-axis'));
         axis.appendChild(el('span', null, weeks[0].label.split('–')[0]));

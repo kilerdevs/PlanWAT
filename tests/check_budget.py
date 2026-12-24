@@ -30,7 +30,7 @@ import build  # noqa: E402
 # (pattern, ceiling in bytes) for everything in site/assets/. A file matching two patterns is
 # measured against the first; a new file without a pattern here is reported, not silently free.
 BUDGETS = (
-    ('group-app-*.js', 216_200),          # 188 024 B: ics.js + insights.js + campus.js + the page's own code
+    ('group-app-*.js', 217_000),          # 216 818 B: the page's own code; since 2.2.1 own dates outside the semester get weeks
     ('group-*.css', 151_400),             # 131 666 B: theme.css + the group page's styles
     # 87 532 B: ics.js + insights.js + campus.js, and since 2.3 qr.js + transfer.js (a QR code of private settings must
     # be drawn in the browser, so the encoder ships with the page)

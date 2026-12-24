@@ -889,6 +889,53 @@ test('an exam I add shows in the session sheet and in the plan, and can be edite
   await noCsp(page);
 });
 
+test('an exam after the end of the semester gets its week, and the semester keeps its length', async ({ page }) => {
+  const problems = await openGroup(page);
+  const bar = await page.locator('#semTrack').getAttribute('aria-valuenow');
+  await pressTool(page, '#sessionBtn');
+  await page.locator('#sessionAdd').click();
+  await page.locator('#extraTitle').fill('Fizyka 2');
+  await page.locator('#extraDate').fill('2029-01-10');
+  await expect(page.locator('#extraWarn')).toHaveText('Wybierz dzień od 28.09.2026 do 17.05.2027.');
+  await page.locator('#extraDate').fill('2027-03-04');  // the plan ends on 22 February
+  await expect(page.locator('#extraWarn')).toHaveText('Brak kolizji z Twoimi zajęciami tego dnia.');
+  await page.locator('#extraSave').click();
+  await expect(tool(page).locator('.session-row', { hasText: 'Fizyka 2' })).toContainText('Egzamin');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#toolSheet')).toBeHidden();
+  await expect(page.locator('#weekMeta')).toContainText('Tydzień 3 z 22');
+  await closeTools(page);
+  await page.locator('#weekBtn').click();
+  await expect(page.locator('#weekList .opt')).toHaveCount(23);
+  await page.locator('#weekList .opt').last().click();
+  await expect(page.locator('#weekMeta')).toContainText('Poza semestrem');
+  await expect(page.locator('.lesson.is-extra')).toContainText('Fizyka 2');
+  await page.reload();
+  await expect(page.locator('#semTrack')).toHaveAttribute('aria-valuenow', bar);
+  await expect(page.locator('.lesson.is-extra')).toContainText('Fizyka 2');  // #d= still opens that week
+  page.on('dialog', (d) => d.accept());
+  await pressTool(page, '#extrasBtn');
+  await page.locator('#extraList .link', { hasText: 'Usuń' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#weekMeta')).toContainText('Tydzień 3 z 22');  // the week is gone, so is the reader
+  expect(problems).toEqual([]);
+});
+
+test('between semesters an exam can be added before the new one starts', async ({ page }) => {
+  const problems = await openGroup(page, { at: new Date('2026-09-10T10:00:00+02:00') });
+  await pressTool(page, '#sessionBtn');
+  await page.locator('#sessionAdd').click();
+  await page.locator('#extraTitle').fill('Fizyka poprawka');
+  await page.locator('#extraDate').fill('2026-09-16');
+  await page.locator('#extraSave').click();
+  await expect(tool(page).locator('.session-next')).toContainText('Najbliższy termin za 6 dni');
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(page.locator('#live')).toContainText('Fizyka poprawka');
+  await expect(page.locator('#weekMeta')).toContainText('Poza semestrem');
+  expect(problems).toEqual([]);
+});
+
 test('retakes under a faculty short name are in the session sheet, named in full', async ({ page }) => {
   await openGroup(page, { path: '/WCY25IX2S0/', at: new Date('2026-10-01T10:00:00+02:00') });
   await pressTool(page, '#sessionBtn');

@@ -150,6 +150,26 @@ test('the short names faculties give credits and retakes count too', () => {
   assert.equal(I.session(planOf([lesson('Fizyka', 'Zp.')]), '2027-02-01')[0].kind, 'credit');
 });
 
+test('own dates outside the semester stretch the weeks, far ones do not', () => {
+  const plan = planOf([L('2026-10-06', '08:00', '09:35', 'A'), L('2026-10-15', '08:00', '09:35', 'A')]);
+  assert.deepEqual(I.stretch(plan.weeks, []), { weeks: plan.weeks, before: 0 });
+  assert.deepEqual(I.stretch(plan.weeks, ['2026-10-14']).weeks, plan.weeks);
+  const after = I.stretch(plan.weeks, ['2026-10-28']);
+  assert.deepEqual(after.weeks.map((w) => w.monday), ['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26']);  // no gap between
+  assert.deepEqual([after.before, after.weeks[3].label, after.weeks[3].days], [0, '26.10–31.10', {}]);
+  const both = I.stretch(plan.weeks, ['2026-10-04', '2026-10-19']);
+  assert.deepEqual([both.before, both.weeks.map((w) => w.monday)], [1, ['2026-09-28', '2026-10-05', '2026-10-12', '2026-10-19']]);
+  assert.equal(I.stretch(plan.weeks, ['2099-01-01', '1999-01-01', 'x']).weeks.length, 2);  // a link can carry any date
+  assert.equal(plan.weeks.length, 2);
+});
+
+test('an own date counts in the session wherever it falls', () => {
+  const own = Object.assign(L('2027-03-04', '10:00', '12:00', 'Fizyka', 'Egzamin'), { extra: 'x1' });
+  const plan = planOf([L('2027-02-02', '08:00', '09:35', 'A', 'Egzamin'), L('2027-03-03', '08:00', '09:35', 'B', 'Egzamin'), own]);
+  plan.meta = { semesterEnd: '2027-02-10' };
+  assert.deepEqual(I.session(plan, '2027-02-01').map((x) => x.subject), ['A', 'Fizyka']);
+});
+
 test('merges consecutive break and session dates by label', () => {
   const br = I.breaks(MIX);
   assert.deepEqual(br, [

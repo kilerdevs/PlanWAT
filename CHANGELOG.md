@@ -21,6 +21,10 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   zapisują skrótem („Zp.”, „Zp/lab.”, „Zal.popr.”, „wyk zal”, „Ep III”), głównie na WEL i WIM. Są teraz na liście,
   w odliczaniu i w pobranym `.ics`, a strona pisze je pełną nazwą, np. „Zaliczenie poprawkowe (lab.)”, według legendy
   z planów WEL. Limit wagi `index-support-*.js` rośnie z 29 500 do 30 800 B, bo te nazwy pokazuje też strona główna.
+- **Własne terminy poza semestrem** (`src/group.html`): egzamin można dopisać do 12 tygodni po końcu semestru, a między
+  semestrami także przed początkiem następnego. Taki termin ma swój tydzień w planie, podpisany „Poza semestrem”;
+  numery tygodni i pasek semestru się nie zmieniają. Limit wagi `group-app-*.js`
+  rośnie z 216 200 do 217 000 B.
 
 ## [2.2.0] - 2026-12-24
 

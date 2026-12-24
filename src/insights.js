@@ -124,7 +124,7 @@
     var to = opts.to || meta.semesterEnd || null;
     var today = dayNumber(todayIso), out = [];
     lessons(plan).forEach(function (l) {
-      if (l.date < from || (to && l.date > to)) return;
+      if (!l.extra && (l.date < from || (to && l.date > to))) return;  /* an own date counts wherever it falls */
       var kind = isExam(l) ? 'exam' : isCredit(l) ? 'credit' : null;
       if (!kind) return;
       var row = { date: l.date, start: l.start, end: l.end, subject: l.subject_full, type: l.type_full,
@@ -138,6 +138,21 @@
         a.end < b.end ? -1 : a.end > b.end ? 1 : 0;
     });
     return out;
+  }
+
+  /* the weeks of a plan, and empty ones up to own dates outside it: an exam after the semester or before the next one.
+     `before`: how many were put in front. Dates over 12 weeks away stay out, or one from a link could add thousands */
+  function stretch(weeks, dates) {
+    var first = dayNumber(weeks[0].monday), last = dayNumber(weeks[weeks.length - 1].monday), lo = first, hi = last;
+    dates.forEach(function (iso) {
+      var monday = first + Math.floor((dayNumber(iso) - first) / 7) * 7;
+      if (monday >= first - 84 && monday < lo) lo = monday;
+      if (monday <= last + 84 && monday > hi) hi = monday;
+    });
+    var out = weeks.slice(), n;
+    for (n = first - 7; n >= lo; n -= 7) out.unshift(ICS.emptyWeek(fromIso(isoFromDayNumber(n))));
+    for (n = last + 7; n <= hi; n += 7) out.push(ICS.emptyWeek(fromIso(isoFromDayNumber(n))));
+    return { weeks: out, before: (first - lo) / 7 };
   }
 
   var WEEKDAY_NAMES = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
@@ -557,7 +572,7 @@
   var PlanInsights = {
     toMin: toMin, hhmm: hhmm, fmtDuration: fmtDuration, plural: plural, norm: norm,
     lessons: lessons, gaps: gaps, isExam: isExam, isCredit: isCredit, isReservation: isReservation, isBreak: isBreak,
-    isSessionBlock: isSessionBlock, breaks: breaks, breaksOn: breaksOn, sessionRanges: sessionRanges, session: session,
+    isSessionBlock: isSessionBlock, breaks: breaks, breaksOn: breaksOn, sessionRanges: sessionRanges, session: session, stretch: stretch,
     dayDigest: dayDigest, subjectProgress: subjectProgress, canCatchUp: canCatchUp, ordinals: ordinals, stats: stats,
     weekStats: weekStats,
     lessonKey: lessonKey,

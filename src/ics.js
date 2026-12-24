@@ -200,6 +200,7 @@
   }
 
   /* ---------- calendar -> the page's plan model ---------- */
+  function emptyWeek(monday) { return { monday: isoOf(monday), label: fmtShort(monday) + '–' + fmtShort(addDays(monday, 5)), days: {} }; }
   function toPlan(parsed) {
     var c = parsed.calendar || {};
     var meta = {
@@ -253,7 +254,7 @@
     var weeks = [], byMonday = {};
     if (first && last) {
       for (var d = mondayOf(fromIso(first)), end = mondayOf(fromIso(last)); d <= end; d = addDays(d, 7)) {
-        var w = { monday: isoOf(d), label: fmtShort(d) + '–' + fmtShort(addDays(d, 5)), days: {} };
+        var w = emptyWeek(d);
         weeks.push(w);
         byMonday[w.monday] = w;
       }
@@ -638,7 +639,7 @@
     subjectsOf: subjectsOf, withoutSubjects: withoutSubjects, filterText: filterText,
     lessonKey: lessonKey, fingerprint: fingerprint, pairMoves: pairMoves, planChanges: planChanges,
     hiddenFor: hiddenFor, hiddenTypes: hiddenTypes, hidesAll: hidesAll, typedTitle: typedTitle, plainTitle: plainTitle,
-    typeName: typeName };
+    typeName: typeName, emptyWeek: emptyWeek };
   if (typeof module === 'object' && module.exports) module.exports = PlanICS;
   else root.PlanICS = PlanICS;
 })(this);
