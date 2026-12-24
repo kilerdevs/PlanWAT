@@ -896,12 +896,53 @@ test('comparing groups shows both plans and the shared free time', async ({ page
   await expect(tool(page).locator('.gchips .chip')).toHaveCount(2);
   await expect(page.locator('#cmpWeek')).toHaveText('12.10–17.10');
   await expect(tool(page).locator('.cmp-day').first()).toContainText('Wszyscy wolni');
-  await expect(tool(page).locator('.rows .x', { hasText: 'WCY26KY1S1' }).first()).toBeVisible();
+  // one row per class: a lecture both groups share is there once, a class of one group names it
+  await expect(tool(page).locator('.cmp-row .cmp-who', { hasText: 'Wszystkie grupy' }).first()).toBeVisible();
+  await expect(tool(page).locator('.cmp-row .cmp-who', { hasText: 'WCY26KY1S1' }).first()).toBeVisible();
+  const rows = await tool(page).locator('.cmp-day').first().locator('.cmp-row').evaluateAll((all) => all.map((li) =>
+    [...li.children].filter((c) => !c.classList.contains('cmp-who')).map((c) => c.textContent).join('|')));
+  expect(new Set(rows).size).toBe(rows.length);
   await tool(page).getByRole('button', { name: 'Następny tydzień' }).click();
   await expect(page.locator('#cmpWeek')).toHaveText('19.10–24.10');
   await tool(page).getByRole('button', { name: 'Usuń WCY26KY1S1 z porównania' }).click();
   await expect(tool(page).locator('.gchips .chip')).toHaveCount(1);
   await noCsp(page);
+});
+
+test('on the smallest phone no analysis tool is wider than its sheet and no text overlaps', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const fits = async (what) => expect(await page.locator('#toolBody').evaluate((b) => b.scrollWidth - b.clientWidth), what).toBeLessThanOrEqual(0);
+  await openGroup(page);
+  // narrower still (a folded phone, a window with a scroll bar): the tools button is whole and on the screen
+  await page.setViewportSize({ width: 280, height: 653 });
+  const button = await page.locator('#toolsBtn').boundingBox();
+  expect(button.width).toBeGreaterThanOrEqual(40);
+  expect(button.x + button.width).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await pressTool(page, '#statsBtn');
+  await tool(page).getByRole('button', { name: 'Pokaż dane liczbowe' }).click();
+  await expect(tool(page).locator('table.data')).toBeVisible();
+  await fits('statistics');
+  await page.keyboard.press('Escape');
+  await page.goto(GROUP + '#porownaj=groups=WCY26KY1S1');
+  await expect(tool(page).locator('.cmp-row').first()).toBeVisible();
+  await fits('comparison');
+  // the time, the capsule and the name stand side by side in every row (a group code used to print over the subject)
+  expect(await tool(page).locator('.cmp-row').evaluateAll((rows) => rows.filter((li) => {
+    const b = [...li.children].map((c) => c.getBoundingClientRect());
+    return b.some((r, i) => i && r.left < b[i - 1].right);
+  }).length)).toBe(0);
+  await page.goto('/');
+  await page.goto(GROUP + '#wolne=date=2026-10-16&time=10:30&dur=90&later=1');
+  await expect(tool(page).locator('.fr-card').first()).toBeVisible();
+  await fits('free rooms');
+  for (const tab of ['you', 'map', 'like', 'how']) {
+    await page.goto('/');
+    await page.goto(GROUP + '#mapa=tab=' + tab);
+    await expect(tool(page).locator('#pmp-' + tab)).toBeVisible();
+    await expect(tool(page).locator('.pm-hero')).toBeAttached();
+    await fits('plan map: ' + tab);
+  }
 });
 
 test('physical education shows SWF and every map link is real: none points at ?b=null', async ({ page }) => {
@@ -1114,8 +1155,8 @@ test('a moved class is one change with both rooms, tagged in the plan until it i
   await expect(page.locator('#changeText')).toHaveText('Plan zmienił się od ostatniej wizyty: 1 przeniesione zajęcia.');
   await expect(page.locator('#weekBody .lesson .tag')).toHaveText(['Zmiana sali']);
   await page.locator('#changeShow').click();
-  await expect(tool(page).locator('.rows li')).toHaveCount(1);
-  await expect(tool(page).locator('.rows .wide')).toHaveText('sala 203 65 → sala 314 S');
+  await expect(tool(page).locator('.mylist li')).toHaveCount(1);
+  await expect(tool(page).locator('.mylist .my-move')).toHaveText('sala 203 65 → sala 314 S');
   await page.keyboard.press('Escape');
   await page.locator('#changeOk').click();
   await expect(page.locator('#weekBody .lesson .tag')).toHaveCount(0);
@@ -1285,12 +1326,12 @@ test('the plan history tool stays hidden without a feed and renders documented c
   await expect(sheet.locator('.history-sub')).toHaveText([
     'Przeniesione (1)', 'Usunięte (1)',
   ]);
-  await expect(sheet.locator('.rows li')).toHaveCount(2);
-  await expect(sheet.locator('.rows li').nth(0)).toContainText('pon 05.10');
-  await expect(sheet.locator('.rows li').nth(0)).toContainText('Matematyka · Wykład');
-  await expect(sheet.locator('.rows li').nth(0)).toContainText('sala 1.16/16 → sala 314 S');
-  await expect(sheet.locator('.rows li').nth(1)).toContainText('12:00–13:35 · Egzamin');
-  await expect(sheet.locator('.rows li').nth(1)).toContainText('2 S');
+  await expect(sheet.locator('.mylist li')).toHaveCount(2);
+  await expect(sheet.locator('.my-date').first()).toHaveText('5 paź');
+  await expect(sheet.locator('.mylist li').nth(0)).toContainText('Matematyka');
+  await expect(sheet.locator('.mylist li').nth(0)).toContainText('sala 1.16/16 → sala 314 S');
+  await expect(sheet.locator('.mylist li').nth(1).locator('b').last()).toHaveText('Egzamin');  // no subject: the type names it
+  await expect(sheet.locator('.mylist li').nth(1)).toContainText('śr 12:00–13:35 · 2 S');
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#toolSheet')).opacity === '1');
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')

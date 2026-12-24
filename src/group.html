@@ -1172,7 +1172,7 @@
   .viewbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding-bottom: var(--sp-2); }
   /* phones: Narzędzia is a round icon button beside the view switch (its name is still read aloud) */
   @media (max-width: 767px) {
-    .toolsbtn { justify-content: center; width: 40px; height: 40px; min-height: 40px; padding: 0; }
+    .toolsbtn { flex: none; justify-content: center; width: 40px; height: 40px; min-height: 40px; padding: 0; }
     .toolslabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
   .seg {
@@ -1323,6 +1323,7 @@
   .sheet-body h3:first-child { margin-top: var(--sp-2); }
   .sheet-body p { color: var(--t2); font-size: var(--fs-13); }
   .sheet-body p + p { margin-top: var(--sp-2); }
+  .sheet-body p + :is(.tiles, .pm-legend) { margin-top: var(--sp-3); }
   .actions { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
   .action {
     display: flex;
@@ -1413,17 +1414,17 @@
   .check { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; font-size: var(--fs-13); color: var(--t2); }
   /* margin 0: the native box carried a few px of its own and sat indented from the labels above it */
   .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--sp-2); }
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-2); }
   .tile { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-card); background: var(--s3); }
   .tile b { display: block; font-size: var(--fs-28); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .tile span { font-size: var(--fs-13); color: var(--t2); }
-  .bars { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .tile span { display: block; font-size: var(--fs-13); line-height: 1.35; color: var(--t2); }
+  .bars { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
   .bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lbl val" "bar bar"; row-gap: 6px; font-size: var(--fs-13); }
   .bars .lbl { grid-area: lbl; color: var(--t2); overflow-wrap: anywhere; }
   .bars .val { grid-area: val; text-align: right; color: var(--t1); font-variant-numeric: tabular-nums; }
   .bars .bar-track { grid-area: bar; }
   .bar-track, .bar-fill { display: block; }
-  .bar-track { height: 10px; border-radius: 4px; background: var(--s3); overflow: hidden; }
+  .bar-track { height: 8px; border-radius: 4px; background: var(--s3); overflow: hidden; }
   .bar-fill { height: 100%; width: calc(var(--w, 0) * 1%); border-radius: 4px; background: var(--t3); transform-origin: left; animation: grow-x var(--dur-slow) var(--ease-out) backwards; }
   /* hours per week, one column each; a column opens its week */
   .cols { display: flex; align-items: flex-end; gap: 2px; height: 120px; margin-top: var(--sp-2); padding-bottom: 1px; border-bottom: 1px solid var(--line-2); }
@@ -1436,22 +1437,28 @@
   .cols-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-12); color: var(--t3); font-variant-numeric: tabular-nums; }
   /* the charts grow from their baseline when they are drawn */
   @keyframes grow-x { from { transform: scaleX(0); } }
-  .facts-list { display: grid; gap: 6px; margin: 0; }
-  .facts-list div { display: flex; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-13); }
+  .facts-list { margin: 0; border-radius: var(--r-card); background: var(--s3); }
+  .facts-list div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 10px var(--sp-4); font-size: var(--fs-13); }
+  .facts-list div + div { border-top: 1px solid var(--line); }
   .facts-list dt { color: var(--t2); }
-  .facts-list dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .facts-list dd { margin: 0; text-align: right; text-wrap: balance; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .facts-list + .muted { margin-top: var(--sp-3); }
   table.data { width: 100%; margin-top: var(--sp-2); border-collapse: collapse; font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
-  table.data th, table.data td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  table.data th, table.data td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
   table.data th { color: var(--t2); font-weight: 500; }
 
   /* exam dates and own classes: one grouped list, each row marked with its subject's capsule like in the plan */
   .mylist { margin: var(--sp-4) 0; padding: 0; border-radius: var(--r-card); background: var(--s3); list-style: none; }
   .mylist li, .session-next { display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: 0 var(--sp-3); padding: 12px var(--sp-4); }
   .mylist .session-row { grid-template-columns: 28px 4px minmax(0, 1fr) auto; }
+  .mylist .cmp-row { grid-template-columns: 40px 4px minmax(0, 1fr); }
+  .cmp-row .my-date b { font-size: var(--fs-15); }
+  .cmp-who { font-weight: 500; color: var(--t1); }
   .mylist li + li { border-top: 1px solid var(--line); }
   .my-main { display: grid; gap: 2px; align-content: center; min-width: 0; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
-  .my-main b { font-size: var(--fs-15); font-weight: 600; color: var(--t1); overflow-wrap: anywhere; text-wrap: balance; }
+  .my-main > b { font-size: var(--fs-15); font-weight: 600; color: var(--t1); overflow-wrap: anywhere; text-wrap: balance; }
   .my-bits span { display: inline-block; }  /* a line breaks between the details, never inside the hours */
+  .my-move b { font-weight: 600; color: var(--t1); }
   .my-side { display: grid; gap: 4px; justify-items: end; align-content: start; padding-top: 1px; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
   .my-date { display: grid; align-content: start; justify-items: center; font-size: var(--fs-12); line-height: 1.2; color: var(--t2); }
   .my-date b { font-size: var(--fs-20); font-weight: 600; color: var(--t1); font-variant-numeric: tabular-nums; }
@@ -1504,8 +1511,8 @@
   .share-canvas { display: block; width: 100%; max-width: 300px; height: auto; margin: var(--sp-3) auto; border-radius: var(--r-card); box-shadow: var(--edge); }
   .share-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-2); margin-top: var(--sp-3); }
   .share-grid .action { min-height: 48px; }
-  .fr-presets { margin-top: var(--sp-3); }
-  .fr-presets .choices { margin-top: 2px; }
+  #frPresets { margin-top: var(--sp-2); }
+  @media (max-width: 370px) { #frDur { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); } }
 
   /* ================= tabs (the tools row, the plan map) ================= */
   .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border-radius: var(--r-ctl); background: var(--s2); box-shadow: var(--edge); }
@@ -1531,8 +1538,9 @@
   @media (pointer: coarse) { .tabs button { min-height: 44px; } }
 
   /* ================= plan map ================= */
-  .pm-tabwrap { position: sticky; top: 0; z-index: 3; margin: 0 calc(-1 * var(--sp-5)) var(--sp-3); padding: var(--sp-2) var(--sp-5); background: var(--s2); }
+  .pm-tabwrap { position: sticky; top: calc(-1 * var(--sp-1)); z-index: 3; margin: 0 calc(-1 * var(--sp-5)) var(--sp-3); padding: var(--sp-2) var(--sp-5); background: var(--s2); }
   .pm-tabs { background: var(--s3); box-shadow: none; }
+  .pm-tabs button { padding-inline: 2px; white-space: nowrap; }
   .pm-tabs button[aria-selected="true"] { background: var(--s4); }
   .pm-panel h3 { margin: var(--sp-5) 0 var(--sp-2); }
   .pm-panel > h3:first-child { margin-top: var(--sp-2); }
@@ -1545,59 +1553,60 @@
   .pm-herotext p { margin: 4px 0 0; font-size: var(--fs-13); color: var(--t2); }
   .pm-gauge { position: relative; grid-column: 1 / -1; height: 8px; margin-top: var(--sp-3); border-radius: 4px; background: linear-gradient(90deg, #0a84ff, #8e8e93, #ff453a); }
   .pm-mark { position: absolute; top: -4px; left: calc(var(--p) * 1%); width: 6px; height: 16px; margin-left: -3px; border-radius: 3px; background: var(--t1); box-shadow: 0 0 0 2px var(--s3); }
-  .pm-gaugeends { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 12px; color: var(--t3); }
+  .pm-gaugeends { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 12px; color: var(--t2); }
   .pm-src { margin: var(--sp-2) 0 0; font-size: 12px; }
   .pm-what { margin-top: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-card); background: var(--s3); font-size: var(--fs-13); }
   .pm-what summary { cursor: pointer; font-weight: 600; color: var(--t1); }
   .pm-what p { margin: var(--sp-2) 0 0; color: var(--t2); }
-  .pm-arch { margin-top: var(--sp-4); padding: var(--sp-4); border-radius: var(--r-card); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+  .pm-arch { margin-top: var(--sp-4); padding: var(--sp-4); border-radius: var(--r-card); background: var(--s3); }
   .pm-archhead { display: flex; align-items: center; gap: var(--sp-3); }
   .pm-archhead strong { display: block; font-size: var(--fs-17); line-height: 1.25; }
-  .pm-eyebrow { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-text); }
+  .pm-kind { display: block; font-size: var(--fs-13); color: var(--t2); }
   .pm-archrow { margin: var(--sp-2) 0 0; font-size: var(--fs-13); color: var(--t1); }
   .pm-archrow.muted { color: var(--t2); }
-  .pm-seemap { margin-top: var(--sp-3); }
-  .pm-badge { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pm-seemap { margin-top: var(--sp-3); background: var(--s4); color: var(--t1); }
+  .pm-badge { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--s4); color: var(--t1); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .pm-badge.sm { width: 20px; height: 20px; font-size: 11px; vertical-align: middle; }
   .pm-traits, .pm-feats, .pm-sim, .pm-legend { list-style: none; margin: 0; padding: 0; }
-  .pm-trait, .pm-feats li { padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+  .pm-traits, .pm-feats { border-radius: var(--r-card); background: var(--s3); }
+  .pm-trait, .pm-feats li { padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); }
   .pm-trait:first-child, .pm-feats li:first-child { border-top: 0; }
   .pm-trow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
   .pm-trow strong { font-size: var(--fs-15); }
   .pm-ts { flex: none; font-size: 12px; color: var(--t2); white-space: nowrap; }
-  .pm-tphrase { margin: 2px 0 var(--sp-2); font-size: var(--fs-13); color: var(--t2); }
-  .pm-tb { display: block; height: 6px; border-radius: 3px; background: var(--s4); overflow: hidden; }
+  .pm-tb { display: block; height: 6px; margin-top: var(--sp-2); border-radius: 3px; background: var(--s4); overflow: hidden; }
   .pm-tb i { display: block; height: 100%; width: calc(var(--w) * 1%); border-radius: 3px; background: var(--t3); }
   .pm-trait.heavier .pm-tb i { background: var(--busy); }
   .pm-trait.lighter .pm-tb i { background: var(--accent); }
-  .pm-tvals { margin: var(--sp-2) 0 0; font-size: 12px; color: var(--t3); font-variant-numeric: tabular-nums; }
+  .sheet-body .pm-tvals { margin-top: var(--sp-1); text-wrap: balance; color: var(--t2); font-variant-numeric: tabular-nums; }
   .pm-def { margin: 2px 0 0; font-size: var(--fs-13); color: var(--t2); }
   .pm-weight { display: inline-flex; align-items: center; gap: 3px; }
-  .pm-weight i { width: 8px; height: 8px; border-radius: 50%; background: var(--busy); }
-  .pm-weight em { font-style: normal; font-size: 12px; color: var(--t3); }
-  .pm-map { display: block; width: 100%; height: 320px; margin-top: var(--sp-2); border-radius: var(--r-card); background: var(--s1); box-shadow: var(--edge); touch-action: none; cursor: grab; }
+  .pm-weight i { width: 6px; height: 6px; border-radius: 50%; background: var(--t2); }
+  .pm-weight em { font-style: normal; font-size: 12px; color: var(--t2); }
+  .pm-map { display: block; width: 100%; height: 320px; margin-top: var(--sp-2); border-radius: var(--r-card); background: var(--s1); box-shadow: inset 0 0 0 1px var(--line); touch-action: none; cursor: grab; }
   .pm-map:active { cursor: grabbing; }
   .pm-ctl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sp-2); }
+  @media (max-width: 370px) { .pm-ctl .choice { padding-inline: 10px; } table.data th, table.data td { padding-inline: 2px; } }
   .pm-scale { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); font-size: 12px; color: var(--t2); }
   .pm-scale i { flex: 1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #0a84ff, #8e8e93, #ff453a); }
   .pm-card { margin-top: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-card); background: var(--s3); }
   .pm-list { margin-top: var(--sp-4); }
   .pm-cardhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
-  .pm-cardhead strong { font-size: var(--fs-17); font-variant-numeric: tabular-nums; }
+  .pm-cardhead strong { font-size: var(--fs-15); font-variant-numeric: tabular-nums; }
   .pm-coef { font-size: var(--fs-13); font-weight: 600; color: var(--t2); white-space: nowrap; }
   .pm-cardmeta { margin: var(--sp-1) 0 0; font-size: var(--fs-13); color: var(--t2); }
   .pm-open { margin: var(--sp-2) 0 0; border: 0; }
   .pm-legend { display: grid; gap: var(--sp-2); }
   .pm-legrow { display: flex; align-items: flex-start; gap: var(--sp-3); width: 100%; padding: var(--sp-3); border: 0; border-radius: var(--r-ctl); background: var(--s3); color: var(--t1); text-align: left; cursor: pointer; }
   .pm-legrow[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
-  .pm-legrow.mine .pm-badge { background: var(--free); }
+  .mine .pm-badge { background: var(--free); color: var(--bg); }
   .pm-legtext { display: grid; gap: 2px; min-width: 0; }
   .pm-legtext strong { font-size: var(--fs-15); line-height: 1.25; }
   .pm-legtext span { font-size: 12px; color: var(--t2); }
   .pm-sim { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-3); }
   .pm-sim li { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-card); background: var(--s3); }
   .pm-simhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
-  .pm-simhead a { font-size: var(--fs-17); font-weight: 650; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+  .pm-simhead a { font-size: var(--fs-17); font-weight: 650; color: var(--t1); font-variant-numeric: tabular-nums; }
   .pm-simmeta { margin: 2px 0 0; font-size: var(--fs-13); color: var(--t2); }
   .pm-simdiff { margin: var(--sp-1) 0 0; font-size: var(--fs-13); color: var(--t1); }
   .pm-tab { width: 100%; margin-top: var(--sp-2); border-collapse: collapse; font-size: var(--fs-13); }
@@ -1618,23 +1627,19 @@
   .fr-blds::-webkit-scrollbar { display: none; }
   .fr-blds .choice { flex: none; }
   .fr-now { margin: var(--sp-3) 0 0; }
-  .fr-later { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); font-size: var(--fs-15); cursor: pointer; }
-  .fr-later input { width: 20px; height: 20px; accent-color: var(--accent); }
-  .fr-asof { margin: var(--sp-4) 0 0; padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--accent-line); background: var(--s3); border-radius: 0 var(--r-sm, 8px) var(--r-sm, 8px) 0; font-size: var(--fs-13); }
   .fr-sum { margin: var(--sp-4) 0 0; font-size: var(--fs-15); color: var(--t2); }
   .fr-sum strong { margin-right: 4px; font-size: 1.75rem; line-height: 1; font-weight: 700; color: var(--free); font-variant-numeric: tabular-nums; }
-  .fr-note { margin-top: var(--sp-1); }
+  .sheet-body .fr-note { margin-top: var(--sp-3); }
   .fr-list { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--sp-2); }
   .fr-card { padding: var(--sp-3); border-radius: var(--r-card); background: var(--s3); box-shadow: var(--edge); }
   .fr-card.later { opacity: 0.86; }
   .fr-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }
   .fr-room { font-size: var(--fs-17); font-weight: 650; font-variant-numeric: tabular-nums; }
   .fr-bld { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-13); color: var(--t2); text-decoration: none; }
-  a.fr-bld { color: var(--accent-text); }
-  .fr-when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--sp-2); margin: var(--sp-2) 0 0; }
-  .fr-time { font-size: var(--fs-15); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--free); }
-  .fr-len { font-size: var(--fs-13); color: var(--t2); }
-  .fr-bar { position: relative; height: 8px; margin-top: var(--sp-3); border-radius: 4px; background: var(--s4); overflow: hidden; }
+  a.fr-bld, .pm-simhead a { text-decoration: underline; text-decoration-color: var(--t4); text-underline-offset: 3px; }
+  .fr-when { margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .fr-card:not(.later) .fr-when { color: var(--free); }
+  .fr-bar { position: relative; height: 6px; margin-top: 10px; border-radius: 3px; background: var(--s4); overflow: hidden; }
   .fr-seg { position: absolute; top: 0; bottom: 0; left: calc(var(--l) * 1%); width: calc(var(--w) * 1%); }
   .fr-seg.free { background: color-mix(in srgb, var(--free) 28%, transparent); }
   .fr-seg.want { background: var(--free); }
@@ -1643,12 +1648,11 @@
   .rows { list-style: none; margin: var(--sp-2) 0 0; padding: 0; border-radius: var(--r-card); background: var(--s3); overflow: hidden; }
   .rows li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px var(--sp-3); align-items: baseline; padding: 10px var(--sp-4); font-size: var(--fs-13); }
   .rows li + li { border-top: 1px solid var(--line); }
+  .history-sub + .mylist { margin-top: var(--sp-2); }
   .history-sub { margin: var(--sp-3) 0 0; font-size: var(--fs-13); font-weight: 600; color: var(--t2); }
   .rows .t { font-weight: 600; font-variant-numeric: tabular-nums; }
   .rows .m { color: var(--t2); }
   .rows .x { color: var(--t2); text-align: right; font-variant-numeric: tabular-nums; }
-  .rows .wide { grid-column: 2 / -1; color: var(--t2); }
-  .rows .wide b { color: var(--t1); font-weight: 600; }
   .rows + .muted:not(.history-sub) { margin-top: var(--sp-3); }
   /* "Gdzie odrobić?": the class opens its group's plan, the button below adds it to mine */
   .cu-rows li { padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr); }
@@ -1672,10 +1676,11 @@
   .gchips .chip button { display: grid; place-items: center; width: 24px; height: 24px; margin-right: -8px; padding: 0; border: 0; border-radius: 50%; background: var(--s4); color: var(--t1); cursor: pointer; }
   .gchips .chip button .i { width: 14px; height: 14px; stroke-width: 2; }
   .cmp-nav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: var(--sp-2); align-items: center; margin-top: var(--sp-4); text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .cmp-day { margin-top: var(--sp-4); }
+  .cmp-nav .round:last-child { justify-self: end; }
+  .cmp-day { margin-top: var(--sp-5); }
+  .cmp-day .mylist { margin: var(--sp-2) 0 0; }
   .cmp-day h4 { margin: 0 0 4px; font-size: var(--fs-15); font-weight: 600; }
-  .cmp-free { font-size: var(--fs-13); color: var(--t1); }
-  .cmp-free b { color: var(--accent-text); font-weight: 600; }
+  .cmp-free b { color: var(--free); font-weight: 600; white-space: nowrap; }
   .muted { color: var(--t2); font-size: var(--fs-13); }
   .install-steps { margin: var(--sp-3) 0; padding-left: 1.3em; display: grid; gap: var(--sp-2); }
   .row-add { display: flex; gap: var(--sp-2); align-items: end; margin-top: var(--sp-2); }
@@ -2198,6 +2203,9 @@
     .lesson + .lesson::before { left: calc(14px + 46px + 12px + 4px + 12px); }
     .weekbtn { padding-inline: 6px; font-size: var(--fs-15); }
     .live { padding-right: var(--sp-4); }
+    /* the view switch gives way, so the tools button beside it stays whole and on the screen */
+    .viewbar .seg { flex: 1; }
+    .viewbar .seg button { min-width: 0; padding-inline: 2px; }
   }
 
   /* ================= view transitions between weeks ================= */
@@ -4048,12 +4056,10 @@
     wrap.appendChild(row);
     return wrap;
   }
-  function rowItem(t, m, x, wide) {
+  function rowItem(t, m) {
     var li = el('li');
     li.appendChild(el('span', 't', t));
     li.appendChild(el('span', 'm', m));
-    li.appendChild(el('span', 'x', x || ''));
-    if (wide) { var w = el('span', 'wide'); w.appendChild(wide); li.appendChild(w); }
     return li;
   }
 
@@ -4385,22 +4391,24 @@
   }
   /* moved, new and removed classes as lists; `title` writes a list's heading */
   function drawChanges(body, d, title) {
-    var label = function (l) { return subjectLabel(l) + (l.type_full && !isReservation(l) ? ' · ' + l.type_full : ''); };
-    var room = function (l) { return l.room && l.room !== '-' ? l.room : ''; };
     var section = function (name, items, row) {
       if (!items.length) return;
       title(body, name + ' (' + items.length + ')');
-      var ul = body.appendChild(el('ul', 'rows'));
+      var ul = body.appendChild(el('ul', 'mylist'));
       items.forEach(function (x) { ul.appendChild(row(x)); });
     };
-    var plain = function (l) { return rowItem(shortDate(l.date), l.start + '–' + l.end + ' · ' + label(l), room(l)); };
+    var hours = function (l) { return l.start + '–' + l.end; };
+    var row = function (l, time, room) {
+      return dateRow('', l.date, l.subject_full, [time, isReservation(l) ? '' : l.type_full, room], subjectLabel(l));
+    };
+    var plain = function (l) { return row(l, hours(l), roomOf(l)); };
     section('Przeniesione', d.moved, function (m) {
-      var hours = function (l) { return l.start + '–' + l.end; };
       var newTime = hours(m.from) !== hours(m.to), newRoom = m.from.room !== m.to.room;
-      var side = function (l) { return [newTime ? hours(l) : '', newRoom ? (room(l) ? 'sala ' + room(l) : 'bez sali') : ''].filter(Boolean).join(', '); };
-      var what = el('span', null, side(m.from) + ' → ');
+      var side = function (l) { return [newTime ? hours(l) : '', newRoom ? (roomOf(l) ? 'sala ' + roomOf(l) : 'bez sali') : ''].filter(Boolean).join(', '); };
+      var li = row(m.to, newTime ? '' : hours(m.to), newRoom ? '' : roomOf(m.to));
+      var what = li.querySelector('.my-main').appendChild(el('span', 'my-move', side(m.from) + ' → '));
       what.appendChild(el('b', null, side(m.to)));
-      return rowItem(shortDate(m.to.date), (newTime ? '' : hours(m.to) + ' · ') + label(m.to), newRoom ? '' : room(m.to), what);
+      return li;
     });
     section('Nowe', d.added, plain);
     section('Usunięte', d.removed, plain);
@@ -4429,7 +4437,7 @@
       drawChanges(body, window.PlanICS.pairMoves((change.added || []).map(historyLesson), (change.removed || []).map(historyLesson)),
         function (parent, text) { return para(parent, text, 'history-sub'); });
     });
-    para(body, 'Listy pochodzą z kolejnych wersji kalendarza grupy publikowanych po odświeżeniu planów.', 'muted');
+    para(body, 'Porównujemy kolejne opublikowane wersje planu.', 'muted');
   }
   function openHistory() {
     openTool('Historia zmian', function (body) {
@@ -4690,18 +4698,30 @@
     });
   }
 
-  /* a row of the session sheet or of my own classes: capsule, name, details */
-  function myRow(tag, cls, name, details) {
+  function roomOf(x) { return x.room && x.room !== '-' ? x.room : ''; }
+  /* a row of the session sheet, of my own classes, of a change or of a comparison: capsule, name, details */
+  function myRow(tag, cls, name, details, label) {
     var row = el(tag, cls);
     row.style.setProperty('--c', safeColor(state.data.subjectColors[name]));
     row.appendChild(el('span', 'cap'));
     var main = row.appendChild(el('span', 'my-main'));
-    main.appendChild(el('b', null, name));
+    main.appendChild(el('b', null, label || name));
     var bits = main.appendChild(el('span', 'my-bits'));
     details.filter(Boolean).forEach(function (d, i, all) {
       bits.append(el('span', null, d + (i < all.length - 1 ? ' ·' : '')), ' ');
     });
     return row;
+  }
+  /* what stands before the capsule: a day over its month, a start over its end */
+  function rowTile(row, big, small) {
+    var tile = el('span', 'my-date');
+    tile.append(el('b', null, big), ' ' + small);
+    row.prepend(tile);
+    return row;
+  }
+  function dateRow(cls, iso, name, details, label) {
+    var day = fmtDayDate(isoToLocalDate(iso)).split(' ');
+    return rowTile(myRow('li', 'session-row' + cls, name, [DOW_SHORT[dowIndex(iso)] + ' ' + details[0]].concat(details.slice(1)), label), day[0], day[1]);
   }
 
   /* ---------- exam session: individual exams and credits, not the whole "Sesja ..." blocks ---------- */
@@ -4724,7 +4744,6 @@
       var n = PI.dayNumber(date) - PI.dayNumber(today), days = Math.abs(n) + ' ' + PI.plural(Math.abs(n), 'dzień', 'dni', 'dni');
       return n === 0 ? 'dziś' : n === 1 ? 'jutro' : n > 1 ? 'za ' + days : days + ' temu';
     }
-    function roomOf(x) { return x.room && x.room !== '-' ? x.room : ''; }
     /* back from the form: the sheet as it was, with the new date in it */
     function reopen() {
       openSession({ kind: 'tool', tool: 'sesja', params: sessionParams() });
@@ -4773,13 +4792,10 @@
         } else {
           var ul = body.appendChild(el('ul', 'mylist'));
           items.forEach(function (x) {
-            var typeText = TYPE_SHORT[x.type] || x.type, kindLabel = EXTRA_KINDS[x.kind], day = fmtDayDate(isoToLocalDate(x.date)).split(' ');
+            var typeText = TYPE_SHORT[x.type] || x.type, kindLabel = EXTRA_KINDS[x.kind];
             // the tag already names the kind: the type is repeated only when it says something else
-            var li = ul.appendChild(myRow('li', 'session-row' + (x.date < today ? ' is-past' : ''), x.subject,
-              [DOW_SHORT[dowIndex(x.date)] + ' ' + x.start + '–' + x.end, typeText !== kindLabel && typeText, roomOf(x)]));
-            var date = el('span', 'my-date');
-            date.append(el('b', null, day[0]), ' ' + day[1]);
-            li.prepend(date);
+            var li = ul.appendChild(dateRow(x.date < today ? ' is-past' : '', x.date, x.subject,
+              [x.start + '–' + x.end, typeText !== kindLabel && typeText, roomOf(x)]));
             var side = li.appendChild(el('span', 'my-side'));
             side.append(el('span', 'tag', kindLabel), el('span', null, daysAway(x.date)));
             var own = x.extra && state.extraItems.filter(function (it) { return it.id === x.extra; })[0];
@@ -5603,11 +5619,11 @@
     var weeks = PI.weekStats(state.official);
     var hours = function (min) { return PI.fmtDuration(min); };
     openTool('Statystyki planu', function (body) {
-      para(body, 'Liczby dotyczą zajęć dydaktycznych. Rezerwacje sal, przerwy i bloki sesji pokazujemy osobno, żeby nie zawyżały godzin.', 'muted');
+      para(body, 'Tylko zajęcia dydaktyczne, bez rezerwacji sal, przerw i bloków sesji.', 'muted');
       var tiles = body.appendChild(el('div', 'tiles'));
       [[String(st.lessons), PI.plural(st.lessons, 'zajęcia', 'zajęcia', 'zajęć') + ' w semestrze'],
        [String(Math.round(st.minutes / 60)), 'godzin dydaktycznych'],
-       [String(Math.round(st.avgWeekMinutes / 6) / 10).replace('.', ',') + ' h', 'średnio na tydzień z zajęciami'],
+       [String(Math.round(st.avgWeekMinutes / 6) / 10).replace('.', ',') + ' h', 'średnio na tydzień'],
        [String(st.subjects), PI.plural(st.subjects, 'przedmiot', 'przedmioty', 'przedmiotów')]].forEach(function (t) {
         var d = el('div', 'tile');
         d.appendChild(el('b', null, t[0]));
@@ -5670,7 +5686,7 @@
       var table = el('table', 'data');
       table.hidden = true;
       var thead = table.appendChild(el('thead')).appendChild(el('tr'));
-      ['Tydzień', 'Daty', 'Godziny dydaktyczne', 'Egzaminy', 'Zaliczenia'].forEach(function (t) { thead.appendChild(el('th', null, t)); });
+      ['Nr', 'Daty', 'Godziny', 'Egz.', 'Zal.'].forEach(function (t) { thead.appendChild(el('th', null, t)); });
       var tb = table.appendChild(el('tbody'));
       weeks.forEach(function (w, i) {
         var tr = tb.appendChild(el('tr'));
@@ -5687,26 +5703,33 @@
         tgl.setAttribute('aria-expanded', String(!table.hidden));
       });
 
-      h3(body, 'W skrócie');
-      var dl = body.appendChild(el('dl', 'facts-list'));
-      var fact = function (k, v) { var d = el('div'); d.appendChild(el('dt', null, k)); d.appendChild(el('dd', null, v)); dl.appendChild(d); };
-      if (st.earliest) fact('Najwcześniejszy początek', PI.hhmm(st.earliest.min) + ' (' + shortDate(st.earliest.date) + ')');
-      if (st.latest) fact('Najpóźniejszy koniec', PI.hhmm(st.latest.min) + ' (' + shortDate(st.latest.date) + ')');
-      if (st.longest) fact('Najdłuższy dzień', shortDate(st.longest.date) + ', ' + PI.hhmm(st.longest.start) + '–' + PI.hhmm(st.longest.end));
-      fact('Dni na uczelni', String(st.days));
-      fact('Tygodnie z zajęciami', st.activeWeeks + ' z ' + st.weekly.length);
-      fact('Okienka (od 30 min)', st.gapCount ? st.gapCount + ', łącznie ' + hours(st.gapMinutes) : 'brak');
-      if (st.topRoom) fact('Najczęstsza sala', st.topRoom.room + ' (' + st.topRoom.count + ' ×)');
+      var facts = function (title, rows) {
+        h3(body, title);
+        var dl = body.appendChild(el('dl', 'facts-list'));
+        rows.forEach(function (r) {
+          if (!r) return;
+          var d = dl.appendChild(el('div'));
+          d.append(el('dt', null, r[0]), el('dd', null, r[1].replace(/\((\S+) /, '($1\u00a0')));  /* "(pt 02.10)" stays in one piece */
+        });
+      };
+      facts('W skrócie', [
+        st.earliest && ['Najwcześniejszy początek', PI.hhmm(st.earliest.min) + ' (' + shortDate(st.earliest.date) + ')'],
+        st.latest && ['Najpóźniejszy koniec', PI.hhmm(st.latest.min) + ' (' + shortDate(st.latest.date) + ')'],
+        st.longest && ['Najdłuższy dzień', shortDate(st.longest.date) + ', ' + PI.hhmm(st.longest.start) + '–' + PI.hhmm(st.longest.end)],
+        ['Dni na uczelni', String(st.days)],
+        ['Tygodnie z zajęciami', st.activeWeeks + ' z ' + st.weekly.length],
+        ['Okienka (od 30 min)', st.gapCount ? st.gapCount + ', łącznie ' + hours(st.gapMinutes) : 'brak'],
+        st.topRoom && ['Najczęstsza sala', st.topRoom.room + ' (' + st.topRoom.count + ' ×)']
+      ]);
       var other = all.minutes - st.minutes;
       if (other > 0) {
-        h3(body, 'Poza zajęciami');
-        var od = body.appendChild(el('dl', 'facts-list'));
-        var ofact = function (k, v) { var d = el('div'); d.appendChild(el('dt', null, k)); d.appendChild(el('dd', null, v)); od.appendChild(d); };
-        if (all.reservationMinutes) ofact('Rezerwacje sal', hours(all.reservationMinutes));
-        if (all.breakMinutes) ofact('Przerwy i święta', hours(all.breakMinutes));
-        if (all.sessionMinutes) ofact('Bloki sesji', hours(all.sessionMinutes));
-        ofact('Razem poza zajęciami', hours(other));
-        para(body, 'Te pozycje zostają w planie i w kalendarzu, ale nie liczą się do godzin dydaktycznych ani do średniej tygodniowej.', 'muted');
+        facts('Poza zajęciami', [
+          all.reservationMinutes && ['Rezerwacje sal', hours(all.reservationMinutes)],
+          all.breakMinutes && ['Przerwy i święta', hours(all.breakMinutes)],
+          all.sessionMinutes && ['Bloki sesji', hours(all.sessionMinutes)],
+          ['Razem poza zajęciami', hours(other)]
+        ]);
+        para(body, 'Są w planie i w kalendarzu, ale nie liczą się do godzin ani do średniej.', 'muted');
       }
     });
   }
@@ -5762,7 +5785,7 @@
   function drawCompare(body) {
     var me = groupCode();
     replaceToolHash('porownaj', compareParams());
-    para(body, 'Plany kilku grup obok siebie i godziny, w których wszystkie są wolne (8:00–20:00, od 30 minut). Wybór zapamiętuje ta przeglądarka.');
+    para(body, 'Kiedy wszystkie grupy są wolne (8:00–20:00, od 30 minut) i jakie mają zajęcia.');
     var add = body.appendChild(el('div', 'row-add'));
     var input = el('input');
     input.id = 'cmpInput';
@@ -5859,13 +5882,20 @@
         if (i) fp.appendChild(document.createTextNode(', '));
         fp.appendChild(el('b', null, PI.hhmm(w.from) + '–' + PI.hhmm(w.to)));
       });
-      var all = [];
-      perGroup.forEach(function (list, gi) { list.forEach(function (l) { all.push({ l: l, g: groups[gi] }); }); });
-      all.sort(function (a, b) { return a.l.start < b.l.start ? -1 : a.l.start > b.l.start ? 1 : groups.indexOf(a.g) - groups.indexOf(b.g); });
-      var ul = day.appendChild(el('ul', 'rows'));
+      var all = [], at = {};  /* one row per class; groups that have it together share the row */
+      perGroup.forEach(function (list, gi) {
+        list.forEach(function (l) {
+          var key = [l.start, l.end, l.subject_full, l.type_full, l.room].join('|');
+          if (!at[key]) all.push(at[key] = { l: l, g: [] });
+          if (at[key].g.indexOf(groups[gi]) < 0) at[key].g.push(groups[gi]);
+        });
+      });
+      all.sort(function (a, b) { return a.l.start < b.l.start ? -1 : a.l.start > b.l.start ? 1 : groups.indexOf(a.g[0]) - groups.indexOf(b.g[0]); });
+      var ul = day.appendChild(el('ul', 'mylist'));
       all.forEach(function (x) {
-        ul.appendChild(rowItem(x.l.start + '–' + x.l.end, subjectLabel(x.l) + (x.l.type_full && !isReservation(x.l) ? ' · ' + (TYPE_SHORT[x.l.type_full] || x.l.type_full) : '') +
-          (x.l.room && x.l.room !== '-' ? ' · ' + x.l.room : ''), x.g));
+        var l = x.l, type = isReservation(l) ? '' : TYPE_SHORT[l.type_full] || l.type_full;
+        var li = ul.appendChild(rowTile(myRow('li', 'cmp-row', l.subject_full, [type, roomOf(l)], subjectLabel(l)), l.start, l.end));
+        if (groups.length > 1) li.querySelector('.my-main').appendChild(el('span', 'cmp-who', x.g.length === groups.length ? 'Wszystkie grupy' : x.g.join(', ')));
       });
     }
   }
@@ -6384,12 +6414,9 @@
         var a = head.appendChild(el('a', 'fr-bld', label));
         a.href = '../mapa/?b=' + encodeURIComponent(code);
       } else if (label) head.appendChild(el('span', 'fr-bld', label));
-      var when = li.appendChild(el('p', 'fr-when'));
-      when.appendChild(el('span', 'fr-time', PI.hhmm(r.start) + '–' + (r.until == null ? 'koniec dnia' : PI.hhmm(r.until))));
-      var len = r.until == null ? null : r.until - r.start;
-      when.appendChild(el('span', 'fr-len', r.free
-        ? (len == null ? 'wolna do końca dnia' : 'wolna ' + PI.fmtDuration(len))
-        : 'dopiero od ' + PI.hhmm(r.start) + (len == null ? '' : ', na ' + PI.fmtDuration(len))));
+      var len = r.until == null ? '' : PI.fmtDuration(r.until - r.start);
+      li.appendChild(el('p', 'fr-when', (r.free ? 'wolna do ' : 'dopiero od ' + PI.hhmm(r.start) + ' do ') +
+        (len ? PI.hhmm(r.until) + ' · ' + len : 'końca dnia')));
       var bar = li.appendChild(el('div', 'fr-bar'));
       bar.setAttribute('role', 'img');
       bar.setAttribute('aria-label', r.busy.length
@@ -6452,9 +6479,12 @@
       sum.appendChild(el('strong', null, String(list.length)));
       sum.appendChild(document.createTextNode(' ' + PI.plural(list.length, 'wolna sala', 'wolne sale', 'wolnych sal') + ' na ' + PI.fmtDuration(opts.dur) +
         ', ' + shortDate(opts.date) + ' od ' + PI.hhmm(from) + (opts.later && now !== list.length ? ' (od razu: ' + now + ')' : '')));
-      if (res.skipped) para(out, 'Pominięto ' + res.skipped + ' ' + PI.plural(res.skipped, 'salę', 'sale', 'sal') + ' bez żadnych zajęć w ciągu dwóch tygodni od tego dnia: nie wiadomo, czy są w użyciu.', 'muted fr-note');
+      var note = function () {
+        if (res.skipped) para(out, 'Pominięto ' + res.skipped + ' ' + PI.plural(res.skipped, 'salę', 'sale', 'sal') + ' bez żadnych zajęć w ciągu dwóch tygodni od tego dnia: nie wiadomo, czy są w użyciu.', 'muted fr-note');
+      };
       if (!list.length) {
         if (!opts.later) para(out, 'Nic nie jest wolne od razu. Zaznacz „Pokaż też sale wolne później”, żeby zobaczyć, co zwolni się w ciągu dnia.', 'muted');
+        note();
         return;
       }
       var ul = out.appendChild(el('ul', 'fr-list'));
@@ -6464,10 +6494,11 @@
         more.type = 'button';
         more.addEventListener('click', function () { opts.shown += STEP; render(); });
       }
+      note();
     }
     var update = function () { opts.shown = STEP; render(); };
     openTool('Wolne sale', function (body) {
-      para(body, 'Kiedy sala nie ma zapisanych zajęć: przy ustalaniu terminu odrabiania, egzaminu, konsultacji albo projektu zespołowego. To nie jest rezerwacja: o salę i tak umawiasz się z prowadzącym lub dziekanatem.', 'muted');
+      para(body, 'Sale bez zajęć w wybranym czasie. To nie rezerwacja: salę ustal z prowadzącym lub dziekanatem.', 'muted');
       var fields = body.appendChild(el('div', 'fields'));
       dateIn = el('input');
       dateIn.type = 'date';
@@ -6486,40 +6517,7 @@
       q.value = opts.q;
       fields.appendChild(field('Dzień', dateIn));
       fields.appendChild(field('Od godziny', timeIn));
-      fields.appendChild(field('Sala', q));
-      bldRow = el('div', 'choices fr-blds');
-      bldRow.id = 'frBuilding';
-      bldRow.setAttribute('role', 'group');
-      bldRow.setAttribute('aria-label', 'Budynek');
-      edgeFade(bldRow);
-      var bf = body.appendChild(el('div', 'field fr-bf'));
-      bf.appendChild(el('span', null, 'Budynek'));
-      bf.appendChild(bldRow);
-      durRow = choices('Potrzebuję', 'frDur', DURS, opts.dur, function (v) {
-        opts.dur = v;
-        Array.prototype.forEach.call(durRow.querySelectorAll('.choice'), function (b) {
-          b.setAttribute('aria-pressed', String(b.getAttribute('data-value') === String(v)));
-        });
-        update();
-      });
-      body.appendChild(durRow);
-      function syncDur() {
-        Array.prototype.forEach.call(durRow.querySelectorAll('.choice'), function (b) {
-          b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-value')) === Number(opts.dur)));
-        });
-      }
-      function setWhen(date, time, dur) {
-        opts.date = date;
-        opts.time = time;
-        opts.dur = dur;
-        dateIn.value = date;
-        timeIn.value = time;
-        syncDur();
-        update();
-      }
-      var presetField = body.appendChild(el('div', 'field fr-presets'));
-      presetField.appendChild(el('span', null, 'Szybki wybór'));
-      var presets = presetField.appendChild(el('div', 'choices'));
+      var presets = body.appendChild(el('div', 'choices even'));
       presets.id = 'frPresets';
       presets.setAttribute('role', 'group');
       presets.setAttribute('aria-label', 'Szybki wybór terminu');
@@ -6546,18 +6544,49 @@
         b.addEventListener('click', function () { p[2](); syncDur(); });
         presets.appendChild(b);
       });
-      var laterLabel = body.appendChild(el('label', 'fr-later'));
+      durRow = choices('Potrzebuję', 'frDur', DURS, opts.dur, function (v) {
+        opts.dur = v;
+        Array.prototype.forEach.call(durRow.querySelectorAll('.choice'), function (b) {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-value') === String(v)));
+        });
+        update();
+      });
+      body.appendChild(evenChoices(durRow));
+      function syncDur() {
+        Array.prototype.forEach.call(durRow.querySelectorAll('.choice'), function (b) {
+          b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-value')) === Number(opts.dur)));
+        });
+      }
+      function setWhen(date, time, dur) {
+        opts.date = date;
+        opts.time = time;
+        opts.dur = dur;
+        dateIn.value = date;
+        timeIn.value = time;
+        syncDur();
+        update();
+      }
+      bldRow = el('div', 'choices fr-blds');
+      bldRow.id = 'frBuilding';
+      bldRow.setAttribute('role', 'group');
+      bldRow.setAttribute('aria-label', 'Budynek');
+      edgeFade(bldRow);
+      var bf = body.appendChild(el('div', 'field fr-bf'));
+      bf.appendChild(el('span', null, 'Budynek'));
+      bf.appendChild(bldRow);
+      body.appendChild(field('Sala', q));
+      var laterLabel = body.appendChild(el('label', 'check'));
       var later = el('input');
       later.type = 'checkbox';
       later.id = 'frLater';
       later.checked = opts.later;
       laterLabel.appendChild(later);
-      laterLabel.appendChild(el('span', null, 'Pokaż też sale wolne później tego dnia'));
+      laterLabel.append('Pokaż też sale wolne później tego dnia');
       later.addEventListener('change', function () { opts.later = later.checked; update(); });
       dateIn.addEventListener('change', function () { opts.date = dateIn.value || opts.date; update(); });
       timeIn.addEventListener('change', function () { opts.time = timeIn.value || opts.time; update(); });
       q.addEventListener('input', function () { opts.q = q.value; update(); });
-      var asof = el('p', 'fr-asof muted');
+      var asof = el('p', 'muted');
       asof.id = 'frAsof';
       body.appendChild(asof);
       out = body.appendChild(el('div'));
@@ -6569,8 +6598,7 @@
       var range = PI.dataRange(d);
       if (range && dateIn) { dateIn.min = range.from; dateIn.max = range.to; }
       var asof = $('frAsof');
-      if (asof) asof.textContent = 'Według opublikowanych planów' + (d.asof ? ' · dane z ' + fmtFullDate(d.asof) : '') +
-        '. Nie obejmują wszystkich rezerwacji ani informacji o otwarciu sal, więc egzaminy, wydarzenia i plany spoza PlanWAT nie są tu widoczne.';
+      if (asof) asof.textContent = 'Według opublikowanych planów' + (d.asof ? ' z ' + fmtFullDate(d.asof) : '') + '. Innych rezerwacji, wydarzeń i godzin otwarcia sal tu nie widać.';
       if (out) render();
     }, function () { data = { error: true }; if (out) render(); });
   }
@@ -6636,8 +6664,11 @@
     }
     function scaleOf(w, h) { return Math.min(w, h) / (2 * view.r); }
     function val(row, key) { return PI.featureValue(data, row, ix[key]); }
-    function show(f, v) { return PI.fmtFeature(f, v); }
-    function typicalOf(row) { return PI.fmtTypical([val(row, 'hours'), val(row, 'days'), val(row, 'gaps'), val(row, 'span')]); }
+    /* a line breaks between the numbers, never inside "5 h 49 min" */
+    function whole(s) { return s.replace(/ /g, '\u00a0'); }
+    function show(f, v) { return whole(PI.fmtFeature(f, v)); }
+    function typical(t) { return PI.fmtTypical(t).split(' · ').map(whole).join('\u00a0· '); }
+    function typicalOf(row) { return typical([val(row, 'hours'), val(row, 'days'), val(row, 'gaps'), val(row, 'span')]); }
     function badge(n, cls) { return el('span', 'pm-badge' + (cls ? ' ' + cls : ''), String(n)); }
 
     function draw() {
@@ -6648,7 +6679,7 @@
       var g = canvas.getContext('2d'), s = scaleOf(w, h);
       var css = getComputedStyle(document.documentElement);
       var ink = css.getPropertyValue('--t1').trim() || '#fff', soft = css.getPropertyValue('--t2').trim() || '#aaa';
-      var back = css.getPropertyValue('--s1').trim() || '#111';
+      var back = css.getPropertyValue('--s1').trim() || '#111', mine = css.getPropertyValue('--free').trim() || '#32d74b';
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
       var px = function (x) { return w / 2 + (x - view.x) * s; }, py = function (y) { return h / 2 + (y - view.y) * s; };
@@ -6687,13 +6718,16 @@
         g.beginPath();
         g.arc(px(r[2]), py(r[3]), dot + 4, 0, 6.2832);
         g.lineWidth = 2;
-        g.strokeStyle = i === 0 ? '#32d74b' : ink;
+        g.strokeStyle = i === 0 ? mine : ink;
         g.stroke();
       });
       if (me) {
         g.textAlign = 'left';
-        g.fillStyle = '#32d74b';
-        g.fillText('Twój plan', px(me[2]) + dot + 8, py(me[3]) - dot - 6);
+        g.fillStyle = mine;
+        g.strokeStyle = back;
+        g.lineWidth = 4;
+        g.lineJoin = 'round';
+        ['strokeText', 'fillText'].forEach(function (f) { g[f]('Twój plan', px(me[2]) + dot + 8, py(me[3]) - dot - 6); });
       }
     }
     function drawLater() { window.requestAnimationFrame(draw); }
@@ -6746,20 +6780,19 @@
         'Waży ją ' + weighed.length + ' cech tygodnia: ' + weighed.join(', ') + ' (wagi i definicje w zakładce „Metoda”). ' +
         'To porównanie planów między sobą, a nie miara trudności studiów.'));
 
-      var arch = p.appendChild(el('div', 'pm-arch'));
+      var arch = p.appendChild(el('div', 'pm-arch mine'));
       var ah = arch.appendChild(el('div', 'pm-archhead'));
       ah.appendChild(badge(me[5] + 1));
       var at = ah.appendChild(el('div'));
-      at.appendChild(el('span', 'pm-eyebrow', 'Archetyp planu'));
+      at.appendChild(el('span', 'pm-kind', 'Archetyp planu'));
       at.appendChild(el('strong', null, data.archetypes[me[5]].name));
       arch.appendChild(el('p', 'pm-archrow', 'Twój tydzień: ' + typicalOf(me)));
       arch.appendChild(el('p', 'pm-archrow muted', 'Typowy w tym archetypie (' + data.archetypes[me[5]].n + ' ' +
-        PI.plural(data.archetypes[me[5]].n, 'grupa', 'grupy', 'grup') + '): ' + PI.fmtTypical(data.archetypes[me[5]].typical)));
+        PI.plural(data.archetypes[me[5]].n, 'grupa', 'grupy', 'grup') + '): ' + typical(data.archetypes[me[5]].typical)));
       var seeMap = arch.appendChild(el('button', 'choice pm-seemap', 'Pokaż na mapie'));
       seeMap.type = 'button';
       seeMap.addEventListener('click', function () { focusArch = me[5]; showTab('map'); renderLegend(); setView(VIEW_ALL); });
 
-      el('h3');
       p.appendChild(el('h3', null, 'Co wyróżnia ten plan'));
       var traits = PI.traits(data, me, 5);
       if (!traits.length) p.appendChild(el('p', 'muted', 'Ten plan niczym się nie wyróżnia: jest bliski przeciętnemu.'));
@@ -6770,10 +6803,9 @@
         var top = li.appendChild(el('div', 'pm-trow'));
         top.appendChild(el('strong', null, f.name));
         top.appendChild(el('span', 'pm-ts', t.strength));
-        li.appendChild(el('p', 'pm-tphrase', t.label));
         var bar = li.appendChild(el('span', 'pm-tb'));
         bar.appendChild(el('i')).style.setProperty('--w', String(Math.round(Math.min(3, Math.abs(t.z)) / 3 * 100)));
-        li.appendChild(el('p', 'pm-tvals', 'Ty: ' + show(f, val(me, t.key)) + ' · średnia: ' + show(f, f.mean)));
+        li.appendChild(el('p', 'pm-tvals', (t.label === f.name.toLowerCase() ? '' : whole(t.label) + '\u00a0· ') + 'Ty:\u00a0' + show(f, val(me, t.key)) + '\u00a0· średnia:\u00a0' + show(f, f.mean)));
       });
     }
 
@@ -6787,7 +6819,7 @@
         b.appendChild(badge(i + 1));
         var t = b.appendChild(el('span', 'pm-legtext'));
         t.appendChild(el('strong', null, a.name + (me && me[5] === i ? ' · Twój' : '')));
-        t.appendChild(el('span', null, a.n + ' ' + PI.plural(a.n, 'grupa', 'grupy', 'grup') + ' · ' + PI.fmtTypical(a.typical)));
+        t.appendChild(el('span', null, a.n + ' ' + PI.plural(a.n, 'grupa', 'grupy', 'grup') + ' · ' + typical(a.typical)));
         b.addEventListener('click', function () {
           focusArch = focusArch === i ? -1 : i;
           syncMapHash();
@@ -6833,7 +6865,7 @@
         if (!dots) w.appendChild(el('em', null, 'tylko opis'));
         for (var k = 0; k < dots; k++) w.appendChild(el('i'));
         li.appendChild(el('p', 'pm-def', f.def));
-        li.appendChild(el('p', 'pm-tvals', 'Ty: ' + show(f, val(me, f.key)) + ' · średnia: ' + show(f, f.mean)));
+        li.appendChild(el('p', 'pm-tvals', 'Ty: ' + show(f, val(me, f.key)) + '\u00a0· średnia:\u00a0' + show(f, f.mean)));
       });
       p.appendChild(el('h3', null, 'Archetypy'));
       p.appendChild(el('p', null, 'Plany o podobnym tygodniu grupujemy w ' + data.archetypes.length + ' archetypów (metoda k-średnich). Nazwa archetypu to dwie cechy, którymi jego środek najbardziej odbiega od przeciętnej. Numery na mapie to numery z tej tabeli, od najlżejszego do najcięższego.'));
@@ -6847,7 +6879,7 @@
         tr.appendChild(el('td', null, String(i + 1)));
         var name = tr.appendChild(el('td'));
         name.appendChild(el('strong', null, a.name));
-        name.appendChild(el('span', 'pm-typ', PI.fmtTypical(a.typical)));
+        name.appendChild(el('span', 'pm-typ', typical(a.typical)));
         tr.appendChild(el('td', 'n', String(a.n)));
         tr.appendChild(el('td', 'n', Math.round(a.n / total * 100) + '%'));
       });
@@ -6889,8 +6921,8 @@
       canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', 'Mapa planów: każda kropka to grupa, bliskie kropki to podobne plany');
       var ctl = p.appendChild(el('div', 'pm-ctl'));
-      [['Moje otoczenie', function () { setView({ x: me[2], y: me[3], r: PI.neighbourhood(data, me, 40).r * 1.25 }); }],
-       ['Wszystkie plany', function () { setView(VIEW_ALL); }],
+      [['Moja okolica', function () { setView({ x: me[2], y: me[3], r: PI.neighbourhood(data, me, 40).r * 1.25 }); }],
+       ['Wszystkie', function () { setView(VIEW_ALL); }],
        ['+', function () { setView({ x: view.x, y: view.y, r: Math.max(25, view.r / 1.5) }); }],
        ['−', function () { setView({ x: view.x, y: view.y, r: Math.min(900, view.r * 1.5) }); }]].forEach(function (b, i) {
         var btn = ctl.appendChild(el('button', 'choice', b[0]));
@@ -6938,8 +6970,7 @@
       skeleton(panels.you, 'hero', 'Wczytywanie planów…');
       buildMapPanel(panels.map);
       showTab(activeTab);
-      panels.like.appendChild(el('h3', null, 'Znajdź plan pod swój rytm'));
-      modeRow = choices('Szukam planu', 'pmMode', [['near', 'Najbardziej podobnego'], ['lighter', 'Lżejszego'], ['gaps', 'Z mniejszą liczbą okienek'],
+      modeRow = choices('Szukam planu', 'pmMode', [['near', 'Podobnego'], ['lighter', 'Lżejszego'], ['gaps', 'Z mniejszą liczbą okienek'],
         ['short', 'Z krótszymi dniami'], ['late', 'Z późniejszymi startami']], mode, function (v) {
           mode = v;
           syncMapHash();

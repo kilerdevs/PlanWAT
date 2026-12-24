@@ -66,9 +66,16 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 - **Sesja egzaminacyjna i Moje dodatkowe zajęcia** (`src/group.html`): oba arkusze mają jedną, zwartą listę z kolorem
   przedmiotu. Terminy sesji stoją przy dacie, własne zajęcia są ułożone od najbliższych, a minione są przygaszone.
   Formularz jest krótszy i od razu sprawdza kolizje, a „Pobierz terminy” wygląda na nieaktywne, gdy nie ma czego pobrać.
+- **Pozostałe narzędzia w „Analizie”** (`src/group.html`): Statystyki, Porównaj grupy, Wolne sale, Mapa planów i Historia
+  zmian mają te same listy co sesja, krótsze opisy i jeden układ. Porównanie pokazuje wspólne zajęcia raz, z listą grup,
+  a „Wolne sale” mają krótszy formularz i jedno zdanie o każdej sali.
 
 ### Naprawiono
 
+- **Analiza na małym telefonie** (`src/group.html`): w „Porównaj grupy” kod grupy nachodził na nazwę przedmiotu, a tabela
+  w Statystykach nie mieściła się w arkuszu. Napis „Twój plan” na mapie planów jest czytelny także w jasnym motywie.
+- **Przycisk „Narzędzia” na bardzo wąskim ekranie** (`src/group.html`): poniżej 320 px przycisk wychodził za krawędź
+  i narzędzi nie dało się otworzyć.
 - **Zapisany plan przetrwa aktualizację strony** (`src/sw.js`): każda zmiana dowolnego planu tworzyła nową wersję pamięci
   offline i kasowała poprzednią, razem z planami z „Zapisz na urządzeniu”. Teraz pamięć jest jedna: aktualizacja usuwa
   tylko style i skrypty, których nie używa żadna zapisana strona, a plany zapisane przez starszą wersję są przenoszone.
