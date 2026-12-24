@@ -2825,13 +2825,7 @@
   };
   var DAY_ORDER = ['PONIEDZIAŁEK','WTOREK','ŚRODA','CZWARTEK','PIĄTEK','SOBOTA','NIEDZIELA'];
   var WEEKEND = ['SOBOTA','NIEDZIELA'];
-  var TYPE_SHORT = {
-    'Wykład': 'Wykład',
-    'Ćwiczenia': 'Ćwiczenia',
-    'Laboratorium': 'Laboratorium',
-    'Zaliczenie': 'Zaliczenie',
-    'Spotkanie organizacyjne': 'Spotkanie org.'
-  };
+  var typeName = window.PlanICS.typeName;
   var MONTHS_PL_SHORT = ['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
   var HEX = /^#[0-9a-fA-F]{6}$/;
   var FALLBACK_COLOR = '#8e8e93';
@@ -2983,7 +2977,7 @@
   function isTeaching(ev) { return !isReservation(ev) && isShownLesson(ev); }
   /* "Ćw. nr 4 · WCY26KY2S1" (short) or "Ćwiczenia nr 4 · WCY26KY2S1" */
   function catchupLine(c, short) {
-    var type = short ? (TYPE_SHORT[c.type] || c.type) : c.type;
+    var type = short ? typeName(c.type) : c.type;
     return (type ? type + ' ' : '') + 'nr ' + c.n + ' · ' + c.group;
   }
   /* another group's page at one class: it opens that week and flashes the class */
@@ -2996,7 +2990,7 @@
     if (ev.catchup) return 'Odrabianie · ' + catchupLine(ev.catchup, true);
     if (ev.extra) return ev.type_full === 'Moje zajęcia' ? ev.type_full : ev.type_full + ' · mój termin';
     if (isReservation(ev)) return '';
-    var type = TYPE_SHORT[ev.type_full] || ev.type_full || '';
+    var type = typeName(ev.type_full);
     var o = state.ord && state.ord[PI.lessonKey(ev)];
     if (!o || o.of < 2) return type;
     return (type ? type + ' · ' : '') + o.n + '/' + o.of;
@@ -4331,7 +4325,7 @@
       panel.hidden = true;
       panel.id = 'meets-' + list.children.length;
       sp.types.forEach(function (t) {
-        var label = TYPE_SHORT[t.type] || t.type;
+        var label = typeName(t.type);
         var tile = tiles.appendChild(el('button', 'ptype'));
         tile.type = 'button';
         tile.setAttribute('aria-expanded', 'false');
@@ -4459,7 +4453,7 @@
     };
     var hours = function (l) { return l.start + '–' + l.end; };
     var row = function (l, time, room) {
-      return dateRow('', l.date, l.subject_full, [time, isReservation(l) ? '' : l.type_full, room], subjectLabel(l));
+      return dateRow('', l.date, l.subject_full, [time, isReservation(l) ? '' : typeName(l.type_full), room], subjectLabel(l));
     };
     var plain = function (l) { return row(l, hours(l), roomOf(l)); };
     section('Przeniesione', d.moved, function (m) {
@@ -4848,7 +4842,7 @@
         } else {
           var ul = body.appendChild(el('ul', 'mylist'));
           items.forEach(function (x) {
-            var typeText = TYPE_SHORT[x.type] || x.type, kindLabel = EXTRA_KINDS[x.kind];
+            var typeText = typeName(x.type), kindLabel = EXTRA_KINDS[x.kind];
             // the tag already names the kind: the type is repeated only when it says something else
             var li = ul.appendChild(dateRow(x.date < today ? ' is-past' : '', x.date, x.subject,
               [x.start + '–' + x.end, typeText !== kindLabel && typeText, roomOf(x)]));
@@ -4889,7 +4883,7 @@
         dl.disabled = !future.length;
         dl.addEventListener('click', function () {
           var lessons = future.map(function (x) {
-            return { date: x.date, start: x.start, end: x.end, subject_full: x.subject, type_full: x.type, room: x.room };
+            return { date: x.date, start: x.start, end: x.end, subject_full: x.subject, type_full: typeName(x.type), room: x.room };
           });
           var suffix = kind === 'exam' ? 'egzaminy' : kind === 'credit' ? 'zaliczenia' : 'egzaminy-i-zaliczenia';
           downloadIcs(lessons, suffix + '-' + groupCode().replace(/[^\w.-]+/g, '-') + '.ics', remind ? [remind] : []);
@@ -5546,7 +5540,7 @@
   /* "Ćwiczenia" -> "ćwiczenia", "Wykład" -> "wykłady": how a row under the subject names its classes */
   var TYPE_PLURAL = { 'Wykład': 'wykłady', 'Ćwiczenia': 'ćwiczenia', 'Laboratorium': 'laboratoria', 'Projekt': 'projekty',
     'Seminarium': 'seminaria', 'Egzamin': 'egzaminy', 'Zaliczenie': 'zaliczenia' };
-  function typeLabel(type) { return type ? TYPE_PLURAL[type] || type : 'bez rodzaju'; }
+  function typeLabel(type) { return type ? TYPE_PLURAL[type] || typeName(type) : 'bez rodzaju'; }
   function initHidden() {
     var whole = state.hidden.filter(function (h) { return typeof h === 'string'; }).length;
     var parts = state.hidden.length - whole;
@@ -5705,7 +5699,7 @@
         });
       };
       bars('Rodzaje zajęć', st.byType.map(function (t) {
-        return { label: t.type, value: t.minutes, text: t.count + ' × · ' + hours(t.minutes) };
+        return { label: typeName(t.type), value: t.minutes, text: t.count + ' × · ' + hours(t.minutes) };
       }));
       bars('Godziny według dnia tygodnia', st.byDow.map(function (m, i) {
         return { label: DOW_PL[DAY_ORDER[i]], value: m, text: m ? hours(m) : '—' };
@@ -5949,7 +5943,7 @@
       all.sort(function (a, b) { return a.l.start < b.l.start ? -1 : a.l.start > b.l.start ? 1 : groups.indexOf(a.g[0]) - groups.indexOf(b.g[0]); });
       var ul = day.appendChild(el('ul', 'mylist'));
       all.forEach(function (x) {
-        var l = x.l, type = isReservation(l) ? '' : TYPE_SHORT[l.type_full] || l.type_full;
+        var l = x.l, type = isReservation(l) ? '' : typeName(l.type_full);
         var li = ul.appendChild(rowTile(myRow('li', 'cmp-row', l.subject_full, [type, roomOf(l)], subjectLabel(l)), l.start, l.end));
         if (groups.length > 1) li.querySelector('.my-main').appendChild(el('span', 'cmp-who', x.g.length === groups.length ? 'Wszystkie grupy' : x.g.join(', ')));
       });

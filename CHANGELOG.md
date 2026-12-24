@@ -15,6 +15,13 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+### Naprawiono
+
+- **Brakujące zaliczenia w sesji** (`src/insights.js`, `src/ics.js`): „Sesja egzaminacyjna” pomijała terminy, które wydziały
+  zapisują skrótem („Zp.”, „Zp/lab.”, „Zal.popr.”, „wyk zal”, „Ep III”), głównie na WEL i WIM. Są teraz na liście,
+  w odliczaniu i w pobranym `.ics`, a strona pisze je pełną nazwą, np. „Zaliczenie poprawkowe (lab.)”, według legendy
+  z planów WEL. Limit wagi `index-support-*.js` rośnie z 29 500 do 30 800 B, bo te nazwy pokazuje też strona główna.
+
 ## [2.2.0] - 2026-12-24
 
 ### Dodano

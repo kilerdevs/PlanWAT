@@ -134,6 +134,22 @@ test('classifies reservations, breaks, session blocks, exams and credits', () =>
   assert.ok(I.isExam('Zaliczenie') && !I.isExam('Wykład'));  // the old string API still works
 });
 
+test('the short names faculties give credits and retakes count too', () => {
+  const lesson = (subject, type) => L('2027-02-15', '08:00', '09:35', subject, type, '100 S');
+  // every spelling in the published plans; WEL's own legend: Z - zaliczenie, Zp - zaliczenie poprawkowe, Ep - egzamin poprawkowy
+  ['Zp.', 'Zp', 'ZP', 'Zp/lab.', 'Zp.S', 'Zp.Pr', 'Zp (II)', 'Zp. Ćw', 'Zp. (lab. proj.)', 'Z.', 'Zal.popr.', 'z. popr. lab.',
+    'wyk zal', 'ćwiczenia zaliczenie'].forEach((type) => {
+    assert.ok(I.isCredit(lesson('Fizyka', type)) && !I.isExam(lesson('Fizyka', type)), type);
+  });
+  ['Egz', 'Ep', 'Ep III'].forEach((type) => assert.ok(I.isExam(lesson('Fizyka', type)) && !I.isCredit(lesson('Fizyka', type)), type));
+  ['Wykład', 'Zajęcia informacyjne', 'P', 'r', 'Rep', 'Zp-x-ray', 'Epidemiologia', ''].forEach((type) => {
+    assert.ok(!I.isExam(lesson('Fizyka', type)), type);
+  });
+  ['Wykład', 'Zajęcia informacyjne', 'P', 'r', 'Rep', 'Zpora', ''].forEach((type) => assert.ok(!I.isCredit(lesson('Fizyka', type)), type));
+  assert.ok(!I.isCredit(lesson('Sesja zasadnicza', 'wyk zal')));  // WEL books its session weeks this way: a period, not a date
+  assert.equal(I.session(planOf([lesson('Fizyka', 'Zp.')]), '2027-02-01')[0].kind, 'credit');
+});
+
 test('merges consecutive break and session dates by label', () => {
   const br = I.breaks(MIX);
   assert.deepEqual(br, [

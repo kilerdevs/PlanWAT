@@ -889,6 +889,14 @@ test('an exam I add shows in the session sheet and in the plan, and can be edite
   await noCsp(page);
 });
 
+test('retakes under a faculty short name are in the session sheet, named in full', async ({ page }) => {
+  await openGroup(page, { path: '/WCY25IX2S0/', at: new Date('2026-10-01T10:00:00+02:00') });
+  await pressTool(page, '#sessionBtn');
+  const row = tool(page).locator('.session-row', { hasText: 'Fizyka 1' });
+  await expect(row).toContainText('Zaliczenie poprawkowe');
+  await expect(tool(page).locator('#toolBody')).not.toContainText('Zp.');
+});
+
 test('my extra classes appear in the plan, survive a reload and stay out of the statistics', async ({ page }) => {
   const problems = await openGroup(page);
   await pressTool(page, '#extrasBtn');

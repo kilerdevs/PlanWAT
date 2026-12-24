@@ -315,6 +315,18 @@
   /* ---------- "my subjects": a personal filter, applied in the browser only ---------- */
   /* the class type (Wykład, Ćwiczenia, …): the first of the event's categories */
   function typeOf(ev) { return ev.CATEGORIES ? (splitList(ev.CATEGORIES[0].value)[0] || '') : ''; }
+  /* a type as the page names it. Faculties shorten credits and retakes ("Zp." is "zaliczenie poprawkowe" in the legend WEL
+     prints). For the screen only: the published type stays the key of a class, or each would count as a change of plan */
+  function typeName(type) {
+    var t = String(type || '');
+    if (t === 'Spotkanie organizacyjne') return 'Spotkanie org.';
+    if (/^z\.?$/i.test(t)) return 'Zaliczenie';
+    if (/^egz\.?$/i.test(t)) return 'Egzamin';
+    var m = /^(zp|ep|z\. ?popr|zal\. ?popr)(?:$|[ ./]+(.*)$)/i.exec(t);
+    if (!m) return t;
+    var part = (m[2] || '').replace(/^\((.*)\)$/, '$1');
+    return (/^e/i.test(m[1]) ? 'Egzamin poprawkowy' : 'Zaliczenie poprawkowe') + (part ? ' (' + part + ')' : '');
+  }
   /* the usual parts of a subject first, in the order a syllabus lists them; anything else after, by name */
   var TYPE_ORDER = ['Wykład', 'Ćwiczenia', 'Laboratorium', 'Projekt', 'Seminarium'];
   function byTypeOrder(a, b) {
@@ -625,7 +637,8 @@
   var PlanICS = { decode: decode, parse: parse, toPlan: toPlan, toIcs: toIcs, initialWeekIndex: initialWeekIndex,
     subjectsOf: subjectsOf, withoutSubjects: withoutSubjects, filterText: filterText,
     lessonKey: lessonKey, fingerprint: fingerprint, pairMoves: pairMoves, planChanges: planChanges,
-    hiddenFor: hiddenFor, hiddenTypes: hiddenTypes, hidesAll: hidesAll, typedTitle: typedTitle, plainTitle: plainTitle };
+    hiddenFor: hiddenFor, hiddenTypes: hiddenTypes, hidesAll: hidesAll, typedTitle: typedTitle, plainTitle: plainTitle,
+    typeName: typeName };
   if (typeof module === 'object' && module.exports) module.exports = PlanICS;
   else root.PlanICS = PlanICS;
 })(this);

@@ -1,8 +1,12 @@
 /* Plan insights: pure functions over the plan model from PlanICS.toPlan and the JSON files written by
    build.py (data/year/<PREFIX>.json). No DOM access, so node:test covers them.
    Times are "HH:MM" strings in the plan model and minutes after midnight everywhere else. */
+/* global require */
 (function (/** @type {any} */ root) {
   'use strict';
+
+  /** @type {any} */
+  var ICS = typeof module === 'object' && module.exports ? require('./ics.js') : root.PlanICS;  /* bundled ahead of this file */
 
   var DAY_KEYS = ['PONIEDZIAŁEK', 'WTOREK', 'ŚRODA', 'CZWARTEK', 'PIĄTEK', 'SOBOTA', 'NIEDZIELA'];
   var EXAM_TYPES = ['Zaliczenie', 'Egzamin', 'Kolokwium'];
@@ -68,10 +72,11 @@
   /* a string keeps the old isExam('Egzamin') API; a lesson needs a real subject and an exam type */
   function isExam(l) {
     if (typeof l === 'string') return EXAM_TYPES.indexOf(l) >= 0;
-    return hasSubject(l) && /egzamin/i.test(norm(l && l.type_full)) && !isSessionBlock(l);
+    return hasSubject(l) && /egzamin/i.test(ICS.typeName(l.type_full)) && !isSessionBlock(l);
   }
   function isCredit(l) {
-    return hasSubject(l) && /zaliczeni/i.test(norm(l && l.type_full));
+    /* WEL books whole session weeks as "Sesja zasadnicza" of the type "wyk zal": a period, not a date */
+    return hasSubject(l) && /zaliczeni| zal$/i.test(ICS.typeName(l.type_full)) && !SESSION_RE.test(norm(l.subject_full));
   }
 
   /* "przerwa  świąteczna" -> "Przerwa świąteczna" */
