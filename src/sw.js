@@ -67,3 +67,28 @@ self.addEventListener('fetch', function (e) {
   else if (SHARED.test(rel)) e.respondWith(cacheFirst(req));
   else if (FRESH.test(rel)) e.respondWith(networkFirst(req));
 });
+
+/* "Zapisz na urządzeniu": the page asks for its own files to be saved now, instead of waiting for visits.
+   Only same-origin URLs inside this worker's scope are saved; the result goes back over the MessageChannel
+   port the page attached to the postMessage. */
+self.addEventListener('message', function (e) {
+  var d = e.data || {};
+  if (d.type !== 'save-offline') return;
+  var port = e.ports && e.ports[0];
+  function report(msg) { if (port) port.postMessage(msg); }
+  var urls = [];
+  (Array.isArray(d.urls) ? d.urls : []).forEach(function (u) {
+    try {
+      var url = new URL(u, self.location);
+      if (url.origin !== self.location.origin || url.href.indexOf(SCOPE) !== 0) return;
+      if (urls.indexOf(url.href) < 0) urls.push(url.href);
+    } catch (err) { /* not a URL worth saving */ }
+  });
+  caches.open(CACHE).then(function (c) {
+    return c.addAll(urls);
+  }).then(function () {
+    report({ type: 'saved', count: urls.length });
+  }, function (err) {
+    report({ type: 'save-failed', error: String(err && err.message || err) });
+  });
+});

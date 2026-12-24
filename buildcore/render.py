@@ -29,7 +29,7 @@ def term_switch(term, terms):
     return '<nav class="termswitch" id="termSwitch" aria-label="Semestr">' + ''.join(links) + '</nav>'
 
 
-def render_group(template, ics_js, term, refreshed=None, terms=(), assets=None, site_url='', og=()):
+def render_group(template, ics_js, term, refreshed=None, terms=(), assets=None, site_url='', og=(), history=False):
     m = term.meta
     e = lambda v: html.escape(v, quote=True)  # noqa: E731
     title, description = group_seo(term)
@@ -57,6 +57,7 @@ def render_group(template, ics_js, term, refreshed=None, terms=(), assets=None, 
         '@@CHECKED@@': e(checked),
         '@@HIDE_CHECKED@@': '' if checked else ' hidden',
         '@@QR@@': '' if site_url else ' hidden',
+        '@@HISTORY@@': '' if history else ' hidden',
     }
     page = template.replace('@@ICS_JS@@', ics_js)  # first: the scripts' own text is never substituted into
     for key, value in values.items():

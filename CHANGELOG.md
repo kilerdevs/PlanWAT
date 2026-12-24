@@ -15,11 +15,47 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+### Dodano
+
+- **„Co nowego”** (`src/group.html`): po wydaniu z nowościami strona grupy raz pokazuje krótki arkusz ze slajdami
+  i animacjami, takimi jak w przewodniku z pierwszej wizyty. Pokazuje się tylko osobom, które widziały już przewodnik
+  (przy pierwszej wizycie przewodnik wystarczy), i tylko w widoku tygodnia.
+- **Budowa jednej grupy** (`build.py --only`): `python3 build.py --only WCY26KY3S1` (albo kilka grup po przecinku)
+  buduje tylko wskazane strony, a indeks i feedy danych robi z samych tych kalendarzy. W połączeniu z `--watch`
+  daje szybką pętlę nad jedną stroną bez czekania na pozostałe setki grup. Nieznana grupa kończy budowę błędem.
+- **Historia zmian planu** (`src/group.html`, `--history`): narzędzie „Historia zmian” w panelu Analiza pokazuje
+  ostatnie 30 dni zmian planu grupy — dodane i usunięte zajęcia z datą i godziną, na podstawie kolejnych wersji
+  kalendarza z historii gałęzi `data`. Każda zmiana to nowa wersja pliku `.ics`; commity zmieniające tylko metadane są
+  pomijane, a wersje z nazwiskami kadry nigdy nie trafiają do feedu `zmiany.json`. Ze starszych wersji pokazywane są
+  tylko sale i przedmioty, które plany publikują dziś, więc historia nie przywraca tekstu, który konwertery już
+  usuwają. Bez historii (zwykła budowa lokalna) przycisk jest ukryty.
+- **Linki do narzędzi** (`src/group.html`): każdy arkusz „Wolne sale”, „Porównaj grupy”, „Gdzie odrobić?”, „Sesja
+  egzaminacyjna” i „Mapa planów” zapisuje swoje ustawienia w adresie; adres `#<narzędzie>=…` otwiera ten sam arkusz
+  z tymi samymi ustawieniami po odświeżeniu lub udostępnieniu. Zmiana ustawienia w arkuszu podmienia hash bez zapełniania historii
+  przeglądarki, a zamknięcie arkusza czyści adres. Linki tygodnia (`#d=…`), zajęć (`#d=…&s=…`) i skrót `#nastepne`
+  działają jak dotąd.
+- **Tygodnie w statystykach prowadzą do planu** (`src/insights.js`, `src/group.html`): kliknięcie słupka wykresu
+  godzin w „Statystykach planu” otwiera ten tydzień i wpisuje w pasek adresu link `#d=<data>`. Wykres liczy godziny
+  dydaktyczne. Tabela „Pokaż dane liczbowe” liczy teraz też egzaminy i zaliczenia w każdym tygodniu.
+- **Zapis planu na urządzeniu** (`src/sw.js`, `src/group.html`): w zakładce Plan panelu narzędzi jest przycisk
+  „Zapisz na urządzeniu”. Prosi on usługę (service workera) o zapamiętanie strony grupy, planu i manifestu w pamięci
+  przeglądarki, więc plan otwiera się też bez internetu — nawet przy pierwszej wizycie offline. Po zapisie przycisk
+  pokazuje „Zapisano”, a gdy się nie uda, toast informuje o problemie. Zapis działa tylko po rejestracji usługi i na
+  adresach tej samej strony.
+- **Bot różnic planów w pull requestach** (`tools/plan_diff.py`, `.github/workflows/plan-diff.yml`): PR, który
+  zmienia pliki w `timetables/`, dostaje komentarz dla każdej grupy — dodane i usunięte zajęcia, te, które tylko się
+  przeniosły (nowa sala albo godzina), tygodnie zmian i kontrolę, czy nowa wersja nie zawiera danych kadry (takie
+  pliki odrzuca budowa, więc bot mówi o tym, zanim powie CI). Komentarze przy kolejnych pushach aktualizują się na
+  miejscu; podsumowanie wymienia wszystkie grupy. Porównanie zna te same klucze zajęć co narzędzia strony — zajęcia
+  poza semestrem są przycinane, więc bot nie raportuje zmian, których strona i tak nie pokaże.
+
 ### Naprawiono
 
 - **Karty społecznościowe grup trafiają do wdrożenia** (`buildcore/og.py`): przy budowie z względną ścieżką wyjścia
   (jak w `pages.yml`) karty zapisywały się w katalogu kodu zamiast w budowanej stronie, więc strony dalej pokazywały
   logo. Strzelanie dostaje teraz ścieżki bezwzględne.
+- **Odmieniony tytuł przed nazwiskiem** (`buildcore/ical.py`, `tools/refresh/wlo2ics.py`): „dra”, „drem” liczą się
+  jak „dr”, więc uwaga w rodzaju „tylko podgrupa dra …” nie trafia już do opublikowanego planu.
 
 ## [2.1.0] - 2026-12-19
 

@@ -263,6 +263,26 @@
     };
   }
 
+  /* one row per plan week for the semester heatmap: all blocks in the week, the teaching minutes inside it,
+     and how many exams and credits fall in it. Teaching minutes leave out reservations, breaks and session blocks,
+     like stats().teachingMinutes; lessons and the marks count every block, so a session week still shows. */
+  function weekStats(plan) {
+    return (plan.weeks || []).map(function (w) {
+      var list = [];
+      DAY_KEYS.forEach(function (k) { ((w.days && w.days[k]) || []).forEach(function (l) { list.push(l); }); });
+      var minutes = 0, teachingMinutes = 0, exams = 0, credits = 0;
+      list.forEach(function (l) {
+        var len = toMin(l.end) - toMin(l.start);
+        minutes += len;
+        if (!isReservation(l) && !isBreak(l) && !isSessionBlock(l)) teachingMinutes += len;
+        if (isExam(l)) exams++;
+        else if (isCredit(l)) credits++;
+      });
+      return { monday: w.monday, label: w.label, lessons: list.length, minutes: minutes,
+        teachingMinutes: teachingMinutes, exams: exams, credits: credits };
+    });
+  }
+
   /* ---------- "the plan changed since your last visit" ---------- */
   function lessonKey(l) { return [l.date, l.start, l.end, l.subject_full, l.type_full, l.room].join('|'); }
   function fingerprint(plan) { return lessons(plan).map(lessonKey); }
@@ -549,6 +569,7 @@
     lessons: lessons, gaps: gaps, isExam: isExam, isCredit: isCredit, isReservation: isReservation, isBreak: isBreak,
     isSessionBlock: isSessionBlock, breaks: breaks, breaksOn: breaksOn, sessionRanges: sessionRanges, session: session,
     dayDigest: dayDigest, subjectProgress: subjectProgress, canCatchUp: canCatchUp, ordinals: ordinals, stats: stats,
+    weekStats: weekStats,
     lessonKey: lessonKey, fingerprint: fingerprint, diff: diff,
     freeWindows: freeWindows, intervals: intervals, overlaps: overlaps, byDate: byDate,
     yearOf: yearOf, peersOf: peersOf, catchUp: catchUp,

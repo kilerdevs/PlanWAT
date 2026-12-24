@@ -2972,9 +2972,12 @@ class EgressClient(unittest.TestCase):
         return buf.getvalue(), hashlib.sha256(buf.getvalue()).hexdigest()
 
     # stands in for tor: reads its torrc, says it bootstrapped in the log it names, and waits
+    # Once up it waits on a fifo nobody writes to, not in a `sleep` loop: a child just forked still shows its parent's
+    # command line, and _strays would count it as a second tor.
     FAKE_TOR = (b'#!/bin/sh\nlog=$(sed -n "s/^Log notice file //p" "$2")\n'
+                b'[ -p "$log.idle" ] || mkfifo "$log.idle"\n'
                 b'echo "[notice] Bootstrapped 100% (done): Done" > "$log"\n'
-                b'trap "exit 0" TERM\nwhile :; do sleep 0.2; done\n')
+                b'read -r _ < "$log.idle"\n')
 
     def tor(self, home, fetched):
         tgz, digest = self.fake_bundle(self.FAKE_TOR)

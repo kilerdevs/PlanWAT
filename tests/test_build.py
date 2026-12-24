@@ -9,8 +9,10 @@ import hashlib
 import html
 import io
 import json
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -322,7 +324,6 @@ class StatusPageTest(unittest.TestCase):
         with self.assertRaisesRegex(build.BuildError, 'reserved'):
             build.build(tmp / 'tt', tmp / 'site', today=D(2026, 10, 15))
 
-
 class FacultyTest(unittest.TestCase):
     def test_known_prefixes_map_to_their_faculty(self):
         self.assertEqual(build.faculty_of('WCY26KY3S1'), 'WCY')
@@ -428,6 +429,9 @@ class BuildRealSiteTest(unittest.TestCase):
         page = self.page_code('WCY26KY3S1/index.html')
         self.assertIn('<link rel="manifest" href="manifest.webmanifest">', page)
         self.assertIn("navigator.serviceWorker.register('../sw.js', { scope: '../' })", page)
+        # the Plan tab offers to save the page, the plan and the manifest through the worker ("save-offline")
+        self.assertIn('id="saveBtn"', page)
+        self.assertIn("type: 'save-offline'", page)
         index = self.page_code('index.html')
         self.assertIn("navigator.serviceWorker.register('sw.js', { scope: './' })", index)
 
@@ -1134,6 +1138,258 @@ class WatchTest(unittest.TestCase):
             build.build_once, build.time = real_once, real_time
         self.assertEqual(code, 0)
         self.assertEqual(len(built), 2)  # the first build and the one the calendar change triggered
+
+
+class OnlyBuildTest(unittest.TestCase):
+    """--only: a fast preview of a few groups, with the index and the feeds made from just those calendars."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.tt = self.tmp / 'timetables'
+        for group, first in (('WCY26KY3S1', '2026-10-05'), ('WCY25IY1S1', '2026-10-06')):
+            (self.tt / '2026-27-zima').mkdir(parents=True, exist_ok=True)
+            (self.tt / '2026-27-zima' / f'{group}.ics').write_text(
+                calendar(group, '2026-09-28', '2027-02-22', first), encoding='utf-8', newline='')
+        self.out = self.tmp / 'site'
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def run_build(self, *extra):
+        return build.main(['--timetables', str(self.tt), '--out', str(self.out), '--today', '2026-10-14',
+                           '--state', str(self.tmp / 'none.json'), *extra])
+
+    def test_one_group_builds_only_that_page_and_the_index_lists_it(self):
+        self.assertEqual(self.run_build('--only', 'WCY26KY3S1'), 0)
+        self.assertTrue((self.out / 'WCY26KY3S1' / 'index.html').is_file())
+        self.assertFalse((self.out / 'WCY25IY1S1' / 'index.html').exists())
+        root = (self.out / 'index.html').read_text(encoding='utf-8')
+        self.assertIn('href="WCY26KY3S1/"', root)
+        self.assertNotIn('WCY25IY1S1', root)
+        self.assertEqual(json.loads((self.out / 'data' / 'groups.json').read_text(encoding='utf-8')),
+                         [['WCY26KY3S1', 'term 2026-09-28', 'WCY26']])
+
+    def test_a_comma_separated_flag_builds_every_named_group(self):
+        self.assertEqual(self.run_build('--only', 'WCY26KY3S1,WCY25IY1S1'), 0)
+        for group in ('WCY26KY3S1', 'WCY25IY1S1'):
+            self.assertTrue((self.out / group / 'index.html').is_file(), group)
+
+    def test_an_unknown_group_fails_and_says_which(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(self.run_build('--only', 'NOPE99XX1S0'), 1)
+        self.assertIn('no calendar for NOPE99XX1S0', err.getvalue())
+
+    def test_the_build_function_takes_only_too(self):
+        build.build(self.tt, self.out, today=D(2026, 10, 14), only=['WCY25IY1S1'])
+        self.assertTrue((self.out / 'WCY25IY1S1' / 'index.html').is_file())
+        self.assertFalse((self.out / 'WCY26KY3S1' / 'index.html').exists())
+
+
+class HistoryTest(unittest.TestCase):
+    """--history: each group's recent plan changes from the data branch's git history (zmiany.json)."""
+
+    GROUP = 'WCY26KY3S1'
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.tt = self.tmp / 'timetables'
+        self.out = self.tmp / 'site'
+        (self.tt / '2026-27-zima').mkdir(parents=True)
+        self.repo = self.tmp / 'repo'
+        self.repo.mkdir()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def git(self, *args, when=None):
+        env = dict(os.environ, GIT_AUTHOR_NAME='Test', GIT_AUTHOR_EMAIL='test@example.com',
+                   GIT_COMMITTER_NAME='Test', GIT_COMMITTER_EMAIL='test@example.com')
+        if when:
+            env['GIT_AUTHOR_DATE'] = env['GIT_COMMITTER_DATE'] = when
+        return subprocess.run(['git', '-C', str(self.repo), '-c', 'commit.gpgsign=false', *args],
+                              check=True, capture_output=True, env=env)
+
+    def start_repo(self):
+        self.git('init', '-q')
+        return self.repo
+
+    def commit(self, files, when, message='Refresh'):
+        for rel, text in files.items():
+            path = self.repo / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if isinstance(text, bytes):
+                path.write_bytes(text)
+            else:
+                path.write_text(text, encoding='utf-8', newline='')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', message, when=when)
+
+    def ics(self, events):
+        lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//test//test//PL',
+                 f'X-PLAN-GROUP:{self.GROUP}', 'X-PLAN-FACULTY:Cybernetyki', 'X-PLAN-TERM:term 2026-09-28',
+                 'X-PLAN-SEMESTER-START:20260928', 'X-PLAN-SEMESTER-END:20270222']
+        for i, (day, start, end, summary, kind, room) in enumerate(events):
+            lines += ['BEGIN:VEVENT', f'UID:{self.GROUP}-{i}@test',
+                      f'DTSTART:{day.replace("-", "")}T{start.replace(":", "")}00',
+                      f'DTEND:{day.replace("-", "")}T{end.replace(":", "")}00', f'SUMMARY:{summary}']
+            if kind:
+                lines.append(f'CATEGORIES:{kind}')
+            if room:
+                lines.append(f'LOCATION:{room}')
+            lines.append('END:VEVENT')
+        return '\r\n'.join(lines + ['END:VCALENDAR']) + '\r\n'
+
+    def current(self, text):
+        path = self.tt / '2026-27-zima' / f'{self.GROUP}.ics'
+        path.write_text(text, encoding='utf-8', newline='')
+        _, term = build.load_term(path)
+        return {self.GROUP: term}
+
+    def path(self):
+        return f'timetables/2026-27-zima/{self.GROUP}.ics'
+
+    def test_changes_are_diffed_like_the_page_and_metadata_commits_are_skipped(self):
+        self.start_repo()
+        base = [('2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '1.16/ 16'),
+                ('2026-10-06', '10:00', '11:35', 'Wychowanie fizyczne', 'Ćwiczenia', '')]
+        # the faculty lists Chemia twice: the page shows it once, so the diff must too
+        later = [('2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '314 S'),
+                 ('2026-10-06', '10:00', '11:35', 'Wychowanie fizyczne', 'Ćwiczenia', ''),
+                 ('2026-10-07', '12:00', '13:35', 'Chemia (Ćwiczenia)', 'Ćwiczenia', '2 S'),
+                 ('2026-10-07', '12:00', '13:35', 'Chemia (Ćwiczenia)', 'Ćwiczenia', '2 S')]
+        final = later[:-2]
+        self.commit({self.path(): self.ics(base)}, '2026-12-01T10:00:00+00:00')
+        self.commit({self.path(): self.ics(later)}, '2026-12-05T05:30:00+00:00')
+        self.commit({self.path(): self.ics(later).replace(
+            'X-PLAN-TERM:term 2026-09-28', 'X-PLAN-TERM:term 2026-09-28\r\nX-PLAN-GENERATED:20261206')},
+            '2026-12-06T05:30:00+00:00')
+        self.commit({self.path(): self.ics(final)}, '2026-12-08T05:30:00+00:00')
+        # another group still has Chemia: a subject no plan has today is never shown (likely a misparsed cell)
+        current = self.current(self.ics(final))
+        other = self.tt / '2026-27-zima' / 'WCY26KY2S1.ics'
+        other.write_text(self.ics(later[2:3] + [('2026-10-09', '08:00', '09:35', 'Matematyka', 'Wykład', '1.16/16')]).replace(self.GROUP, 'WCY26KY2S1'), encoding='utf-8', newline='')
+        current['WCY26KY2S1'] = build.load_term(other)[1]
+        feeds = build.build_history(self.repo, current, tz=dt.timezone.utc)
+        self.assertEqual(set(feeds), {self.GROUP, 'WCY26KY2S1'})
+        feed = feeds[self.GROUP]
+        self.assertEqual(set(feed), {'days', 'changes'})
+        self.assertEqual(feed['days'], 30)
+        self.assertEqual([c['at'] for c in feed['changes']], ['2026-12-08T05:30', '2026-12-05T05:30'])
+        newest, changed = feed['changes'][0], feed['changes'][1]
+        self.assertEqual(newest['added'], [])
+        self.assertEqual(newest['removed'], [['2026-10-07', '12:00', '13:35', 'Chemia', 'Ćwiczenia', '2 S']])
+        self.assertEqual(changed['added'], [
+            ['2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '314 S'],
+            ['2026-10-07', '12:00', '13:35', 'Chemia', 'Ćwiczenia', '2 S'],
+        ])
+        # a moved room shows on both lists; the sports centre gets its room name; the old room is normalised
+        self.assertEqual(changed['removed'], [['2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '1.16/16']])
+
+    def test_window_is_anchored_to_head_and_changes_are_capped(self):
+        self.start_repo()
+        days = ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09']
+        events = []
+        versions = []
+        for i in range(5):
+            events.append((days[i], '08:00', '09:35', f'Przedmiot {i}', 'Wykład', '314 S'))
+            versions.append(self.ics(events))
+        # head is 31 Dec; 30 days back is 1 Dec. The first two changes are older; the last three are inside.
+        for version, when in zip(versions, ['2026-11-20T12:00:00+00:00', '2026-11-25T12:00:00+00:00',
+                                            '2026-12-10T12:00:00+00:00', '2026-12-20T12:00:00+00:00',
+                                            '2026-12-30T12:00:00+00:00']):
+            self.commit({self.path(): version}, when)
+        current = self.current(versions[-1])
+        feed = build.build_history(self.repo, current, tz=dt.timezone.utc)[self.GROUP]
+        self.assertEqual([c['at'] for c in feed['changes']],
+                         ['2026-12-30T12:00', '2026-12-20T12:00', '2026-12-10T12:00'])
+        capped = build.build_history(self.repo, current, max_changes=2, tz=dt.timezone.utc)[self.GROUP]
+        self.assertEqual([c['at'] for c in capped['changes']], ['2026-12-30T12:00', '2026-12-20T12:00'])
+        short = build.build_history(self.repo, current, days=5, tz=dt.timezone.utc)[self.GROUP]
+        self.assertEqual(short['days'], 5)
+        self.assertEqual([c['at'] for c in short['changes']], ['2026-12-30T12:00'])
+
+    def test_staff_naming_and_malformed_versions_are_never_published(self):
+        self.start_repo()
+        good = self.ics([('2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '314 S')])
+        staff = self.ics([('2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '314 S, dr Jan Kowalski')])
+        broken = b'BEGIN:VCALENDAR\r\n\xff\xfe\r\nEND:VCALENDAR\r\n'
+        changed = self.ics([('2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '314 S'),
+                            ('2026-10-06', '10:00', '11:35', 'Fizyka', 'Ćwiczenia', '2 S')])
+        self.commit({self.path(): good}, '2026-12-01T10:00:00+00:00')
+        self.commit({self.path(): staff}, '2026-12-02T10:00:00+00:00')
+        self.commit({self.path(): broken}, '2026-12-03T10:00:00+00:00')
+        self.commit({self.path(): good}, '2026-12-04T10:00:00+00:00')
+        self.commit({self.path(): changed}, '2026-12-05T10:00:00+00:00')
+        feed = build.build_history(self.repo, self.current(changed), tz=dt.timezone.utc)[self.GROUP]
+        # the changed room/subject in the last commit is diffed against the last valid previous version
+        self.assertEqual(len(feed['changes']), 1)
+        self.assertEqual(feed['changes'][0]['added'], [['2026-10-06', '10:00', '11:35', 'Fizyka', 'Ćwiczenia', '2 S']])
+        self.assertNotIn('Kowalski', json.dumps(feed, ensure_ascii=False))
+
+    def test_old_lessons_keep_only_rooms_and_subjects_the_site_still_publishes(self):
+        self.start_repo()
+        old = self.ics([('2026-10-05', '08:00', '09:35', 'Fizyka', 'Laboratorium', '139 S;142 MaO; Kowk; Walcz; on-line'),
+                        ('2026-10-06', '16:00', '17:35', 'Walcz', '', '')])
+        new = self.ics([('2026-10-05', '10:00', '11:35', 'Fizyka', 'Laboratorium', '139 S;on-line')])
+        self.commit({self.path(): old}, '2026-12-01T10:00:00+00:00')
+        self.commit({self.path(): new}, '2026-12-05T10:00:00+00:00')
+        feed = build.build_history(self.repo, self.current(new), tz=dt.timezone.utc)[self.GROUP]
+        self.assertEqual(feed['changes'][0]['removed'],
+                         [['2026-10-05', '08:00', '09:35', 'Fizyka', 'Laboratorium', '139 S;on-line']])
+
+    def test_a_declined_title_names_a_person(self):
+        self.assertTrue(build.names_person('tylko podgrupa dra Kowiorskiego WEL25EX1N1 zamiast 24.01.2027'))
+        self.assertTrue(build._TITLED.search('zajęcia z drem Kowalskim'))
+        self.assertFalse(build.names_person('Hydraulika 12'))
+
+    def test_build_writes_the_feed_and_unhides_the_button_only_with_history(self):
+        start, end, first = '2026-09-28', '2027-02-22', '2026-10-05'
+        text = calendar(self.GROUP, start, end, first)
+        self.start_repo()
+        self.commit({self.path(): text}, '2026-12-01T10:00:00+00:00')
+        changed = text.replace('SUMMARY:Matematyka', 'SUMMARY:Matematyka\r\nLOCATION:314 S')
+        self.commit({self.path(): changed}, '2026-12-05T10:00:00+00:00')
+        (self.tt / '2026-27-zima' / f'{self.GROUP}.ics').write_text(changed, encoding='utf-8', newline='')
+        rc = build.main(['--timetables', str(self.tt), '--out', str(self.out), '--today', '2026-10-15',
+                         '--state', str(self.tmp / 'none.json'), '--only', self.GROUP, '--history', str(self.repo)])
+        self.assertEqual(rc, 0)
+        feed = json.loads((self.out / self.GROUP / 'zmiany.json').read_text(encoding='utf-8'))
+        self.assertEqual(feed['days'], 30)
+        self.assertEqual(len(feed['changes']), 1)
+        self.assertEqual(feed['changes'][0]['at'], '2026-12-05T11:00')
+        self.assertEqual(feed['changes'][0]['added'], [['2026-10-05', '08:00', '09:35', 'Matematyka', '', '314 S']])
+        page = (self.out / self.GROUP / 'index.html').read_text(encoding='utf-8')
+        tag = re.search(r'<button[^>]*id="historyBtn"[^>]*>', page).group(0)
+        self.assertNotIn(' hidden', tag)
+        self.assertNotIn('@@', page)
+
+        plain = self.tmp / 'plain'
+        self.assertEqual(build.main(['--timetables', str(self.tt), '--out', str(plain), '--today', '2026-10-15',
+                                     '--state', str(self.tmp / 'none.json')]), 0)
+        self.assertFalse((plain / self.GROUP / 'zmiany.json').exists())
+        plain_tag = re.search(r'<button[^>]*id="historyBtn"[^>]*>',
+                              (plain / self.GROUP / 'index.html').read_text(encoding='utf-8')).group(0)
+        self.assertIn(' hidden', plain_tag)
+
+    def test_history_that_is_missing_or_not_a_repository_fails_the_build(self):
+        (self.tt / '2026-27-zima' / f'{self.GROUP}.ics').write_text(
+            calendar(self.GROUP, '2026-09-28', '2027-02-22', '2026-10-05'), encoding='utf-8', newline='')
+        with self.assertRaisesRegex(build.BuildError, '--history'):
+            build.build(self.tt, self.out, today=D(2026, 10, 15), history=self.tmp / 'missing')
+        with self.assertRaisesRegex(build.BuildError, '--history'):
+            build.build(self.tt, self.out, today=D(2026, 10, 15), history=self.repo)  # an empty repo has no commit
+
+    def test_pages_workflow_fetches_full_data_history_and_passes_it_to_both_builds(self):
+        workflow = (ROOT / '.github' / 'workflows' / 'pages.yml').read_text(encoding='utf-8')
+        data_step = workflow.split('- id: data', 1)[1].split('Scrub staff names', 1)[0]
+        self.assertIn('fetch-depth: 0', data_step)
+        for step, end in (('Build the production site', 'Build the dev preview'), ('Build the dev preview', 'Link production')):
+            body = workflow.split(f'- name: {step}', 1)[1].split(f'- name: {end}', 1)[0]
+            self.assertIn('data/.git', body)
+            self.assertIn('grep -q -- --history', body)
+            self.assertIn('history=(--history data)', body)
+            self.assertIn('"${history[@]}"', body)
 
 
 class RemindersTest(unittest.TestCase):

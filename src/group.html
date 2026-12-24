@@ -746,25 +746,6 @@
   .session-banner b { color: var(--t1); font-weight: 600; }
   .session-banner span { max-width: 42ch; }
 
-  /* breaks and exam periods come from the faculty calendar as "-" blocks: they are not classes */
-  .week-notes { display: grid; gap: var(--sp-2); }
-  .week-note {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-3) var(--sp-4);
-    border-radius: var(--r-card);
-    background: var(--s2);
-    box-shadow: var(--edge), 0 0 0 1px var(--line-2);
-    color: var(--t2);
-    font-size: var(--fs-13);
-  }
-  .week-note .i { flex: none; width: 20px; height: 20px; color: var(--t3); }
-  .week-note .week-note-text { display: grid; gap: 1px; min-width: 0; }
-  .week-note b { color: var(--t1); font-weight: 600; }
-  .week-note.session { background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent-ring); }
-  .week-note.session .i { color: var(--accent); }
-  .week-note .link { margin-left: auto; flex: none; }
   .week-empty { margin: var(--sp-2) 0 0; font-size: var(--fs-13); color: var(--t2); }
   .day-note { padding: 1px 8px; border-radius: var(--r-pill); background: var(--s3); color: var(--t2); font-size: var(--fs-12); font-weight: 600; }
 
@@ -1150,10 +1131,9 @@
   .notice-actions { display: flex; gap: var(--sp-2); }
 
   /* ================= notifications: one stack above the plan ================= */
-  /* the page's notices, a load error and the week's breaks and exam periods, in one card style, most important
-     first; toasts come out of the same place (just under the bar) */
+  /* the page's notices and a load error, in one card style, most important first; toasts come out of the same place (just under the bar) */
   .notices { display: grid; gap: var(--sp-2); }
-  .notices:has(> .notice:not([hidden]), > #weekNotes:not(:empty)) { padding-block: var(--sp-2) var(--sp-3); }
+  .notices:has(> .notice:not([hidden])) { padding-block: var(--sp-2) var(--sp-3); }
   .notices .notice { margin-top: 0; }
   .notices .session-banner {
     display: flex;
@@ -1169,7 +1149,6 @@
   }
   .notices .session-banner .i { flex: none; width: 20px; height: 20px; color: var(--warn); }
   .notices .session-banner span { max-width: none; }
-  #weekNotes:empty, body[data-view="list"] #weekNotes, body[data-view="month"] #weekNotes { display: none; }
   .link {
     min-height: 32px;
     padding: 4px 10px;
@@ -1442,13 +1421,17 @@
   .bar-track, .bar-fill { display: block; }
   .bar-track { height: 10px; border-radius: 4px; background: var(--s3); overflow: hidden; }
   .bar-fill { height: 100%; width: calc(var(--w, 0) * 1%); border-radius: 4px; background: var(--t3); transform-origin: left; animation: grow-x var(--dur-slow) var(--ease-out) backwards; }
+  /* hours per week, one column each; a column opens its week */
   .cols { display: flex; align-items: flex-end; gap: 2px; height: 120px; margin-top: var(--sp-2); padding-bottom: 1px; border-bottom: 1px solid var(--line-2); }
-  .cols span { flex: 1; min-height: 1px; height: calc(var(--h, 0) * 1%); border-radius: 4px 4px 0 0; background: var(--t3); transform-origin: bottom; animation: grow-y var(--dur-slow) var(--ease-out) backwards; }
+  .cols button { flex: 1; display: flex; align-items: flex-end; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 4px 4px 0 0; background: none; cursor: pointer; }
+  .cols button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cols span { width: 100%; min-height: 1px; height: calc(var(--h, 0) * 1%); border-radius: 4px 4px 0 0; background: var(--t3); transform-origin: bottom; animation: grow-y var(--dur-slow) var(--ease-out) backwards; }
+  @media (hover: hover) { .cols button:hover span { background: var(--t2); } }
+  @keyframes grow-y { from { transform: scaleY(0); } }
+  .cols button.is-cur span { background: var(--accent); }
+  .cols-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-12); color: var(--t3); font-variant-numeric: tabular-nums; }
   /* the charts grow from their baseline when they are drawn */
   @keyframes grow-x { from { transform: scaleX(0); } }
-  @keyframes grow-y { from { transform: scaleY(0); } }
-  .cols span.is-cur { background: var(--accent); }
-  .cols-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-12); color: var(--t3); font-variant-numeric: tabular-nums; }
   .facts-list { display: grid; gap: 6px; margin: 0; }
   .facts-list div { display: flex; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-13); }
   .facts-list dt { color: var(--t2); }
@@ -1655,6 +1638,7 @@
   .rows { list-style: none; margin: var(--sp-2) 0 0; padding: 0; border-radius: var(--r-card); background: var(--s3); overflow: hidden; }
   .rows li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px var(--sp-3); align-items: baseline; padding: 10px var(--sp-4); font-size: var(--fs-13); }
   .rows li + li { border-top: 1px solid var(--line); }
+  .history-sub { margin: var(--sp-3) 0 0; font-size: var(--fs-13); font-weight: 600; color: var(--t2); }
   .rows .t { font-weight: 600; font-variant-numeric: tabular-nums; }
   .rows .m { color: var(--t2); }
   .rows .x { color: var(--t2); text-align: right; font-variant-numeric: tabular-nums; }
@@ -1995,11 +1979,43 @@
   .tm-tool:nth-child(3) { animation-delay: 0.24s; }
   .tm-tool span { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; background: var(--s2); box-shadow: var(--edge); color: var(--accent-text); }
   .tm-tool .i { width: 24px; height: 24px; }
+  /* "Co nowego" demos: a tool button pressed */
+  .tm-btn { flex-direction: row; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; font-size: var(--fs-15); font-weight: 600; color: var(--t1); }
+  .tm-btn::before { content: none; }
+  .tm-btn .i { width: 20px; height: 20px; color: var(--accent-text); }
+  /* the result pill of a tapped button, in step with .tm-tap */
+  .tm-res-tap { animation: tm-list 4.2s var(--ease-out) infinite; }
+  /* a QR code draws in row by row, a viewfinder snaps on, a scan line sweeps, the corners turn green, the plan opens */
+  .tm-qr { position: absolute; left: 50%; top: 24px; width: 104px; height: 104px; margin-left: -52px; padding: 9px; border-radius: 14px; background: #fff; box-shadow: var(--edge), 0 8px 24px rgb(0 0 0 / 0.25); animation: tm-qr-in 5s var(--ease-out) infinite; }
+  .tm-qr svg { display: block; width: 100%; height: 100%; fill: #1d1d1f; animation: tm-qr-draw 5s infinite; }
+  .tm-qr-scan { position: absolute; left: 4px; right: 4px; top: 6px; height: 3px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 12px 3px color-mix(in srgb, var(--accent) 60%, transparent); opacity: 0; animation: tm-qr-scan 5s var(--ease-out) infinite; }
+  .tm-qr-c {
+    position: absolute; width: 20px; height: 20px; border: 3px solid var(--accent); opacity: 0;
+    top: calc(50% - 10px + var(--dy) * 58px); left: calc(50% - 10px + var(--dx) * 58px);
+    border-radius: 2px; animation: tm-qr-frame 5s var(--ease-out) infinite;
+  }
+  .tm-qr-c.tl { --dx: -1; --dy: -1; border-right: 0; border-bottom: 0; }
+  .tm-qr-c.tr { --dx: 1; --dy: -1; border-left: 0; border-bottom: 0; }
+  .tm-qr-c.bl { --dx: -1; --dy: 1; border-right: 0; border-top: 0; }
+  .tm-qr-c.br { --dx: 1; --dy: 1; border-left: 0; border-top: 0; }
+  .tm-res-qr { animation: tm-qr-pill 5s var(--ease-out) infinite; }
+  @keyframes tm-qr-in { 0% { opacity: 0; transform: scale(0.9); } 6%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(0.96); } }
+  @keyframes tm-qr-draw { 0%, 6% { clip-path: inset(0 0 100% 0); animation-timing-function: steps(21, end); } 30%, 100% { clip-path: inset(0); } }
+  @keyframes tm-qr-frame {
+    0%, 32% { opacity: 0; transform: translate(calc(var(--dx) * 8px), calc(var(--dy) * 8px)); }
+    40%, 62% { opacity: 1; transform: none; border-color: var(--accent); }
+    68%, 90% { opacity: 1; transform: none; border-color: var(--free); }
+    97%, 100% { opacity: 0; transform: none; border-color: var(--free); }
+  }
+  @keyframes tm-qr-scan { 0%, 38% { opacity: 0; transform: none; } 42% { opacity: 1; transform: none; } 62% { opacity: 1; transform: translateY(89px); } 66%, 100% { opacity: 0; transform: translateY(89px); } }
+  @keyframes tm-qr-pill { 0%, 64% { opacity: 0; transform: translateY(10px) scale(0.97); } 72%, 90% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateY(10px) scale(0.97); } }
   @keyframes tm-pop { from { opacity: 0; transform: translateY(10px) scale(0.9); } to { opacity: 1; transform: none; } }
 
   @media (prefers-reduced-motion: reduce) {
     .tm-rail, .tm-finger, .tm-pill, .tm-list, .tm-tap, .tm-pick, .tm-found, .tm-tool, .tm-mapbtn, .tm-roomlink, .tm-mini, .tm-pin, .tm-tap2, .tm-free, .tm-bars i, .tm-frchips .on, .tm-frbar .f, .tm-swap > span, .tm-list span, .tm-found span, .tm-facts span,
-    .tm-ptile-on, .tm-chips, .tm-chip-pick, .tm-res, .tm-chipbtn, .tm-bubble, .tm-printer, .tm-paper { animation: none; }
+    .tm-ptile-on, .tm-chips, .tm-chip-pick, .tm-res, .tm-chipbtn, .tm-bubble, .tm-printer, .tm-paper, .tm-res-tap, .tm-qr, .tm-qr svg, .tm-qr-scan, .tm-qr-c, .tm-res-qr { animation: none; }
+    .tm-qr-c, .tm-res-qr, .tm-res-tap { opacity: 1; }
+    .tm-qr-scan { display: none; }
     .tm-chips, .tm-res, .tm-bubble { opacity: 1; }
     .tm-paper { transform: none; }
     .semprog .wk { transition: opacity var(--dur-fast); }
@@ -2071,7 +2087,6 @@
     .week .skel { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 12px; }
     .week .skel-col + .skel-col { display: block; }
     .week .session-banner { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--sp-3); }
-    .week-note { padding: 10px var(--sp-4); }
     .week .colbg {
       display: block;
       grid-column: var(--col);
@@ -2096,7 +2111,9 @@
       padding: var(--sp-3) var(--sp-2) var(--sp-2);
     }
     .week .dow { min-width: 0; font-size: var(--fs-17); }
-    .week .dsub { order: 1; flex: 1 0 100%; display: flex; gap: var(--sp-2); align-items: baseline; }
+    /* six or seven narrow columns: the parts wrap whole ("24 gru", "Przerwa"), never inside a word */
+    .week .dsub { order: 1; flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px var(--sp-2); align-items: baseline; }
+    .week .dsub > * { white-space: nowrap; }
     .week .date { font-size: var(--fs-13); }
     .week .count, .week .empty-day { margin-left: 0; font-size: var(--fs-13); }
     .week .daymap { margin-left: auto; padding: 2px 6px; }
@@ -2115,6 +2132,7 @@
       grid-row: calc(var(--row, 1) + 1 + var(--off, 0));
       grid-template-columns: 4px minmax(0, 1fr);
       grid-template-areas: "cap time" "cap info";
+      grid-template-rows: auto 1fr;  /* a card stretched to its row's tallest keeps its text together at the top */
       gap: 6px var(--sp-3);
       padding: 14px var(--sp-4) var(--sp-4) 14px;
       border-radius: var(--r-card);
@@ -2129,6 +2147,10 @@
     .week .lesson .time .end { display: inline; }
     .week .lesson .time .end::before { content: '–'; }
     .week .lesson .time .dur { display: inline; margin: 0 0 0 auto; padding-left: var(--sp-2); }
+    /* six or seven columns: a card too narrow for "08:00–09:35  95 min" on one line drops the length (the end time
+       says it) instead of wrapping it under the time */
+    .week .lesson { container-type: inline-size; }
+    @container (max-width: 200px) { .week .lesson .time .dur { display: none; } }
     .week .lesson .tick { margin: 0 0 0 6px; align-self: center; }
     .week .lesson .info { grid-area: info; }
     .week .lesson .subj { font-size: var(--fs-15); }
@@ -2325,6 +2347,8 @@
   <symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
   <symbol id="i-calendar-x" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m14 14-4 4"/><path d="m10 14 4 4"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol>
   <symbol id="i-calendar-plus" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M3 10h18"/><path d="M16 19h6"/><path d="M19 16v6"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></symbol>
@@ -2375,7 +2399,8 @@
         <button class="dl" id="extrasBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-calendar-plus"/></svg>Moje dodatkowe zajęcia</button>
         <button class="dl" id="tourBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-help"/></svg>Jak korzystać</button>
         <button class="dl" id="qrBtn" type="button" aria-haspopup="dialog"@@QR@@><svg class="i" aria-hidden="true" focusable="false"><use href="#i-qr"/></svg>Kod QR</button>
-        <span id="installRow" hidden><button class="dl" id="installBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Zainstaluj aplikację</button><span id="installHint" class="muted"></span></span>
+        <button class="dl" id="saveBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-wifi-off"/></svg><span id="saveBtnText">Zapisz na urządzeniu</span></button>
+        <span id="installRow" hidden><button class="dl" id="installBtn" type="button" hidden><svg class="i" aria-hidden="true" focusable="false"><use href="#i-smartphone"/></svg>Zainstaluj aplikację</button><span id="installHint" class="muted"></span></span>
       </div>
       <div class="toolpanel" id="tp-export" role="tabpanel" aria-labelledby="tt-export" hidden>
         <a class="dl" id="icsLink" href="plan.ics" download="plan-@@GROUP@@.ics"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Pobierz plan (.ics)</a>
@@ -2389,6 +2414,7 @@
         <button class="dl" id="compareBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-users"/></svg>Porównaj grupy</button>
         <button class="dl" id="roomsBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-door"/></svg>Wolne sale</button>
         <button class="dl" id="profileBtn" type="button" aria-haspopup="dialog"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-scatter"/></svg>Mapa planów</button>
+        <button class="dl" id="historyBtn" type="button" aria-haspopup="dialog"@@HISTORY@@><svg class="i" aria-hidden="true" focusable="false"><use href="#i-rotate-ccw"/></svg>Historia zmian</button>
       </div>
       </div>
       <div class="scrim" id="toolsScrim"></div>
@@ -2450,7 +2476,6 @@
       <span class="notice-text" id="hiddenText"></span>
       <span class="notice-actions"><button class="link" id="hiddenEdit" type="button">Zmień</button></span>
     </div>
-    <div class="week-notes" id="weekNotes"></div>
   </section>
 
   <section class="week wrap" id="weekBody" aria-label="Zajęcia w wybranym tygodniu">
@@ -2636,7 +2661,7 @@
         <div class="tm-tools">
           <div class="tm-tool"><span><svg class="i" focusable="false"><use href="#i-calendar-plus"/></svg></span>Kalendarz</div>
           <div class="tm-tool"><span><svg class="i" focusable="false"><use href="#i-user"/></svg></span>Moje przedmioty</div>
-          <div class="tm-tool"><span><svg class="i" focusable="false"><use href="#i-download"/></svg></span>Aplikacja</div>
+          <div class="tm-tool"><span><svg class="i" focusable="false"><use href="#i-smartphone"/></svg></span>Aplikacja</div>
         </div>
       </div>
       <h3>Plan na Twoich zasadach</h3>
@@ -2649,6 +2674,50 @@
     <div class="tour-actions">
       <button class="tour-skip" id="tourSkip" type="button">Pomiń</button>
       <button class="tour-next" id="tourNext" type="button">Dalej</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- "Co nowego": once per release, for visitors who have seen the tour. A release with new slides bumps data-version. -->
+<dialog class="sheet tour" id="newsSheet" data-version="2.2.0" aria-labelledby="newsTitle">
+  <div class="sheet-head" id="newsHead">
+    <span class="grab" aria-hidden="true"></span>
+    <h2 id="newsTitle">Co nowego w PlanWAT</h2>
+    <button class="round round-sm" id="newsClose" type="button" aria-label="Zamknij"><svg class="i" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="tour-track" id="newsTrack" tabindex="0" aria-label="Nowości, przesuwaj w bok">
+    <section class="tour-slide" aria-label="Nowość 1 z 3">
+      <div class="tour-art" aria-hidden="true">
+        <div class="tm-card tm-pick tm-btn"><svg class="i" focusable="false"><use href="#i-rotate-ccw"/></svg>Historia zmian</div>
+        <span class="tm-tap"></span>
+        <div class="tm-found"><b>Zmiana planu, 19.12</b><span><em>+ Obrona powietrzna</em>wt 22.12 · 11:40</span><span><em>− Obrona powietrzna</em>wt 22.12 · 13:30</span></div>
+      </div>
+      <h3>Historia zmian planu</h3>
+      <p>Co się zmieniło w planie Twojej grupy w ostatnich 30 dniach: dodane, usunięte i przeniesione zajęcia. Znajdziesz ją w Narzędziach, w zakładce Analiza.</p>
+    </section>
+    <section class="tour-slide" aria-label="Nowość 2 z 3">
+      <div class="tour-art" aria-hidden="true">
+        <div class="tm-qr"><svg viewBox="0 0 21 21" focusable="false"><path d="M0 0h7v1h-7zM8 0h1v1h-1zM10 0h3v1h-3zM14 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h2v1h-2zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM11 2h1v1h-1zM14 2h1v1h-1zM16 2h3v1h-3zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h3v1h-3zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM11 4h1v1h-1zM14 4h1v1h-1zM16 4h3v1h-3zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h4v1h-4zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h7v1h-7zM11 7h2v1h-2zM0 8h4v1h-4zM6 8h1v1h-1zM8 8h6v1h-6zM16 8h3v1h-3zM20 8h1v1h-1zM2 9h4v1h-4zM7 9h1v1h-1zM10 9h6v1h-6zM17 9h1v1h-1zM20 9h1v1h-1zM2 10h3v1h-3zM6 10h1v1h-1zM11 10h1v1h-1zM17 10h1v1h-1zM19 10h2v1h-2zM1 11h2v1h-2zM4 11h1v1h-1zM7 11h1v1h-1zM11 11h1v1h-1zM14 11h1v1h-1zM16 11h2v1h-2zM19 11h1v1h-1zM0 12h2v1h-2zM4 12h3v1h-3zM8 12h2v1h-2zM12 12h1v1h-1zM8 13h1v1h-1zM10 13h2v1h-2zM14 13h2v1h-2zM17 13h1v1h-1zM19 13h2v1h-2zM0 14h7v1h-7zM9 14h1v1h-1zM11 14h2v1h-2zM15 14h3v1h-3zM0 15h1v1h-1zM6 15h1v1h-1zM10 15h1v1h-1zM17 15h4v1h-4zM0 16h1v1h-1zM2 16h3v1h-3zM6 16h1v1h-1zM10 16h1v1h-1zM12 16h3v1h-3zM17 16h4v1h-4zM0 17h1v1h-1zM2 17h3v1h-3zM6 17h1v1h-1zM8 17h1v1h-1zM10 17h2v1h-2zM14 17h1v1h-1zM16 17h4v1h-4zM0 18h1v1h-1zM2 18h3v1h-3zM6 18h1v1h-1zM8 18h2v1h-2zM12 18h1v1h-1zM14 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h3v1h-3zM13 19h1v1h-1zM15 19h2v1h-2zM20 19h1v1h-1zM0 20h7v1h-7zM8 20h3v1h-3zM13 20h1v1h-1zM15 20h3v1h-3z"/></svg><span class="tm-qr-scan"></span><i class="tm-qr-c tl"></i><i class="tm-qr-c tr"></i><i class="tm-qr-c bl"></i><i class="tm-qr-c br"></i></div>
+        <div class="tm-res tm-res-qr"><b>Zeskanowano</b>Otwieram plan WCY26KY3S1</div>
+      </div>
+      <h3>Kod QR planu</h3>
+      <p>„Kod QR” w Narzędziach pokazuje kod z adresem planu Twojej grupy. Pokaż go znajomym albo pobierz i wydrukuj — po zeskanowaniu plan otworzy się od razu.</p>
+    </section>
+    <section class="tour-slide" aria-label="Nowość 3 z 3">
+      <div class="tour-art" aria-hidden="true">
+        <div class="tm-card tm-pick tm-btn"><svg class="i" focusable="false"><use href="#i-calendar-plus"/></svg>Dodaj do planu</div>
+        <span class="tm-tap"></span>
+        <div class="tm-res tm-res-tap"><b>Odrabianie</b>Ćw. nr 4 · WCY26KY2S1 · śr 09:50</div>
+      </div>
+      <h3>Odrabianie w Twoim planie</h3>
+      <p>Znalazłeś w „Gdzie odrobić?” zajęcia innej grupy? „Dodaj do planu” wpisze je do Twojego planu. Dotknięcie wiersza otwiera je w planie tamtej grupy, a dodane zajęcia usuniesz jednym dotknięciem.</p>
+    </section>
+  </div>
+  <div class="tour-foot">
+    <div class="tour-dots" id="newsDots"></div>
+    <div class="tour-actions">
+      <button class="tour-skip" id="newsSkip" type="button">Pomiń</button>
+      <button class="tour-next" id="newsNext" type="button">Dalej</button>
     </div>
   </div>
 </dialog>
@@ -2701,7 +2770,7 @@
   var finePointer = mq('(hover: hover) and (pointer: fine)');
   var gridQuery = mql('(min-width: 1080px)');
   function isGrid() { return !!(gridQuery && gridQuery.matches); }
-  var state = { weekIndex: 0, currentIndex: 0, data: null, official: null, byDate: {}, officialByDate: {}, dir: 0, focus: null, pending: null, booted: false, liveTarget: null, subjects: [], hidden: [], rawText: '', days: DAY_ORDER, view: 'week', showPast: false, month: null, breaks: [], sessionRanges: [], extraItems: [], extraTitles: [] };
+  var state = { weekIndex: 0, currentIndex: 0, data: null, official: null, byDate: {}, officialByDate: {}, dir: 0, focus: null, pending: null, booted: false, liveTarget: null, subjects: [], hidden: [], rawText: '', days: DAY_ORDER, view: 'week', showPast: false, month: null, sessionRanges: [], extraItems: [], extraTitles: [] };
   var revealIO = null;
 
   function noop() {}
@@ -2993,38 +3062,11 @@
     $('nextBtn').disabled = state.weekIndex === d.weeks.length - 1;
     $('todayBtn').classList.toggle('show', state.weekIndex !== state.currentIndex);
 
-    var weekStart = week.monday, weekEnd = isoOf(addDays(monday, 6));
-    var notes = [];
-    (state.breaks || []).forEach(function (r) {
-      if (r.from <= weekEnd && r.to >= weekStart) notes.push({ kind: 'break', range: r });
-    });
-    (state.sessionRanges || []).forEach(function (r) {
-      if (r.from <= weekEnd && r.to >= weekStart) notes.push({ kind: 'session', range: r });
-    });
-    notes.sort(function (a, b) { return a.range.from < b.range.from ? -1 : a.range.from > b.range.from ? 1 : 0; });
-
     var body = $('weekBody');
     body.replaceChildren();
     body.classList.remove('is-entering');
     body.setAttribute('data-dir', state.dir > 0 ? 'next' : state.dir < 0 ? 'prev' : 'none');
 
-    /* the week's breaks and exam periods are notifications: they join the stack above the plan */
-    var notesBox = $('weekNotes');
-    notesBox.replaceChildren();
-    notes.forEach(function (n) {
-      var note = el('div', 'week-note' + (n.kind === 'session' ? ' session' : ''));
-      note.appendChild(icon(n.kind === 'session' ? 'clock' : 'calendar-x'));
-      var noteText = note.appendChild(el('span', 'week-note-text'));
-      noteText.appendChild(el('b', null, n.range.label));
-      noteText.appendChild(el('span', null, shortDate(n.range.from) + (n.range.from === n.range.to ? '' : ' – ' + shortDate(n.range.to))));
-      if (n.kind === 'session') {
-        var open = el('button', 'link', 'Terminy');
-        open.type = 'button';
-        open.addEventListener('click', function () { openSession(); });
-        note.appendChild(open);
-      }
-      notesBox.appendChild(note);
-    });
     var off = 0;
     if (!total) {
       /* an unpublished plan is already said by #staleNotice in the stack: the week only shows that it is empty */
@@ -3070,7 +3112,7 @@
       var sub = el('span', 'dsub');
       sub.appendChild(el('span', 'date', fmtDayDate(dt)));
       if (lessons.length) sub.appendChild(el('span', 'count', blocks(lessons.length)));
-      else sub.appendChild(el('span', 'empty-day', 'Brak zajęć'));
+      else if (!marks.length) sub.appendChild(el('span', 'empty-day', 'Brak zajęć'));  /* a break says it already */
       if (marks.length) sub.appendChild(el('span', 'day-note', marks.some(isBreakLesson) ? 'Przerwa' : 'Sesja'));
       appendDayMap(sub, dtIso, lessons);
       head.appendChild(sub);
@@ -3651,9 +3693,10 @@
     });
   }
 
-  /* ================= first-visit tour (touch layouts) and the "Jak korzystać" button ================= */
-  function initTour() {
-    var d = $('tourSheet'), track = $('tourTrack'), dotsBox = $('tourDots'), nextBtn = $('tourNext'), skipBtn = $('tourSkip'), opener = null;
+  /* ================= first-visit tour, "Jak korzystać" and "Co nowego": one swipeable sheet of slides ================= */
+  /* p: the sheet's id prefix (tourSheet, tourTrack, ...); returns open(opener) */
+  function slideSheet(p, step, doneLabel) {
+    var d = $(p + 'Sheet'), track = $(p + 'Track'), dotsBox = $(p + 'Dots'), nextBtn = $(p + 'Next'), skipBtn = $(p + 'Skip'), opener = null;
     var last = track.children.length - 1, dots = [], pending = -1; /* pending: the slide a smooth scroll is heading to */
     function current() { return Math.max(0, Math.min(last, Math.round(track.scrollLeft / Math.max(1, track.clientWidth)))); }
     /* a second tap while a slide is still gliding jumps instead: the browser drops a smooth scroll started mid-glide */
@@ -3666,7 +3709,7 @@
       (function (n) {
         var b = el('button');
         b.type = 'button';
-        b.setAttribute('aria-label', 'Krok ' + (n + 1) + ' z ' + (last + 1));
+        b.setAttribute('aria-label', step + ' ' + (n + 1) + ' z ' + (last + 1));
         b.addEventListener('click', function () { goTo(n); });
         dotsBox.appendChild(b);
         dots.push(b);
@@ -3676,7 +3719,7 @@
       var n = current();
       if (n === pending) pending = -1;
       dots.forEach(function (b, k) { b.setAttribute('aria-current', String(k === n)); track.children[k].classList.toggle('is-on', k === n); });
-      nextBtn.textContent = n === last ? 'Zaczynamy' : 'Dalej';
+      nextBtn.textContent = n === last ? doneLabel : 'Dalej';
       skipBtn.hidden = n === last;
     }
     var ticking = false;
@@ -3694,24 +3737,30 @@
       if (e.key === 'ArrowRight' && current() < last) { goTo(current() + 1); e.preventDefault(); }
       else if (e.key === 'ArrowLeft' && current() > 0) { goTo(current() - 1); e.preventDefault(); }
     });
-    initDialog(d, $('tourHead'), $('tourClose'), function () {
+    initDialog(d, $(p + 'Head'), $(p + 'Close'), function () {
       if (opener && document.body.contains(opener)) opener.focus({ preventScroll: true });
       opener = null;
     });
-    function open(from) {
-      if (d.open || sheet.open || tool.open) return;
+    return function open(from) {
+      if (d.open || sheet.open || tool.open || $('tourSheet').open || $('newsSheet').open) return;
       opener = from || null;
       d.showModal();
       track.scrollLeft = 0;
       update();
       sheetIn(d);
       nextBtn.focus({ preventScroll: true });
-      store.set('tour', 1);
-    }
-    $('tourBtn').addEventListener('click', function (e) { open(e.currentTarget); });
-    /* once per browser, on every layout; automated browsers get it with ?tour=1 */
-    var auto = !store.get('tour', 0) && (!navigator.webdriver || /[?&]tour=1(&|$)/.test(location.search));
-    if (auto) setTimeout(function () { if (!document.hidden && state.view === 'week') open(null); }, 1400);
+    };
+  }
+  function initTour() {
+    var openTour = slideSheet('tour', 'Krok', 'Zaczynamy'), openNews = slideSheet('news', 'Nowość', 'Gotowe');
+    var news = $('newsSheet').getAttribute('data-version');
+    $('tourBtn').addEventListener('click', function (e) { store.set('tour', 1); openTour(e.currentTarget); });
+    /* each once per browser, on every layout, only on the week view; automated browsers need ?tour=1 / ?news=1 */
+    function later(fn) { setTimeout(function () { if (!document.hidden && state.view === 'week') fn(); }, 1400); }
+    var asked = function (name) { return !navigator.webdriver || new RegExp('[?&]' + name + '=1(&|$)').test(location.search); };
+    /* a first visit: everything is new to them, so the tour stands in for this release's news too */
+    if (!store.get('tour', 0)) { if (asked('tour')) later(function () { store.set('tour', 1); store.set('news', news); openTour(null); }); }
+    else if (store.get('news', '') !== news && asked('news')) later(function () { store.set('news', news); openNews(null); });
   }
 
   /* ================= tools: everything below is free and works without an account ================= */
@@ -3913,6 +3962,8 @@
   function initTool() {
     tool = $('toolSheet');
     initDialog(tool, $('toolHead'), $('toolClose'), function () {
+      var hash = parseHash(location.hash);
+      if (hash && hash.kind === 'tool') writeWeekHash(state.weekIndex);  /* the sheet is closed: its link goes away */
       if (toolOpener && document.body.contains(toolOpener)) toolOpener.focus({ preventScroll: true });
       toolOpener = null;
     });
@@ -4302,6 +4353,58 @@
     });
   }
 
+  /* ---------- server-built plan history (zmiany.json from the data branch's git history) ---------- */
+  var historyFeed = null;
+  function historyRow(l) {
+    var dash = l[3] === '-' || l[3] === '–';
+    var label = dash ? (l[4] || 'Rezerwacja') : l[3];
+    var type = dash ? '' : l[4];
+    return rowItem(shortDate(l[0]), l[1] + '–' + l[2] + ' · ' + label + (type ? ' · ' + type : ''),
+                   l[5] && l[5] !== '-' ? l[5] : '');
+  }
+  function drawHistory(body, feed) {
+    body.replaceChildren();
+    var days = Number(feed && feed.days) || 30;
+    para(body, 'Zmiany planu z ostatnich ' + days + ' dni, od najnowszej. Zajęcia, którym zmieniła się sala albo godzina, są na obu listach.', 'muted');
+    if (planFile !== 'plan.ics') para(body, 'Historia dotyczy bieżącego semestru grupy.', 'muted');
+    var changes = (feed && feed.changes) || [];
+    if (!changes.length) {
+      para(body, 'Brak zmian w planie w ostatnich ' + days + ' dniach.', 'muted');
+      return;
+    }
+    changes.forEach(function (change) {
+      var at = String((change && change.at) || '');
+      var title = at.length >= 10 ? fmtFullDate(at.slice(0, 10)) : 'Zmiana';
+      if (at.length >= 16) title += ', ' + at.slice(11, 16);
+      h3(body, title);
+      [['Nowe lub przeniesione', change.added || []], ['Usunięte lub przeniesione', change.removed || []]].forEach(function (sec) {
+        if (!sec[1].length) return;
+        para(body, sec[0] + ' (' + sec[1].length + ')', 'history-sub');
+        var ul = body.appendChild(el('ul', 'rows'));
+        sec[1].forEach(function (l) { ul.appendChild(historyRow(l)); });
+      });
+    });
+    para(body, 'Listy pochodzą z kolejnych wersji kalendarza grupy publikowanych po odświeżeniu planów.', 'muted');
+  }
+  function openHistory() {
+    openTool('Historia zmian', function (body) {
+      if (historyFeed) { drawHistory(body, historyFeed); return; }
+      skeleton(body, 'rows', 'Wczytywanie historii zmian…');
+      fetch('zmiany.json', { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (feed) {
+        historyFeed = feed;
+        if (!tool || !tool.open || $('toolTitle').textContent !== 'Historia zmian') return;
+        drawHistory(body, feed);
+      }, function () {
+        if (!tool || !tool.open || $('toolTitle').textContent !== 'Historia zmian') return;
+        body.replaceChildren();
+        para(body, 'Nie udało się wczytać historii zmian. Spróbuj ponownie później.', 'muted');
+      });
+    });
+  }
+
   /* ---------- share and calendar ---------- */
   function sharePlan() {
     var url = location.href.split('#')[0];
@@ -4440,17 +4543,28 @@
   }
 
   /* ---------- exam session: individual exams and credits, not the whole "Sesja ..." blocks ---------- */
-  function openSession() {
-    var kind = 'all', past = false, remind = 15;
+  function openSession(link) {
+    if (!link || link.kind !== 'tool' || link.tool !== 'sesja') link = null;
+    var p = (link && link.params) || {};
+    var kind = ['all', 'exam', 'credit'].indexOf(p.kind) >= 0 ? p.kind : 'all';
+    var past = p.past === '1';
+    var remind = [0, 15, 30, 60, 1440].indexOf(Number(p.remind)) >= 0 ? Number(p.remind) : 15;
     var today = todayIso();
     var semesterStart = (state.official.meta && state.official.meta.semesterStart) || state.official.weeks[0].monday;
     var all = PI.session(state.official, today, { from: semesterStart });
+    function sessionParams() {
+      var out = { kind: kind };
+      if (past) out.past = '1';
+      out.remind = String(remind);
+      return out;
+    }
     function refocus(id) {
       var row = $(id);
       var on = row && row.querySelector('[aria-pressed="true"]');
       if (on) on.focus({ preventScroll: true });
     }
     function draw() {
+      replaceToolHash('sesja', sessionParams());
       openTool('Sesja egzaminacyjna', function (body) {
         if (state.sessionRanges.length) {
           var ranges = state.sessionRanges.map(function (r) {
@@ -4510,6 +4624,7 @@
           [[0, 'Brak przypomnienia'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [1440, '1 dzień']], remind,
           function (v) {
             remind = Number(v);
+            replaceToolHash('sesja', sessionParams());
           }), ['Brak', '15 min', '30 min', '1 h', '1 dzień']));
         var future = all.filter(function (x) {
           return x.date >= today && (kind === 'all' || x.kind === kind);
@@ -5299,6 +5414,7 @@
   function openStats() {
     var st = PI.stats(teachingPlan(state.official));
     var all = PI.stats(state.official);
+    var weeks = PI.weekStats(state.official);
     var hours = function (min) { return PI.fmtDuration(min); };
     openTool('Statystyki planu', function (body) {
       para(body, 'Liczby dotyczą zajęć dydaktycznych. Rezerwacje sal, przerwy i bloki sesji pokazujemy osobno, żeby nie zawyżały godzin.', 'muted');
@@ -5338,33 +5454,45 @@
       }).filter(function (r, i) { return i < 5 || r.value; }));
 
       h3(body, 'Godziny w kolejnych tygodniach');
-      var max = Math.max.apply(null, st.weekly.map(function (w) { return w.minutes; }).concat([1]));
-      var cols = body.appendChild(el('div', 'cols'));
-      cols.setAttribute('role', 'img');
-      cols.setAttribute('aria-label', 'Wykres godzin zajęć w ' + st.weekly.length + ' tygodniach; dane liczbowe w tabeli poniżej.');
-      st.weekly.forEach(function (w, i) {
-        var c = el('span', i === state.currentIndex ? 'is-cur' : null);
-        c.style.setProperty('--h', String(Math.round(w.minutes / max * 100)));
-        c.title = 'Tydzień ' + (i + 1) + ' (' + w.label + '): ' + (w.minutes ? hours(w.minutes) : 'brak zajęć');
-        cols.appendChild(c);
-      });
-      var axis = body.appendChild(el('div', 'cols-axis'));
-      axis.appendChild(el('span', null, st.weekly[0].label.split('–')[0]));
-      axis.appendChild(el('span', null, 'niebieski: bieżący tydzień'));
-      axis.appendChild(el('span', null, st.weekly[st.weekly.length - 1].label.split('–')[0]));
+      if (!weeks.length) {
+        para(body, 'Ten plan nie ma tygodni do pokazania.', 'muted');
+      } else {
+        var max = Math.max.apply(null, weeks.map(function (w) { return w.teachingMinutes; }).concat([1]));
+        var cols = body.appendChild(el('div', 'cols'));
+        cols.setAttribute('role', 'group');
+        cols.setAttribute('aria-label', 'Godziny zajęć w ' + weeks.length + ' tygodniach; słupek otwiera ten tydzień planu, dane liczbowe w tabeli poniżej.');
+        weeks.forEach(function (w, i) {
+          var current = i === state.currentIndex;
+          var label = 'Tydzień ' + (i + 1) + ' (' + w.label + '): ' + (w.teachingMinutes ? hours(w.teachingMinutes) : 'brak zajęć') +
+            (current ? ', bieżący tydzień' : '') + '. Otwórz tydzień.';
+          var c = cols.appendChild(el('button', current ? 'is-cur' : null));
+          c.type = 'button';
+          c.title = label;
+          c.setAttribute('aria-label', label);
+          if (current) c.setAttribute('aria-current', 'date');
+          c.appendChild(el('span')).style.setProperty('--h', String(Math.round(w.teachingMinutes / max * 100)));
+          c.addEventListener('click', function () { sheetOut(tool); setWeek(i); });
+        });
+        var axis = body.appendChild(el('div', 'cols-axis'));
+        axis.appendChild(el('span', null, weeks[0].label.split('–')[0]));
+        axis.appendChild(el('span', null, 'niebieski: bieżący tydzień'));
+        axis.appendChild(el('span', null, weeks[weeks.length - 1].label.split('–')[0]));
+      }
       var tgl = body.appendChild(el('button', 'link', 'Pokaż dane liczbowe'));
       tgl.type = 'button';
       tgl.setAttribute('aria-expanded', 'false');
       var table = el('table', 'data');
       table.hidden = true;
       var thead = table.appendChild(el('thead')).appendChild(el('tr'));
-      ['Tydzień', 'Daty', 'Godziny'].forEach(function (t) { thead.appendChild(el('th', null, t)); });
+      ['Tydzień', 'Daty', 'Godziny dydaktyczne', 'Egzaminy', 'Zaliczenia'].forEach(function (t) { thead.appendChild(el('th', null, t)); });
       var tb = table.appendChild(el('tbody'));
-      st.weekly.forEach(function (w, i) {
+      weeks.forEach(function (w, i) {
         var tr = tb.appendChild(el('tr'));
         tr.appendChild(el('td', null, String(i + 1)));
         tr.appendChild(el('td', null, w.label));
-        tr.appendChild(el('td', null, w.minutes ? hours(w.minutes) : '—'));
+        tr.appendChild(el('td', null, w.teachingMinutes ? hours(w.teachingMinutes) : '—'));
+        tr.appendChild(el('td', null, w.exams ? String(w.exams) : '—'));
+        tr.appendChild(el('td', null, w.credits ? String(w.credits) : '—'));
       });
       body.appendChild(table);
       tgl.addEventListener('click', function () {
@@ -5404,23 +5532,50 @@
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
       .then(function (buf) { return PI.byDate(window.PlanICS.toPlan(window.PlanICS.parse(window.PlanICS.decode(buf)))); });
   }
-  function openCompare() {
+  function openCompare(link) {
+    if (!link || link.kind !== 'tool' || link.tool !== 'porownaj') link = null;
     var me = groupCode();
+    var p = (link && link.params) || {};
     if (!cmp) {
       cmp = { groups: store.get('compare:' + me, []).slice(0, MAX_COMPARE), plans: {}, week: state.weekIndex, all: null };
-      cmp.plans[me] = state.officialByDate;
     }
-    cmp.week = state.weekIndex;
+    cmp.plans[me] = state.officialByDate;
+    if (link) {
+      var seen = {}, want = [];
+      String(p.groups || '').split(',').forEach(function (g) {
+        g = g.trim().toUpperCase();
+        if (!/^[A-Z0-9][A-Z0-9._-]{1,19}$/.test(g) || g === me || seen[g] || want.length >= MAX_COMPARE) return;
+        seen[g] = 1;
+        want.push(g);
+      });
+      cmp.groups = want;
+      var week = state.weekIndex, monday = String(p.week || '');
+      for (var i = 0; i < state.data.weeks.length; i++) {
+        if (state.data.weeks[i].monday === monday) { week = i; break; }
+      }
+      cmp.week = week;
+    } else {
+      cmp.week = state.weekIndex;
+    }
+    replaceToolHash('porownaj', compareParams());
     var render = function () { openTool('Porównaj grupy', drawCompare); };
     openTool('Porównaj grupy', function (body) { skeleton(body, 'rows', 'Wczytywanie planów…'); });
-    getJSON('data/groups.json').then(function (list) { cmp.all = list.map(function (g) { return g[0]; }); }, noop).then(function () {
+    getJSON('data/groups.json').then(function (list) {
+      cmp.all = list.map(function (g) { return g[0]; });
+      if (link) cmp.groups = cmp.groups.filter(function (g) { return cmp.all.indexOf(g) >= 0; });
+      replaceToolHash('porownaj', compareParams());
+    }, noop).then(function () {
       return Promise.all(cmp.groups.map(function (g) {
         return cmp.plans[g] ? null : loadPlan(g).then(function (p) { cmp.plans[g] = p; }, function () { cmp.plans[g] = {}; });
       }));
     }).then(render);
   }
+  function compareParams() {
+    return { groups: cmp.groups.join(','), week: state.data.weeks[cmp.week].monday };
+  }
   function drawCompare(body) {
     var me = groupCode();
+    replaceToolHash('porownaj', compareParams());
     para(body, 'Plany kilku grup obok siebie i godziny, w których wszystkie są wolne (8:00–20:00, od 30 minut). Wybór zapamiętuje ta przeglądarka.');
     var add = body.appendChild(el('div', 'row-add'));
     var input = el('input');
@@ -5539,10 +5694,47 @@
     openCatchUp(ev.subject_full, Object.keys(types), o ? { type: ev.type_full || '', n: o.n, of: o.of, date: ev.date } : null);
   }
 
-  function openCatchUp(subject, types, meeting) {
+  /* the subject's catch-up-able types, for a deep link that carries no list of its own */
+  function catchUpTypes(subject) {
+    var seen = {}, out = [];
+    PI.lessons(state.official).forEach(function (l) {
+      if (l.subject_full === subject && PI.canCatchUp(l.type_full) && !seen[l.type_full]) { seen[l.type_full] = 1; out.push(l.type_full); }
+    });
+    return out;
+  }
+  function openCatchUpFromHash(hash) {
+    var p = hash.params || {}, subject = p.subject;
+    if (!subject) return;
+    var types = catchUpTypes(subject), meeting = null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p.date || '') && /^\d+$/.test(p.n || '') && /^\d+$/.test(p.of || '')) {
+      meeting = { type: p.type || '', n: Number(p.n), of: Number(p.of), date: p.date };
+    }
+    var wantType = meeting ? meeting.type : (types.indexOf(p.type || '') >= 0 ? p.type : '');
+    openCatchUp(subject, types, meeting, { type: wantType, free: p.free !== '0' });
+  }
+
+  function openCatchUp(subject, types, meeting, initial) {
     var me = groupCode(), year = PI.yearOf(me);
     var opts = { type: meeting ? meeting.type : '', free: true, limit: 40 };
+    if (initial) {
+      if (!meeting && (initial.type === '' || (types || []).indexOf(initial.type) >= 0)) opts.type = initial.type;
+      if (initial.free === false) opts.free = false;
+    }
+    function catchUpParams() {
+      var out = { subject: subject };
+      if (meeting) {
+        if (meeting.type) out.type = meeting.type;
+        out.n = String(meeting.n);
+        out.of = String(meeting.of);
+        out.date = meeting.date;
+      } else if (opts.type) {
+        out.type = opts.type;
+      }
+      if (!opts.free) out.free = '0';
+      return out;
+    }
     var draw = function (data) {
+      replaceToolHash('odrab', catchUpParams());
       openTool('Gdzie odrobić: ' + subject, function (body) {
         if (meeting) {
           para(body, 'Spotkanie: ' + (meeting.type || 'zajęcia') + ' nr ' + meeting.n + ' z ' + meeting.of + ' (' + shortDate(meeting.date) + '). ' +
@@ -5687,12 +5879,13 @@
     $('qrBtn').addEventListener('click', openQr);
     $('shareBtn').addEventListener('click', openShare);
     $('statsBtn').addEventListener('click', openStats);
-    $('sessionBtn').addEventListener('click', openSession);
+    $('sessionBtn').addEventListener('click', function () { openSession(); });
+    $('historyBtn').addEventListener('click', openHistory);
     $('subjectsBtn').addEventListener('click', openSubjects);
     $('extrasBtn').addEventListener('click', openExtras);
     $('hiddenEdit').addEventListener('click', openSubjects);
     initHidden();
-    $('compareBtn').addEventListener('click', openCompare);
+    $('compareBtn').addEventListener('click', function () { openCompare(); });
     $('printBtn').addEventListener('click', function () { window.print(); });
     var seg = $('viewSeg').querySelectorAll('button');
     for (var i = 0; i < seg.length; i++) {
@@ -5705,7 +5898,6 @@
   function boot(data) {
     state.official = data;
     state.officialByDate = window.PlanInsights.byDate(data);
-    state.breaks = window.PlanInsights.breaks ? window.PlanInsights.breaks(data) : [];
     state.sessionRanges = window.PlanInsights.sessionRanges ? window.PlanInsights.sessionRanges(data) : [];
     state.extraItems = loadExtras();
     data = withExtras(data, state.extraItems);
@@ -5731,7 +5923,7 @@
     initSheet();
 
     document.addEventListener('keydown', function (e) {
-      if (e.altKey || e.ctrlKey || e.metaKey || sheet.open || tool.open || $('tourSheet').open || $('tools').classList.contains('open')) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || sheet.open || tool.open || $('tourSheet').open || $('newsSheet').open || $('tools').classList.contains('open')) return;
       var tag = e.target && e.target.tagName;
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
       /* each view's keys, as its hint line says: arrows step its unit (the list has none), T goes to now */
@@ -5816,35 +6008,98 @@
     openLinkedClass();
     window.addEventListener('hashchange', openLinkedClass);
   }
-  /* a link to one class (from another group's "Gdzie odrobić?"): its week, the class flashed; a reload goes to now.
-     #d=<date> alone opens that week and keeps the hash (a shareable week); #nastepne — the home-screen shortcut —
-     jumps to the next class and leaves a clean address bar. */
+  /* ---------- links in the address bar ----------
+     One small grammar, parsed here and nowhere else:
+       #d=<monday>                   a week, kept so the link can be copied or reloaded
+       #d=<date>&s=<hh:mm>           one class in another group: its week, the class flashed, then spent
+       #nastepne                     the home-screen shortcut: the next class, then a clean address bar
+       #wolne=<query>                the five analysis sheets below, with the state they were showing
+       #porownaj=<query>
+       #odrab=<query>
+       #sesja=<query>
+       #mapa=<query>
+     A tool query is key=value parts joined by &, each value percent-encoded (`:` and `,` stay readable).
+     Tool sheets rewrite the address with replaceState as their state changes and drop the link when closed. */
+  var HASH_TOOLS = {  /* the keys each tool reads; anything else in a link is ignored */
+    wolne: ['date', 'time', 'dur', 'bld', 'q', 'later'],
+    porownaj: ['groups', 'week'],
+    odrab: ['subject', 'type', 'n', 'of', 'date', 'free'],
+    sesja: ['kind', 'past', 'remind'],
+    mapa: ['tab', 'mode', 'arch', 'group']
+  };
+  function decodeParam(text) {
+    try { return decodeURIComponent(text); } catch (e) { return null; }
+  }
+  function parseHash(hash) {
+    hash = hash || '';
+    if (hash === '#nastepne') return { kind: 'next' };
+    var link = /^#d=(\d{4}-\d{2}-\d{2})&s=((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(hash);
+    if (link) return { kind: 'class', date: link[1], start: link[2] };
+    var week = /^#d=(\d{4}-\d{2}-\d{2})$/.exec(hash);
+    if (week) return { kind: 'week', date: week[1] };
+    var tool = /^#([a-z]+)=(.*)$/.exec(hash);
+    if (!tool || !Object.prototype.hasOwnProperty.call(HASH_TOOLS, tool[1])) return null;
+    var params = {}, parts = tool[2].split('&');
+    HASH_TOOLS[tool[1]].forEach(function (key) {
+      parts.forEach(function (part) {
+        if (part.indexOf(key + '=') !== 0) return;
+        var value = decodeParam(part.slice(key.length + 1));
+        if (value !== null) params[key] = value;
+      });
+    });
+    return { kind: 'tool', tool: tool[1], params: params };
+  }
+  function hashValue(value) {
+    return encodeURIComponent(String(value)).replace(/%3A/gi, ':').replace(/%2C/gi, ',');
+  }
+  function toolHash(tool, params) {
+    var parts = [];
+    Object.keys(params).forEach(function (key) {
+      var value = params[key];
+      if (value === undefined || value === null || value === '') return;
+      parts.push(key + '=' + hashValue(value));
+    });
+    return '#' + tool + '=' + parts.join('&');
+  }
+  function replaceToolHash(tool, params) {
+    var hash = toolHash(tool, params);
+    if (location.hash === hash) return;
+    history.replaceState(null, '', location.pathname + location.search + hash);
+  }
+  /* the one door the address bar uses, both on load and on hashchange */
   function openLinkedClass() {
-    var link = /^#d=(\d{4}-\d{2}-\d{2})&s=((?:[01]\d|2[0-3]):[0-5]\d)$/.exec(location.hash);
-    if (link) {
-      if (weekIndexOf(link[1]) < 0) return;
+    var hash = parseHash(location.hash);
+    if (!hash) return;
+    if (hash.kind === 'class') {
+      if (weekIndexOf(hash.date) < 0) return;
       history.replaceState(null, '', location.pathname + location.search);
       toWeekView();
       suppressHash = true;  /* the class link is spent: a reload still goes to now */
-      goToLesson({ date: link[1], start: link[2] });
+      goToLesson({ date: hash.date, start: hash.start });
       suppressHash = false;
       return;
     }
-    var week = /^#d=(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
-    if (week) {
-      if (weekIndexOf(week[1]) < 0) return;  /* a date outside this term: the address bar stays as it is */
+    if (hash.kind === 'week') {
+      if (weekIndexOf(hash.date) < 0) return;  /* a date outside this term: the address bar stays as it is */
       toWeekView();
-      setWeek(weekIndexOf(week[1]));
+      setWeek(weekIndexOf(hash.date));
       return;
     }
-    if (location.hash !== '#nastepne') return;
-    history.replaceState(null, '', location.pathname + location.search);
-    var next = nextTarget();
-    if (!next) { toast('Brak nadchodzących zajęć w tym semestrze'); return; }
-    toWeekView();
-    suppressHash = true;  /* an action, not a state: the address bar stays clean */
-    goToLesson(next);
-    suppressHash = false;
+    if (hash.kind === 'next') {
+      history.replaceState(null, '', location.pathname + location.search);
+      var next = nextTarget();
+      if (!next) { toast('Brak nadchodzących zajęć w tym semestrze'); return; }
+      toWeekView();
+      suppressHash = true;  /* an action, not a state: the address bar stays clean */
+      goToLesson(next);
+      suppressHash = false;
+      return;
+    }
+    if (hash.tool === 'wolne') openRooms(hash);
+    else if (hash.tool === 'porownaj') openCompare(hash);
+    else if (hash.tool === 'odrab') openCatchUpFromHash(hash);
+    else if (hash.tool === 'sesja') openSession(hash);
+    else if (hash.tool === 'mapa') openProfile(hash);
   }
   function toWeekView() {
     if (state.view !== 'week') { var pref = state.view; setView('week', true); store.set('view', pref); }  /* a visit, not a new habit */
@@ -5887,10 +6142,29 @@
   }
 
   /* ---------- free rooms ---------- */
-  function openRooms() {
+  function openRooms(link) {
+    if (!link || link.kind !== 'tool' || link.tool !== 'wolne') link = null;
+    var DURS = [[30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1,5 h'], [120, '2 h'], [180, '3 h']];
+    var p = (link && link.params) || {};
     var nowTime = function () { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes() - d.getMinutes() % 5); };
     var opts = { date: todayIso(), time: nowTime(), dur: 60, bld: '', q: '', later: false, shown: 36 };
-    var DURS = [[30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1,5 h'], [120, '2 h'], [180, '3 h']];
+    if (link) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(p.date || '')) opts.date = p.date;
+      if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(p.time || '')) opts.time = p.time;
+      var wantDur = Number(p.dur);
+      for (var i = 0; i < DURS.length; i++) if (DURS[i][0] === wantDur) { opts.dur = wantDur; break; }
+      if (/^[A-Za-z0-9?_-]{1,10}$/.test(p.bld || '')) opts.bld = p.bld;
+      opts.q = String(p.q || '').slice(0, 60);
+      if (p.later === '1') opts.later = true;
+    }
+    function roomParams() {
+      var out = { date: opts.date, time: opts.time, dur: String(opts.dur) };
+      if (opts.bld) out.bld = opts.bld;
+      if (opts.q) out.q = opts.q;
+      if (opts.later) out.later = '1';
+      return out;
+    }
+    function syncRoomsHash() { replaceToolHash('wolne', roomParams()); }
     var STEP = 36, TL_FROM = 7 * 60, TL_TO = 21 * 60;
     var data = null, out = null, dateIn = null, timeIn = null, bldRow = null, durRow = null;
     var span = TL_TO - TL_FROM;
@@ -5934,7 +6208,7 @@
     }
     /* buildings as chips, not a <select>: a native menu draws with inline styles, which the page's CSP forbids */
     function fillBuildings(counts) {
-      if (opts.bld && !counts[opts.bld]) opts.bld = '';
+      if (opts.bld && !counts[opts.bld]) { opts.bld = ''; syncRoomsHash(); }
       var refocus = bldRow.contains(document.activeElement);
       var total = 0;
       Object.keys(counts).forEach(function (k) { total += counts[k]; });
@@ -5960,6 +6234,7 @@
       refreshEdge(bldRow);
     }
     function render() {
+      syncRoomsHash();
       out.replaceChildren();
       if (!data) { skeleton(out, 'cards', 'Wczytywanie rezerwacji sal…'); return; }
       if (data.error) { para(out, 'Nie udało się wczytać danych o salach. Spróbuj ponownie później.', 'muted'); return; }
@@ -6014,6 +6289,7 @@
       q.id = 'frQuery';
       q.placeholder = 'np. 308';
       q.autocomplete = 'off';
+      q.value = opts.q;
       fields.appendChild(field('Dzień', dateIn));
       fields.appendChild(field('Od godziny', timeIn));
       fields.appendChild(field('Sala', q));
@@ -6080,6 +6356,7 @@
       var later = el('input');
       later.type = 'checkbox';
       later.id = 'frLater';
+      later.checked = opts.later;
       laterLabel.appendChild(later);
       laterLabel.appendChild(el('span', null, 'Pokaż też sale wolne później tego dnia'));
       later.addEventListener('change', function () { opts.later = later.checked; update(); });
@@ -6103,7 +6380,7 @@
       if (out) render();
     }, function () { data = { error: true }; if (out) render(); });
   }
-  $('roomsBtn').addEventListener('click', openRooms);
+  $('roomsBtn').addEventListener('click', function () { openRooms(); });
 
   /* ---------- tabs ---------- */
   /* Wires a tab bar that already exists: each [role=tab] names its panel in aria-controls and its key in data-tab.
@@ -6140,11 +6417,24 @@
 
   /* ---------- plan map ---------- */
   var COEF_NAME = 'Współczynnik przejebania™';  /* what the load score is called on the page */
-  function openProfile() {
+  function openProfile(link) {
+    if (!link || link.kind !== 'tool' || link.tool !== 'mapa') link = null;
     var code = groupCode();
-    var data = null, me = null, view = null, picked = null, mode = 'near', focusArch = -1, ix = {};
+    var p = (link && link.params) || {};
+    var data = null, me = null, view = null, picked = null, ix = {};
+    var mode = ['near', 'lighter', 'gaps', 'short', 'late'].indexOf(p.mode) >= 0 ? p.mode : 'near';
+    var focusArch = /^\d+$/.test(p.arch || '') ? Number(p.arch) : -1;
+    var activeTab = ['you', 'map', 'like', 'how'].indexOf(p.tab) >= 0 ? p.tab : 'you';
+    var wantGroup = /^[A-Za-z0-9][A-Za-z0-9._-]{1,19}$/.test(p.group || '') ? p.group : '';
     var canvas = null, cardBox = null, listBox = null, panels = {}, legendBox = null, modeRow = null, showTab = null;
     var VIEW_ALL = { x: 500, y: 500, r: 560 };
+    function mapParams() {
+      var out = { tab: activeTab, mode: mode };
+      if (focusArch >= 0) out.arch = String(focusArch);
+      if (picked) out.group = picked[0];
+      return out;
+    }
+    function syncMapHash() { if (data) replaceToolHash('mapa', mapParams()); }
     function hue(pct) {  /* light (blue) through grey to heavy (red) */
       var a = [10, 132, 255], m = [142, 142, 147], b = [255, 69, 58];
       var t = Math.max(0, Math.min(100, pct)) / 100, from = t < 0.5 ? a : m, to = t < 0.5 ? m : b, k = t < 0.5 ? t * 2 : (t - 0.5) * 2;
@@ -6306,6 +6596,7 @@
         t.appendChild(el('span', null, a.n + ' ' + PI.plural(a.n, 'grupa', 'grupy', 'grup') + ' · ' + PI.fmtTypical(a.typical)));
         b.addEventListener('click', function () {
           focusArch = focusArch === i ? -1 : i;
+          syncMapHash();
           renderLegend();
           drawLater();
         });
@@ -6392,6 +6683,7 @@
         var x = view.x + (e.clientX - box.left - box.width / 2) / s, y = view.y + (e.clientY - box.top - box.height / 2) / s;
         picked = PI.hitDot(data, x, y, 16 / s);
         showCard();
+        syncMapHash();
         drawLater();
       });
     }
@@ -6444,15 +6736,19 @@
         panels[t[0]] = p;
       });
       showTab = wireTabs(bar, function (key) {
+        activeTab = key;
+        syncMapHash();
         $('toolBody').scrollTop = 0;
         if (key === 'map') drawLater();
       });
       skeleton(panels.you, 'hero', 'Wczytywanie planów…');
       buildMapPanel(panels.map);
+      showTab(activeTab);
       panels.like.appendChild(el('h3', null, 'Znajdź plan pod swój rytm'));
       modeRow = choices('Szukam planu', 'pmMode', [['near', 'Najbardziej podobnego'], ['lighter', 'Lżejszego'], ['gaps', 'Z mniejszą liczbą okienek'],
         ['short', 'Z krótszymi dniami'], ['late', 'Z późniejszymi startami']], mode, function (v) {
           mode = v;
+          syncMapHash();
           Array.prototype.forEach.call(modeRow.querySelectorAll('.choice'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-value') === v)); });
           if (data && me) renderList();
         });
@@ -6470,18 +6766,21 @@
         panels.you.replaceChildren(el('p', 'muted', 'Za mało zajęć w planie ' + code + ', żeby go porównać z innymi.'));
         return;
       }
+      if (focusArch >= 0 && focusArch >= data.archetypes.length) focusArch = -1;
+      if (wantGroup) { var want = PI.profileRow(d, wantGroup); if (want) picked = want; }
       attachMap();
       renderYou();
       renderLegend();
       renderList();
       renderHow();
       showCard();
+      syncMapHash();
       setView(VIEW_ALL);
     }, function () {
       panels.you.replaceChildren(el('p', 'muted', 'Nie udało się wczytać planów do porównania. Spróbuj ponownie później.'));
     });
   }
-  $('profileBtn').addEventListener('click', openProfile);
+  $('profileBtn').addEventListener('click', function () { openProfile(); });
 
   /* the tools row: three tabs, the last one used is remembered on this device */
   (function () {
@@ -6520,8 +6819,10 @@
       if (wide.addEventListener) wide.addEventListener('change', function () { set(false); });
     }
   })();
-  /* offline: the service worker keeps the last copy of this page and its plan; say that it is a saved copy */
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
+  /* offline: the service worker keeps the last copy of this page and its plan; say that it is a saved copy.
+     Once the worker is registered, the Plan tab offers to save the plan on the device right away. */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' })
+    .then(saveOffline, function () {});
   /* installing the site as an app: Chrome/Edge/Android offer a prompt we can trigger; iOS Safari has only the share menu */
   (function () {
     var btn = document.getElementById('installBtn'), hint = document.getElementById('installHint');
@@ -6575,6 +6876,48 @@
   window.addEventListener('online', showOffline);
   window.addEventListener('offline', showOffline);
   showOffline();
+
+  /* "Zapisz na urządzeniu": ask the worker to save this page, the plan and the manifest now, so the plan
+     opens without internet even on a first offline visit. The worker answers over a MessageChannel port;
+     a hung worker must not leave the button spinning, so the whole round trip has a deadline. */
+  function saveOffline() {
+    var btn = $('saveBtn'), text = $('saveBtnText');
+    if (!btn) return;
+    btn.hidden = false;
+    function fail() {
+      btn.disabled = false;
+      text.textContent = 'Zapisz na urządzeniu';
+      toast('Nie udało się zapisać planu na urządzeniu');
+    }
+    btn.addEventListener('click', function () {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      text.textContent = 'Zapisywanie…';
+      var settled = false;  /* the deadline and a late answer must not both report */
+      function once(fn) { return function () { if (settled) return; settled = true; clearTimeout(timer); fn(); }; }
+      var timer = setTimeout(once(fail), 20000);
+      navigator.serviceWorker.ready.then(function (reg) {
+        if (!reg.active) throw new Error('worker not active');
+        return new Promise(function (resolve, reject) {
+          var channel = new MessageChannel();
+          channel.port1.onmessage = function (e) {
+            var d = e.data || {};
+            if (d.type === 'saved') resolve(d);
+            else reject(new Error(d.error || 'save-failed'));
+          };
+          var base = location.href.split('#')[0];
+          reg.active.postMessage({
+            type: 'save-offline',
+            urls: [base, new URL(planFile, base).href, new URL('manifest.webmanifest', base).href]
+          }, [channel.port2]);
+        });
+      }).then(once(function () {
+        btn.disabled = false;
+        text.textContent = 'Zapisano';
+        toast('Plan zapisany na urządzeniu — działa też bez internetu');
+      }), once(fail));
+    });
+  }
 
   try {
     fetch(planFile, { credentials: 'same-origin' })

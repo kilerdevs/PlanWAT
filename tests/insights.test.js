@@ -179,6 +179,28 @@ test('statistics split the minutes into teaching, reservations, breaks and sessi
   assert.equal(s.subjects, 10);  // "-" reservations are still not subjects
 });
 
+test('weekStats gives each week its load, teaching minutes and exam marks', () => {
+  const weeks = I.weekStats(REAL);
+  assert.equal(weeks.length, REAL.weeks.length);
+  const s = I.stats(REAL);
+  const sum = weeks.reduce((a, w) => ({ lessons: a.lessons + w.lessons, minutes: a.minutes + w.minutes,
+    teaching: a.teaching + w.teachingMinutes, exams: a.exams + w.exams, credits: a.credits + w.credits }),
+  { lessons: 0, minutes: 0, teaching: 0, exams: 0, credits: 0 });
+  assert.equal(sum.lessons, s.lessons);
+  assert.equal(sum.minutes, s.minutes);
+  assert.equal(sum.teaching, s.teachingMinutes);
+  const allSession = I.session(REAL, '2000-01-01');
+  assert.equal(sum.exams, allSession.filter((x) => x.kind === 'exam').length);
+  assert.equal(sum.credits, allSession.filter((x) => x.kind === 'credit').length);
+  assert.deepEqual(I.weekStats(planOf([])), []);
+
+  const mix = I.weekStats(MIX);
+  const first = mix.find((w) => w.monday === '2026-10-19');
+  assert.deepEqual([first.lessons, first.minutes, first.teachingMinutes, first.exams, first.credits], [6, 6 * 95, 4 * 95, 0, 0]);
+  const sessionWeek = mix.find((w) => w.monday === '2027-02-01');
+  assert.deepEqual([sessionWeek.lessons, sessionWeek.exams, sessionWeek.credits], [8, 2, 3]);
+});
+
 test('dayDigest prints the header and one line per class, without breaks or session blocks', () => {
   assert.equal(I.dayDigest(MIX, '2026-10-20'), [
     'Plan WME24BM1S1 · wtorek 20.10',
