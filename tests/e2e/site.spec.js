@@ -1101,9 +1101,11 @@ test('tool links open the sheet their address describes and keep it current', as
   await closeSheet();
 
   // an unknown or malformed address is ignored, and the week/class links still work around the new tools
-  await page.goto(GROUP + '#nieznane=1');
-  await expect(page.locator('.lesson').first()).toBeVisible();
-  await expect(page.locator('#toolSheet')).toBeHidden();
+  for (const bad of ['#nieznane=1', '#constructor=x=1']) {
+    await page.goto(GROUP + bad);
+    await expect(page.locator('.lesson').first()).toBeVisible();
+    await expect(page.locator('#toolSheet')).toBeHidden();
+  }
   expect(problems).toEqual([]);
   await noCsp(page);
 });

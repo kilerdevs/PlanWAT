@@ -6035,7 +6035,13 @@
        #mapa=<query>
      A tool query is key=value parts joined by &, each value percent-encoded (`:` and `,` stay readable).
      Tool sheets rewrite the address with replaceState as their state changes and drop the link when closed. */
-  var HASH_TOOLS = { wolne: 1, porownaj: 1, odrab: 1, sesja: 1, mapa: 1 };
+  var HASH_TOOLS = {  /* the keys each tool reads; anything else in a link is ignored */
+    wolne: ['date', 'time', 'dur', 'bld', 'q', 'later'],
+    porownaj: ['groups', 'week'],
+    odrab: ['subject', 'type', 'n', 'of', 'date', 'free'],
+    sesja: ['kind', 'past', 'remind'],
+    mapa: ['tab', 'mode', 'arch', 'group']
+  };
   function decodeParam(text) {
     try { return decodeURIComponent(text); } catch (e) { return null; }
   }
@@ -6047,17 +6053,15 @@
     var week = /^#d=(\d{4}-\d{2}-\d{2})$/.exec(hash);
     if (week) return { kind: 'week', date: week[1] };
     var tool = /^#([a-z]+)=(.*)$/.exec(hash);
-    if (!tool || !HASH_TOOLS[tool[1]]) return null;
-    var params = {};
-    if (tool[2]) {
-      tool[2].split('&').forEach(function (part) {
-        if (!part) return;
-        var eq = part.indexOf('=');
-        var key = decodeParam(eq < 0 ? part : part.slice(0, eq));
-        var value = eq < 0 ? '' : decodeParam(part.slice(eq + 1));
-        if (key && value !== null) params[key] = value;
+    if (!tool || !Object.prototype.hasOwnProperty.call(HASH_TOOLS, tool[1])) return null;
+    var params = {}, parts = tool[2].split('&');
+    HASH_TOOLS[tool[1]].forEach(function (key) {
+      parts.forEach(function (part) {
+        if (part.indexOf(key + '=') !== 0) return;
+        var value = decodeParam(part.slice(key.length + 1));
+        if (value !== null) params[key] = value;
       });
-    }
+    });
     return { kind: 'tool', tool: tool[1], params: params };
   }
   function hashValue(value) {
