@@ -33,7 +33,8 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   zapisze. Kod QR rysuje przeglądarka, więc limit wagi `group-support-*.js` rośnie z 81 000 do 100 700 B.
 - **„Co nowego”** (`src/group.html`): po wydaniu z nowościami strona grupy raz pokazuje krótki arkusz ze slajdami
   i animacjami, takimi jak w przewodniku z pierwszej wizyty. Pokazuje się tylko osobom, które widziały już przewodnik
-  (przy pierwszej wizycie przewodnik wystarczy), i tylko w widoku tygodnia.
+  (przy pierwszej wizycie przewodnik wystarczy), i tylko w widoku tygodnia. Kto pominął jedno wydanie, zobaczy nowości
+  z obu w jednym pokazie, od najnowszych.
 - **Budowa jednej grupy** (`build.py --only`): `python3 build.py --only WCY26KY3S1` (albo kilka grup po przecinku)
   buduje tylko wskazane strony, a indeks i feedy danych robi z samych tych kalendarzy. W połączeniu z `--watch`
   daje szybką pętlę nad jedną stroną bez czekania na pozostałe setki grup. Nieznana grupa kończy budowę błędem.
@@ -89,6 +90,7 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   a dalsze strony listy mają marginesy.
 - **Przewodnik na małym telefonie** (`src/group.html`): rysunki nachodziły na siebie i wychodziły za ramkę, a końcówki
   tekstów były ucięte.
+- **Szybkie „Dalej” w Safari** (`src/group.html`): dotknięcie w trakcie przesuwania slajdu czasem nic nie robiło.
 - **Zajęcia przeniesione na inny dzień** (`src/ics.js`, `src/group.html`, `tools/plan_diff.py`): „Historia zmian” pokazywała
   je jako nowe i usunięte. Teraz to jedno przeniesienie ze starą i nową datą, godziną i salą. Tak samo działają komunikat
   o zmianach, etykieta w planie („Zmiana terminu”) i komentarze bota w pull requestach.

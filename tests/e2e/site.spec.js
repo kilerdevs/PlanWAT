@@ -1863,7 +1863,7 @@ test('"Co nowego" opens once per release for returning visitors, never on a firs
   const news = page.locator('#newsSheet');
   await expect(news).toBeVisible();
   await expect(page.locator('#newsSheet h3').first()).toHaveText('Zmiany w planie');
-  for (let i = 0; i < 3; i++) await page.click('#newsNext');
+  for (let i = 0; i < 5; i++) await page.click('#newsNext');
   await expect(page.locator('#newsNext')).toHaveText('Gotowe');
   await page.click('#newsNext');
   await expect(news).toBeHidden();
@@ -1871,6 +1871,25 @@ test('"Co nowego" opens once per release for returning visitors, never on a firs
   await page.waitForTimeout(2000);
   await expect(news).toBeHidden();
   expect(problems).toEqual([]);
+});
+
+test('"Co nowego" joins the releases somebody missed in one slideshow and skips what they have seen', async ({ page }) => {
+  const titles = page.locator('#newsSheet h3'), dots = page.locator('#newsDots button');
+  await page.addInitScript(() => {
+    localStorage.setItem('planwat:tour', '1');
+    if (location.search.includes('seen')) localStorage.setItem('planwat:news', '"2.2.0"');
+  });
+  await openGroup(page, { path: `${GROUP}?news=1` });
+  await expect(page.locator('#newsSheet')).toBeVisible();
+  const latest = ['Zmiany w planie', 'Własne terminy egzaminów', 'Ustawienia na drugim urządzeniu', 'Plan bez internetu'];
+  await expect(titles).toHaveText([...latest, 'Kod QR planu', 'Odrabianie w Twoim planie']);
+  await expect(dots).toHaveCount(6);
+  await expect(page.locator('#newsTrack > *').last()).toHaveAttribute('aria-label', 'Nowość 6 z 6');
+  await openGroup(page, { path: `${GROUP}?news=1&seen` });
+  await expect(page.locator('#newsSheet')).toBeVisible();
+  await expect(titles).toHaveText(latest);
+  await expect(dots).toHaveCount(4);
+  await expect(page.locator('#newsTrack > *').last()).toHaveAttribute('aria-label', 'Nowość 4 z 4');
 });
 
 test('a first visit gets the tour instead of the news', async ({ page }) => {
