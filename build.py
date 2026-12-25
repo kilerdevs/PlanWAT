@@ -204,7 +204,7 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
     (out / '.well-known').mkdir()
     (out / '.well-known' / 'security.txt').write_text(security_txt(today), encoding='utf-8')
     write('404.html', render_404((SRC / '404.html').read_text(encoding='utf-8'), base_path, assets))
-    for rel, data in build_data(current, refreshed).items():
+    for rel, data in {**build_data(current, refreshed), 'build.json': build_info(len(current))}.items():
         target = out / DATA_DIR / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
@@ -216,6 +216,20 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
     if nginx_conf:
         update_nginx(Path(nginx_conf), all_scripts, all_styles)
     return {group: term.term_id for group, term in current.items()}
+
+
+def build_info(groups):
+    """data/build.json, which the README's badges read: the release, the number of unit tests and of group pages.
+    The Docker build has neither package.json nor tests/, so its copy leaves those out."""
+    info = {'groups': groups}
+    package = ROOT / 'package.json'
+    if package.is_file():
+        info['version'] = json.loads(package.read_text(encoding='utf-8'))['version']
+    tests = sum(len(re.findall(r'^(?:    def test_|test\()', path.read_text(encoding='utf-8'), re.M))
+                for pattern in ('test_*.py', '*.test.js') for path in (ROOT / 'tests').glob(pattern))
+    if tests:
+        info['tests'] = tests
+    return info
 
 
 def _today_in_warsaw():

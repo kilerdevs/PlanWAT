@@ -1132,6 +1132,22 @@ class StaticWeekTest(unittest.TestCase):
         self.assertNotIn('location', online)
 
 
+class ReleaseTest(unittest.TestCase):
+    """One version everywhere, the README's badges, and only the semesters the code needs."""
+
+    def test_package_json_has_the_version_of_the_newest_release(self):
+        released = re.search(r'^## \[(\d+\.\d+\.\d+)\]', (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8'), re.M).group(1)
+        lock = json.loads((ROOT / 'package-lock.json').read_text(encoding='utf-8'))
+        self.assertEqual({build.build_info(1)['version'], lock['version'], lock['packages']['']['version']}, {released})
+
+    def test_the_badges_read_what_the_build_writes(self):
+        info = build.build_info(341)
+        self.assertEqual(info['groups'], 341)
+        self.assertGreater(info['tests'], 900)
+        badges = re.findall(r'data%2Fbuild\.json&query=%24\.(\w+)', (ROOT / 'README.md').read_text(encoding='utf-8'))
+        self.assertEqual(sorted(badges), sorted(info))
+
+
 class IncludeTest(unittest.TestCase):
     """@@INCLUDE: the group page's template is put together from the files under src/group/."""
 
