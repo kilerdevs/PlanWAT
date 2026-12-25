@@ -79,6 +79,10 @@ npm run budget      # mity rozmiaru assetów (tests/check_budget.py); podnieść
 uvx ruff check .    # Ruff po Pythonie (albo: pip install ruff==0.17.8 && ruff check .)
 ```
 
+Ruff pilnuje też złożoności: funkcja w Pythonie może mieć najwyżej 15 (`max-complexity` w `ruff.toml`). Starsze, bardziej
+złożone mają przy `def` dopisek `# noqa: C901`; nowych nie dopisuj, tylko podziel funkcję. Gdy uprościsz starą poniżej progu,
+Ruff każe usunąć dopisek.
+
 CI uruchamia te same sprawdzenia oraz bramę lintu i typechecku, Firefoksa i WebKit, skan i test dymny obrazu Docker
 oraz CodeQL. Przy zmianach interfejsu obejrzyj wynik także na prawdziwym telefonie i z włączonym ograniczeniem ruchu.
 

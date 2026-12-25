@@ -293,7 +293,7 @@ def disk_use(folder):
 
 # --- checking ------------------------------------------------------------------------------------------------
 
-def check_manifest(volunteer, files, registry, seen, now, terms):
+def check_manifest(volunteer, files, registry, seen, now, terms):  # noqa: C901
     """The manifest of a bundle, after every whole-bundle check; BundleError otherwise."""
     if 'manifest.json' not in files:
         raise BundleError('no manifest.json')
@@ -518,7 +518,7 @@ def count(state, login, now, field):
     day[('votes', 'rejected', 'accepted').index(field)] += 1
 
 
-def tally(state, registry, data, offered, now, dry_run=False):
+def tally(state, registry, data, offered, now, dry_run=False):  # noqa: C901
     """Accept what the votes carry; returns (changed keys, newly benched logins)."""
     # A benched volunteer's votes stop counting everywhere, not only for the bundles it can no longer send.
     drop_votes(state, state['benched'])
@@ -681,7 +681,7 @@ def collect(registry, data, now, url_of, dry_run=False, registry_sha=None):
             'by': by, 'rows': rows}
 
 
-def read_bundle(state, registry, data, now, run, volunteer, kind, commit, payload):
+def read_bundle(state, registry, data, now, run, volunteer, kind, commit, payload):  # noqa: C901
     """Check what gather() brought from one fork and cast its votes; the outcome goes into `run`."""
     login = volunteer['login']
     row = {'login': login, 'trust': volunteer['trust'], 'result': kind, 'votes': 0, 'rejected': 0, 'why': ''}

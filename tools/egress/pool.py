@@ -235,7 +235,7 @@ def parse_pinned(raw):
     return f'{scheme}://{host}:{port}'
 
 
-def normalize_list(text, kind, scheme='http', meta=None, res=None):
+def normalize_list(text, kind, scheme='http', meta=None, res=None):  # noqa: C901
     """Candidate proxy URLs from one downloaded list (proxifly, proxyscrape or geonode JSON, spys or plain text).
 
     Plain lists hold bare ip:port lines, so the list's own protocol tags them. `meta`, when given, collects
@@ -430,7 +430,7 @@ class ProxyPool:
         return bool(self.active_hosts)
 
     # -- persistence -----------------------------------------------------
-    def load(self):
+    def load(self):  # noqa: C901
         try:
             data = json.loads(self.path.read_text(encoding='utf-8'))
         except (OSError, ValueError):
@@ -1286,7 +1286,7 @@ class ProxyPool:
             with self._hunt_lock:
                 self._hunting -= 1
 
-    def _hunt(self, hosts, max_ms, want, workers, budget_s, fetcher, clock):
+    def _hunt(self, hosts, max_ms, want, workers, budget_s, fetcher, clock):  # noqa: C901
         start = clock()
         hosts = [h for h in dict.fromkeys(hosts) if h in self.round2]
         found = {h: [] for h in hosts}

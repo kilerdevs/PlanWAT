@@ -268,7 +268,7 @@ def repair_type(typ):
     return typ
 
 
-def parse_page(path):
+def parse_page(path):  # noqa: C901
     with open(path, "rb") as f:
         raw = f.read()
     try:
@@ -545,7 +545,7 @@ def looks_like_groups(text):
                for tok in text.split(";") if tok.strip())
 
 
-def learn_shorts(week_rows, subj_type_lect, resolve):
+def learn_shorts(week_rows, subj_type_lect, resolve):  # noqa: C901
     """(subject, type) cells carry lecturer short(s) -> map short to names.
 
     Lecturer slot is segs[2] in WLO 4-seg cells [SUBJ, groups, short,
@@ -616,7 +616,7 @@ def match_alias(slot_text, alias):
     return out
 
 
-def parse_lessons(date_blocks, week_rows, subjects, subj_type_lect,
+def parse_lessons(date_blocks, week_rows, subjects, subj_type_lect,  # noqa: C901
                   short_map, group, base_year, resolve, lect_alias=None,
                   ioe=False):
     lessons = []

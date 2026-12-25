@@ -244,7 +244,7 @@ def describe(old, new):
     return 'Volunteers: ' + ('; '.join(parts) if parts else 'no change')
 
 
-def make_handler(repo, token):
+def make_handler(repo, token):  # noqa: C901
     class Handler(http.server.BaseHTTPRequestHandler):
         server_version = 'planwat-volunteers'
 

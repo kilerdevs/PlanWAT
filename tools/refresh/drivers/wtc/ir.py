@@ -34,7 +34,7 @@ def rows_of(words, tol=2.5):
     return rows
 
 
-def extract(path, base_year):
+def extract(path, base_year):  # noqa: C901
     """(bands, blocks) of one Plansoft PDF. Months IX-XII fall in `base_year`,
     I-II in the next one; a band is kept only when its dates step by 7 days
     and the first one matches the band's weekday."""

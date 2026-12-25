@@ -300,7 +300,7 @@ def _pref_rank(prefers, slot):
     return prefers.index(f) if f in prefers else len(prefers)
 
 
-def choose(view, me, group, now=0.0, retry_error=RETRY_ERROR):
+def choose(view, me, group, now=0.0, retry_error=RETRY_ERROR):  # noqa: C901
     """The next step of `me`'s lane for policy group `group`:
 
     ('open', slot)            list a slot nobody leads and cut it into chunks
@@ -905,7 +905,7 @@ class Runner:
             d['state'] = 'closed'
         return True
 
-    def _work(self, group, slot, front, prio):
+    def _work(self, group, slot, front, prio):  # noqa: C901
         items = self._listing(slot)
         if items is None:
             return True

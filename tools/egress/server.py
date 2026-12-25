@@ -315,7 +315,7 @@ def connect_public(host, port, timeout=None):
     raise last
 
 
-def chain_connect(proxy_url, host, port, timeout=CONNECT_TIMEOUT):
+def chain_connect(proxy_url, host, port, timeout=CONNECT_TIMEOUT):  # noqa: C901
     """Open `host:port` *through* the public proxy. Returns the tunnelled socket."""
     try:
         hb = host.encode('idna')
@@ -384,7 +384,7 @@ def chain_connect(proxy_url, host, port, timeout=CONNECT_TIMEOUT):
     return sock
 
 
-def relay(a, b, cap=RELAY_CAP_S, idle=TUNNEL_IDLE):
+def relay(a, b, cap=RELAY_CAP_S, idle=TUNNEL_IDLE):  # noqa: C901
     """Copy both ways, joining the copy threads (cap `cap` s of wall clock, `idle` s quiet).
 
     up = bytes a->b, down = bytes b->a. Half-close is preserved: EOF on one side only
@@ -658,7 +658,7 @@ class LiveRun:
     def _wait_key(self, body, faculties):
         return str(body.get('id') or body.get('lane') or ','.join(faculties) or '?')[:80]
 
-    def _apply(self, kind, body, now):
+    def _apply(self, kind, body, now):  # noqa: C901
         if kind == 'faculty_start':
             slot = self._slot_of(body, now)
             if slot is None:
@@ -780,7 +780,7 @@ class LiveRun:
             return None
         return (d_end - d_ref) / span
 
-    def snapshot(self, now=None):
+    def snapshot(self, now=None):  # noqa: C901
         """The GUI's whole crawl card, ETAs included, computed from the arrival-stamped state."""
         now = self.clock() if now is None else now
         with self.lock:
@@ -2075,7 +2075,7 @@ class GuiHandler(BaseHTTPRequestHandler):
             return self._send(dashboard(self.status(), nonce), 'text/html', csp=csp)
         return self._send('{"error":"not found"}', code=404)
 
-    def do_POST(self):
+    def do_POST(self):  # noqa: C901
         if self.path == '/login':
             return self._login()  # the body is the credential, so it is read before any check
         if self.path not in ('/api/run', '/api/progress', '/api/block', '/api/refresh', '/api/hunt', '/api/exits'):

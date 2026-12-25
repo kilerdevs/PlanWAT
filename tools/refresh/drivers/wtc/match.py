@@ -51,7 +51,7 @@ def _parts(tok):
     return [p for p in re.split(r'[.\-\s]+', norm(tok)) if p]
 
 
-def single_match(tok, teachers):
+def single_match(tok, teachers):  # noqa: C901
     """Match one teacher token against [(surname, firstname)]. Return idx list."""
     t = re.sub(r'\s+', '', norm(tok)).rstrip('-')
     if not t:

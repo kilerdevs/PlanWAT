@@ -185,7 +185,7 @@ def _ymd(value):
         return None
 
 
-def read_calendar(path):
+def read_calendar(path):  # noqa: C901
     """Check a calendar's structure and return its calendar-level properties and event dates."""
     try:
         text = path.read_bytes().decode('utf-8')

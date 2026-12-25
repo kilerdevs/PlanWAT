@@ -693,7 +693,7 @@ def todo_of(name, cfg, args, state, today, items, ahead=False, only=None):
     return todo, waiting, tid
 
 
-def _refresh_faculty(name, cfg, args, state, today, session, sleep=time.sleep, clock=time.monotonic,
+def _refresh_faculty(name, cfg, args, state, today, session, sleep=time.sleep, clock=time.monotonic,  # noqa: C901
                      progress=None, ahead=False, part=None, only=None, listed=None, settle=True, report_block=None,
                      pace_key=None):
     """refresh_faculty's body. A chunk of the work stack (stack.py) passes `only` (its codes), `listed` (the listing
@@ -1055,7 +1055,7 @@ def refresh_ahead(name, sources, args, state, today, session, coming, tallies, s
     return was_blocked
 
 
-def run_lane(names, sources, args, state, model, today, coming, sleep=time.sleep, clock=time.monotonic,
+def run_lane(names, sources, args, state, model, today, coming, sleep=time.sleep, clock=time.monotonic,  # noqa: C901
              session=None, wait_budget=None, progress=None):
     """Refresh the faculties of one policy group, one after another, on a session of their own.
 
@@ -1476,7 +1476,7 @@ def note_cant(state, report, ops):
             state.faculties.get(stack.faculty_of(slot), {}).pop('cant', None)
 
 
-def main(argv=None, session=None, today=None, sleep=time.sleep, clock=time.monotonic, store=None):
+def main(argv=None, session=None, today=None, sleep=time.sleep, clock=time.monotonic, store=None):  # noqa: C901
     args = parse(argv)
     today = today or core.now_utc().date()
     started = core.now_utc().isoformat()

@@ -87,7 +87,7 @@ def _split_line_abbr(L, abbrs):
     return None
 
 
-def parse_cell(lines, subs):
+def parse_cell(lines, subs):  # noqa: C901
     """-> dict(event parts) or {'skip': reason}."""
     L = [ln for ln in lines if not droppable(ln)]
     if not L:

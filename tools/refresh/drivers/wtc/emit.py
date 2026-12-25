@@ -108,7 +108,7 @@ def sample_color(path, apos):
     return None
 
 
-def convert_pdf(group, pdf_path, today, period):
+def convert_pdf(group, pdf_path, today, period):  # noqa: C901
     """One crawled WTC PDF -> the group's calendar text (LF line endings)."""
     base_year = today.year if today.month >= 9 else today.year - 1
     generated = '%04d%02d%02d' % (today.year, today.month, today.day)

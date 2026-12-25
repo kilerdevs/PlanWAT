@@ -252,7 +252,7 @@ def last_line(path):
     return lines[-1].strip() if lines else ''
 
 
-def run_pass(cfg, status, pass_no=1):
+def run_pass(cfg, status, pass_no=1):  # noqa: C901
     """One pass. Returns the seconds to wait before the next one, or None to wait for the next window."""
     warnings = []
     login, work = cfg['login'], cfg['work']

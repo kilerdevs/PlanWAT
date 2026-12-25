@@ -106,8 +106,8 @@ def overlay(src, timetables):
     return skipped
 
 
-def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None, noindex=False, site_url='',
-          runs_path=None, skipped=(), og=False, only=(), history=None):
+def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None, noindex=False,  # noqa: C901
+          site_url='', runs_path=None, skipped=(), og=False, only=(), history=None):
     files = sorted(Path(timetables).glob('*/*.ics'))
     if not files:
         raise BuildError(f'no calendars found in {timetables}/<term>/<GROUP>.ics')
