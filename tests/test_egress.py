@@ -2570,6 +2570,15 @@ class PoolScout(unittest.TestCase):
         p.save_dead()
         self.assertEqual(len(pool.ProxyPool(p.path, R2_ALL).dead), 0)  # expired ones are not kept on disk
 
+    def test_a_list_that_explodes_is_sampled_not_kept_whole(self):
+        listed = '\n'.join(f'8.8.{i // 250}.{i % 250 + 1}:80' for i in range(500))
+        with unittest.mock.patch.object(pool, 'LIST_CAP', 100):
+            p = self.make(listed=listed)
+            first = set(p._lists(self.fetcher))
+            again = set(p._lists(self.fetcher, force=True))
+        self.assertEqual((len(first), len(again)), (100, 100))
+        self.assertNotEqual(first, again)  # another draw at every fetch, so the whole list is still reached
+
     def test_polish_candidates_come_first(self):
         import json
         doc = json.dumps([{'proxy': 'http://8.8.8.8:80', 'geolocation': {'country': 'DE'}},

@@ -15,6 +15,13 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+### Naprawiono
+
+- **Serwery odświeżania bez pamięci** (`tools/egress/pool.py`): 19.12.2026 publiczne listy proxy ErcinDedeoglu
+  skoczyły do ok. 600 tys. wpisów (w listopadzie było ich 65 tys.) i trzymane w całości przepełniały pamięć na oracle
+  i northflanku, co przerywało przebiegi. Z jednej listy zostaje teraz najwyżej 20 000 losowych wpisów, przy każdym
+  pobraniu innych.
+
 ## [2.3.0] - 2026-12-24
 
 ### Dodano
