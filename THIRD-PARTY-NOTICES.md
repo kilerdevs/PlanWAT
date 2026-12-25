@@ -18,8 +18,9 @@ strony. Narzędzia deweloperskie podano dla kompletności: nigdy nie trafiają d
 
 ### Ikony Lucide
 
-Liniowe ikony w `src/group.html` (szewrony, pinezka, użytkownik, zegar, zamknięcie, obrót, kalendarz, ostrzeżenie, pobieranie,
-pytajnik i inne) to ścieżki z [Lucide](https://lucide.dev), używane na licencji ISC. Tekst licencji pozostawiamy w oryginale:
+Liniowe ikony w `src/group/html/icons.html` (szewrony, pinezka, użytkownik, zegar, zamknięcie, obrót, kalendarz,
+ostrzeżenie, pobieranie, pytajnik i inne) to ścieżki z [Lucide](https://lucide.dev), używane na licencji ISC. Tekst
+licencji pozostawiamy w oryginale:
 
 ```
 ISC License

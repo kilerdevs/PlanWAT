@@ -15,6 +15,11 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+### Zmieniono
+
+- **Szablon strony grupy w wielu plikach** (`src/group.html`, `src/group/`): z 7,5 tys. linii został szkielet (ok. 350 linii),
+  a style, skrypty i okna przewodnika są w 49 osobnych plikach, które `build.py` skleja. Strony są bajt w bajt takie same.
+
 ## [2.3.1] - 2026-12-25
 
 ### Naprawiono

@@ -61,7 +61,7 @@ class PrivacyNoticeTest(unittest.TestCase):
 
     def stored_keys(self):
         keys = set()
-        for path in sorted((ROOT / 'src').glob('*.*')):
+        for path in sorted([*(ROOT / 'src').glob('*.*'), *(ROOT / 'src' / 'group').rglob('*.*')]):
             if path.suffix in ('.html', '.js') and path.name not in ('prywatnosc.html', 'sw.js'):
                 code = path.read_text(encoding='utf-8')
                 for pattern in self.PATTERNS:
@@ -1085,6 +1085,26 @@ class DataFeedsTest(unittest.TestCase):
             self.assertLess(start, end)
 
 
+class IncludeTest(unittest.TestCase):
+    """@@INCLUDE: the group page's template is put together from the files under src/group/."""
+
+    def test_every_part_is_included_once_and_indented_like_its_line(self):
+        template = (build.SRC / 'group.html').read_text(encoding='utf-8')
+        named = re.findall(r'@@INCLUDE (\S+)@@', template)
+        parts = [p.relative_to(build.SRC).as_posix() for p in (build.SRC / 'group').rglob('*') if p.is_file()]
+        self.assertEqual(sorted(named), sorted(parts))
+        page = build.included(template)
+        self.assertNotIn('@@INCLUDE', page)
+        self.assertIn('\n  function pad2(n)', page)  # column 0 in app/core.js, inside the page's one function here
+
+    def test_a_marker_that_cannot_be_filled_stops_the_build(self):
+        for bad in ('var a; @@INCLUDE group/app/core.js@@', '@@INCLUDE group/app/core.js @@'):
+            with self.assertRaises(build.BuildError):
+                build.included(bad)
+        with self.assertRaises(FileNotFoundError):
+            build.included('@@INCLUDE group/app/no-such-file.js@@')
+
+
 class WatchTest(unittest.TestCase):
     """--watch: the change detection sees every file the build reads, rebuilds on a change and
     stops quietly on Ctrl-C."""
@@ -1113,6 +1133,7 @@ class WatchTest(unittest.TestCase):
     def test_the_snapshot_covers_the_sources_the_calendars_and_the_state(self):
         stamps = build._watch_stamps(types.SimpleNamespace(timetables=self.tt, state=self.tmp / 'refresh-state.json'))
         self.assertIn(build.SRC / 'group.html', stamps)
+        self.assertIn(build.SRC / 'group' / 'app' / 'core.js', stamps)
         self.assertIn(self.ics, stamps)
         self.assertNotIn(self.tmp / 'refresh-state.json', stamps)  # not there yet
         (self.tmp / 'refresh-state.json').write_text('{}', encoding='utf-8')

@@ -133,7 +133,7 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
     else:
         history_feeds = None
 
-    group_tpl = (SRC / 'group.html').read_text(encoding='utf-8')
+    group_tpl = included((SRC / 'group.html').read_text(encoding='utf-8'))
     ics_js = (SRC / 'ics.js').read_text(encoding='utf-8')
     insights_js = (SRC / 'insights.js').read_text(encoding='utf-8')
     qr_js = (SRC / 'qr.js').read_text(encoding='utf-8')

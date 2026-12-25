@@ -422,7 +422,10 @@ Konwencje i listę kontrolną pull requesta opisuje [CONTRIBUTING.md](CONTRIBUTI
 build.py                  generator strony (tylko biblioteka standardowa): wiersz poleceń i przebieg budowy
 buildcore/                części build.py: kalendarze i semestry, dane, zasoby i CSP, strony, historia
                           odświeżeń (/stan/), wyszukiwarki i pliki aplikacji
-src/group.html            szablon strony grupy: znaczniki oraz styl i skrypt wynoszone do wspólnych plików assets/
+src/group.html            szablon strony grupy: szkielet, w który build.py wkleja pliki z src/group/ (@@INCLUDE …@@);
+                          styl i skrypty trafiają do wspólnych plików assets/
+src/group/                części strony grupy: css/ (style), html/ (ikony, przewodnik, „Co nowego”), app/ (skrypt strony),
+                          tools/ (narzędzia, pobierane z pierwszym otwartym)
 src/index.html, 404.html  lista grup i strona błędu
 src/mapa.html             mapa kampusu (/mapa/)
 src/ics.js                czytnik iCalendar

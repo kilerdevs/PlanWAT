@@ -1,0 +1,73 @@
+/* ================= small phones ================= */
+@media (max-width: 370px) {
+  .lesson { grid-template-columns: 46px 4px minmax(0, 1fr); column-gap: 12px; padding-inline: 14px; }
+  .lesson + .lesson::before { left: calc(14px + 46px + 12px + 4px + 12px); }
+  .weekbtn { padding-inline: 6px; font-size: var(--fs-15); }
+  .live { padding-right: var(--sp-4); }
+  /* the view switch gives way, so the tools button beside it stays whole and on the screen */
+  .viewbar .seg { flex: 1; }
+  .viewbar .seg button { min-width: 0; padding-inline: 2px; }
+}
+
+/* ================= view transitions between weeks ================= */
+:root[data-vt="next"] { --vt-x: 32px; }
+:root[data-vt="prev"] { --vt-x: -32px; }
+/* the document is not snapshotted (on phones its snapshot can be sized to the screen behind the URL bar and look squished);
+   everything except the week, its label/meta and the bar stays live during the transition */
+:root { view-transition-name: none; }
+::view-transition-old(bar), ::view-transition-old(todaypill) { display: none; }
+::view-transition-new(bar), ::view-transition-new(todaypill) { animation: none; }
+::view-transition-old(viewbar) { display: none; }
+::view-transition-new(viewbar) { animation: none; }
+::view-transition-group(viewbar) { z-index: 1; }
+/* the week never morphs its box: a tall week into an empty one stretched and slid; the slide-and-fade is the motion */
+::view-transition-group(week) { animation: none; }
+::view-transition-old(week) { animation: vt-out 180ms var(--ease-in) both; }
+::view-transition-new(week) { animation: vt-in 420ms var(--ease-out) both; }
+::view-transition-old(weeklabel) { animation: vt-label-out 160ms var(--ease-in) both; }
+::view-transition-new(weeklabel) { animation: vt-label-in 360ms var(--ease-out) both; }
+::view-transition-group(weeklabel) { animation-duration: 360ms; animation-timing-function: var(--ease-out); }
+@keyframes vt-out { to { opacity: 0; transform: translateX(calc(var(--vt-x, 0px) * -1)); } }
+@keyframes vt-in { from { opacity: 0; transform: translateX(var(--vt-x, 0px)); } }
+@keyframes vt-label-out { to { opacity: 0; transform: translateX(calc(var(--vt-x, 0px) * -0.4)); } }
+@keyframes vt-label-in { from { opacity: 0; transform: translateX(calc(var(--vt-x, 0px) * 0.4)); } }
+
+/* ================= scroll-linked header depth (compositor-driven) ================= */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-intro {
+      transform-origin: 50% 100%;
+      animation: hero-depth linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 420px;
+    }
+    /* shrink towards the bottom edge (which never moves) so the intro recedes without sliding into the tool row */
+    @keyframes hero-depth { to { transform: scale(0.96); opacity: 0.2; } }
+  }
+}
+
+/* ================= fallbacks and preferences ================= */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bar::before { background: var(--s1); }
+  .todaypill { background: var(--s3); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bar::before { background: var(--s1); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .todaypill { background: var(--s3); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --rise-y: 0px; --rise-blur: 0px; }
+  :root[data-vt], .week[data-dir] { --vt-x: 0px; }
+  .dot::after, .skel span::after { animation: none; }
+  .todaypill, .todaypill.show, .todaypill.show:active { transform: translate(-50%, 0); }
+  .toast, .toast.show { transform: translate(-50%, 0); }
+  .live:hover, .live:active, .lesson:hover, .week .lesson:hover, .round:not(:disabled):active, .weekbtn:active, .chip:active, .dl:active,
+  .link:active, .action:active, .choice:active, .daymap:active, .termswitch a:active, .tour-next:active, .seg button:active, .tabs button:active { transform: none; }
+  .weekbtn .i, .legend summary .i, .mysub-toggle .i { transition: none; }
+  dialog.sheet, .legend::details-content { transition: none; }
+  .month[data-dir] { --vt-x: 0px; }
+  .view-in, .month-grid.is-entering, .month-head h2.is-entering, .bar-fill, .cols span { animation: none; }
+  .notice, .toolpanel, .pm-panel, .field, table.data, .mysub-parts, .seg.has-pill::before, .tabs.has-pill::before { transition: none; }
+  .hero, .tools, .tools.toggled, .tools.open, .scrim, .scrim.open { transition: none; }
+  ::view-transition-group(*) { animation-duration: 0s; }
+}

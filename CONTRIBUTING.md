@@ -119,9 +119,12 @@ Potem dodaj ten sam klucz publiczny na GitHubie w **Settings → SSH and GPG key
 - PR-y dotykające `timetables/` dostają automatyczne komentarze o zmianach w planach grup (bot `plan-diff`):
   dodane, usunięte i przeniesione zajęcia oraz kontrolę, czy w plikach nie ma danych kadry.
 - Dodaj wiersz w **Unreleased** w [CHANGELOG.md](CHANGELOG.md) dla wszystkiego, co użytkownik zauważy.
-- Większą nowość dla użytkowników pokaż w „Co nowego” (`#newsSheet` w `src/group.html`): dodaj slajdy na początku,
+- Większą nowość dla użytkowników pokaż w „Co nowego” (`src/group/html/news.html`): dodaj slajdy na początku,
   każdy z `data-version` równym numerowi wydania. Arkusz otworzy się raz każdemu, kto już widział przewodnik, i pokaże
   w jednym pokazie wszystkie wydania, których ta osoba nie widziała. Zostaw slajdy poprzedniego wydania, starsze usuń.
+- Strona grupy składa się z plików w `src/group/`, wklejanych w miejsca `@@INCLUDE …@@` w `src/group.html`. Pliki z `app/`
+  tworzą razem jedną funkcję, tak samo pliki z `tools/`, więc widzą nawzajem swoje nazwy, a kolejność w szablonie ma
+  znaczenie (w `css/` też). Nowy plik dopisz do szablonu; plik, którego tam nie ma, zatrzyma testy.
 - Komunikaty commitów: krótkie podsumowanie w trybie rozkazującym, opcjonalnie z prefiksem obszaru (`Reader: …`, `Build: …`,
   `CI: …`, `Timetable: …`).
 

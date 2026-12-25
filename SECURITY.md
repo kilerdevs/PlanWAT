@@ -81,7 +81,7 @@ okno przed publicznym ujawnieniem (zwyczajowo 90 dni).
 | Obszar | Przykłady |
 |---|---|
 | `src/ics.js` | Kalendarz, który sprawia, że czytnik wykonuje kod, zawiesza się albo renderuje kontrolowane przez atakującego znaczniki |
-| `src/group.html`, `src/index.html`, `src/404.html`, `src/mapa.html`, `src/prywatnosc.html` | XSS, DOM clobbering, obejścia CSP, niebezpieczne użycie danych z kalendarza |
+| `src/group.html`, `src/group/`, `src/index.html`, `src/404.html`, `src/mapa.html`, `src/prywatnosc.html` | XSS, DOM clobbering, obejścia CSP, niebezpieczne użycie danych z kalendarza |
 | `src/sw.js` | Service Worker buforujący lub serwujący to, czego nie powinien (inny origin, żądanie inne niż GET, strony drugiego wdrożenia) |
 | `build.py` | Metadane uciekające z escapowania HTML, path traversal przez nazwy grup lub semestrów, strona wysłana bez CSP |
 | `deploy/nginx.conf`, `Dockerfile`, `docker-compose.yml` | Serwowany plik, który nie powinien, brakujące nagłówki, uprawnienia lub zapis w kontenerze |

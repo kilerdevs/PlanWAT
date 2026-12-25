@@ -1,0 +1,193 @@
+/* ================= tokens ================= */
+:root {
+  /* surfaces: depth comes from lightness, not shadows */
+  --bg: #000000;
+  --s1: #111113;
+  --s2: #1c1c1e;
+  --s3: #2c2c2e;
+  --s4: #3a3a3c;
+  --s2-hover: #232326;
+
+  /* text */
+  --t1: #f5f5f7;
+  --t2: #a1a1a6;
+  --t3: #86868b;
+  --t4: #6e6e73;
+
+  /* hairlines and edge light */
+  --line: rgba(var(--hl), 0.08);
+  --line-2: rgba(var(--hl), 0.14);
+  --edge: inset 0 1px 0 rgba(var(--hl), 0.06);
+
+  /* the one accent */
+  --accent: #0a84ff;
+  --accent-text: #4da3ff;
+  --accent-soft: rgba(10, 132, 255, 0.14);
+  --accent-line: rgba(10, 132, 255, 0.5);
+  --accent-ring: rgba(10, 132, 255, 0.35);
+  --accent-wash: rgba(10, 132, 255, 0.05);
+  --accent-flash: rgba(10, 132, 255, 0.24);
+  --accent-select: rgba(10, 132, 255, 0.45);
+  --free: #32d74b;
+  --busy: #ff6b63;
+
+  --glass: rgba(22, 22, 24, 0.72);
+  --glass-2: rgba(44, 44, 46, 0.72);
+  --blur: saturate(180%) blur(20px);
+
+  /* type */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+  --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
+  --fs-15: 0.9375rem;
+  --fs-17: 1.0625rem;
+  --fs-20: 1.25rem;
+  --fs-28: 1.75rem;
+  --fs-40: 2.5rem;
+  --fs-64: 4rem;
+
+  /* 8px grid */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+
+  --r-group: 20px;
+  --r-card: 16px;
+  --r-ctl: 12px;
+  --r-pill: 999px;
+
+  /* motion (the easings and durations are shared, in theme.css) */
+  --rise-y: 16px;
+  --rise-blur: 0px;
+
+  /* layout */
+  --maxw: 720px;
+  --gl: max(16px, env(safe-area-inset-left));
+  --gr: max(16px, env(safe-area-inset-right));
+
+  color-scheme: dark;
+}
+
+/* ================= base ================= */
+*, *::before, *::after { box-sizing: border-box; }
+* { -webkit-tap-highlight-color: transparent; }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg);
+  scroll-padding-top: 96px;
+  scrollbar-color: var(--s4) transparent;
+  scrollbar-gutter: stable;
+}
+html:has(dialog[open]) { overflow: hidden; }
+body {
+  position: relative;
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--t1);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.45;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  caret-color: var(--accent);
+}
+.page { position: relative; display: block; overflow-x: clip; }
+/* the one ambient glow: static, behind the title area */
+.page::before {
+  content: '';
+  position: absolute;
+  top: -260px;
+  left: 50%;
+  width: min(1100px, 160vw);
+  height: 720px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(10, 132, 255, 0.13), rgba(10, 132, 255, 0.04) 55%, transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+::selection { background: var(--accent-select); color: #fff; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+p { margin: 0; }
+/* no native look and no UA border: a button that sets a background but no border showed the default raised
+   border on Android Chrome (the arcs on the pill buttons in the sheets) */
+button { font: inherit; color: inherit; -webkit-appearance: none; appearance: none; border: 0; }
+.vh {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.i {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.i-sm { width: 14px; height: 14px; stroke-width: 2; }
+
+/* focus: a ring that settles into place */
+:where(a, button, summary, [tabindex]) {
+  outline: 2px solid transparent;
+  outline-offset: 6px;
+  transition: outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline-color: var(--accent);
+  outline-offset: 2px;
+}
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: calc(var(--maxw) + var(--gl) + var(--gr));
+  margin-inline: auto;
+  padding-left: var(--gl);
+  padding-right: var(--gr);
+}
+
+/* page-load entrance (one orchestrated sequence) */
+.enter { animation: rise var(--dur-slow) var(--ease-out) backwards; animation-delay: calc(var(--d, 0) * 60ms); }
+.d1 { --d: 1; } .d2 { --d: 2; } .d3 { --d: 3; } .d4 { --d: 4; } .d5 { --d: 5; }
+@keyframes rise { from { opacity: 0; transform: translateY(var(--rise-y)); } }
+@media (hover: hover) and (pointer: fine) {
+  :root { --rise-y: 20px; --rise-blur: 8px; }
+  @keyframes rise { from { opacity: 0; transform: translateY(var(--rise-y)); filter: blur(var(--rise-blur)); } }
+}
+/* a view switched to (week, list, month) settles in: a shorter, smaller cousin of the entrance */
+.view-in { animation: view-in var(--dur-base) var(--ease-out) backwards; }
+@keyframes view-in { from { opacity: 0; transform: translateY(8px); } }
+/* what a tap shows (a notice, a tab's panel, a form field, a table) settles in instead of popping up. Only after
+   the first paint (motion-ready), so the page entrance stays one sequence; hiding stays instant, so two panels
+   never share the space for a moment */
+.notice, .toolpanel, .pm-panel, .field, table.data {
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+}
+@starting-style {
+  .motion-ready :is(.notice, .toolpanel, .pm-panel, .field, table.data) { opacity: 0; transform: translateY(6px); }
+}
+/* scroll reveal, applied by script only to what starts below the fold */
+.rv { opacity: 0; transform: translateY(var(--rise-y)); }
+.rv.in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 500ms var(--ease-out), transform var(--dur-slow) var(--ease-out);
+  transition-delay: calc(var(--k, 0) * 60ms);
+}

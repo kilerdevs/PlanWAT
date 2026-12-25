@@ -320,6 +320,7 @@ razem ze stylami przełącznika i niewielkim wczesnym skryptem, dzięki czemu za
 malowaniem. Tryb Auto podąża za `prefers-color-scheme`. Dosłowne odcienie bieli i czerni są tokenami (`--hl`,
 `--past-1/2`, `--warn`, `--scrim`), nigdy wartościami wpisanymi na stałe. Mapa pozostaje ciemna.
 
-Druk („Drukuj / PDF”) to osobny układ w `src/group.html`: pokazywany tydzień na jednym arkuszu A4, czarno na białym, linia pod
-każdym dniem, jedna linia na zajęcia (godzina, przedmiot z rodzajem, sala), kolor przedmiotu jako cienki pasek. `@page { margin: 0 }`
-z wypełnieniem body powstrzymuje przeglądarkę przed dodaniem własnego nagłówka i stopki z adresem i datą.
+Druk („Drukuj / PDF”) to osobny układ w `src/group/css/print.css`: pokazywany tydzień na jednym arkuszu A4, czarno na
+białym, linia pod każdym dniem, jedna linia na zajęcia (godzina, przedmiot z rodzajem, sala), kolor przedmiotu jako
+cienki pasek. `@page { margin: 0 }` z wypełnieniem body powstrzymuje przeglądarkę przed dodaniem własnego nagłówka i
+stopki z adresem i datą.

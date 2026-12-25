@@ -63,6 +63,13 @@ export default [
     },
   },
   {
+    /* The group page's scripts, split over files that build.py joins into one function: a name declared in one
+       file is used in another, which the two rules about names cannot see. */
+    files: ['src/group/**/*.js'],
+    languageOptions: { ecmaVersion: 2021, sourceType: 'script', globals: BROWSER },
+    rules: { 'no-undef': 'off', 'no-unused-vars': 'off' },
+  },
+  {
     files: ['tests/**/*.js', 'playwright.config.js', 'buildcore/*.js'],
     languageOptions: {
       ecmaVersion: 2022,

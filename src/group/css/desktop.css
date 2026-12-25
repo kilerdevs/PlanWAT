@@ -1,0 +1,163 @@
+/* ================= desktop: the week as a real timetable grid ================= */
+@media (min-width: 1080px) {
+  :root { --maxw: 1240px; }
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    align-items: end;
+    gap: var(--sp-6);
+    padding-top: calc(env(safe-area-inset-top) + var(--sp-6));
+    padding-bottom: var(--sp-4);
+  }
+  .hero:has(> .live[hidden]) { grid-template-columns: minmax(0, 1fr); }
+  /* a compact header, so the week starts on the first screen: the title block beside the Live card, and the
+     tools in a side panel opened from the view bar */
+  .title { font-size: var(--fs-40); letter-spacing: -0.035em; }
+  .sub { margin-top: var(--sp-1); font-size: var(--fs-17); }
+  /* the semester's progress is one quiet line (label, percent, a slim bar); the facts wrap on the line under it */
+  .semprog { margin-top: var(--sp-4); }
+  .facts { margin-top: var(--sp-3); }
+  /* one toolbar row: the view switch on the left, Narzędzia on the right and the week between them. Both bars
+     stay sticky; the week bar pulls up into the view bar's row whenever it is shown (the week view). */
+  .viewbar {
+    position: sticky;
+    top: env(safe-area-inset-top);
+    z-index: 21;
+    min-height: 76px;
+    padding-block: 0;
+    pointer-events: none;
+  }
+  .viewbar > * { pointer-events: auto; }
+  body:not([data-view="list"]):not([data-view="month"]) .viewbar ~ .bar { margin-top: calc(-76px - env(safe-area-inset-top)); }
+  /* both bars share one fixed height so the view switch and Narzędzia sit on the week's centre line; a padded
+     week bar grew with the font (taller on some systems) and left them riding high */
+  .bar-inner { grid-template-columns: minmax(0, 1fr) 44px auto 44px minmax(0, 1fr); grid-template-areas: ". p c n ."; gap: var(--sp-3); min-height: 76px; padding-block: 0; }
+  .navcenter { display: block; text-align: center; }
+  .weekbtn { margin-left: 0; }
+  /* the list keeps the page's width, so nothing above it moves: each day's name stands in a left column */
+  .agenda > * { max-width: 960px; }
+  .agenda .day { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: var(--sp-6); align-items: start; }
+  .agenda .dayhead { position: sticky; top: 92px; flex-direction: column; align-items: flex-start; gap: var(--sp-1); padding: var(--sp-2) 0 0; }
+  .agenda .dsub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
+  .agenda .count { margin-left: 0; }
+  .agenda .today-pill { margin-left: 0; }
+  .agenda .day.is-empty .group { display: none; }
+  /* an opened subject progress uses the width: two columns of subjects */
+  .extras .subjects { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; column-gap: var(--sp-4); }
+  .week {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--trows, 2), auto);
+    gap: 0 12px;  /* the rows bring their own space: a row of breaks with no break in it takes none */
+    /* stretch, not start: every block in a start-time row takes the row height, so blocks
+       of the same slot line up across days instead of sizing to their own text */
+    align-items: stretch;
+    align-content: start;  /* the screen-tall minimum is room below, never taller rows */
+    padding-top: var(--sp-3);
+  }
+  .week .day, .week .group { display: contents; }
+  /* the loading skeleton spans the five day columns, like the week that replaces it */
+  .week .skel { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 12px; }
+  .week .skel-col + .skel-col { display: block; }
+  .week .session-banner { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--sp-3); }
+  .week .colbg {
+    display: block;
+    grid-column: var(--col);
+    grid-row: calc(1 + var(--off, 0)) / -1;
+    align-self: stretch;
+    margin: -6px -6px 0;
+    border-radius: 22px;
+  }
+  .week .day.is-today .colbg { background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent-ring); }
+  .week .day.is-today.is-empty .colbg { grid-row: calc(1 + var(--off, 0)); }
+  /* the day's name and the "Dziś" pill share a line while they fit; in a narrow column (a seven-day week) the pill
+     wraps under the name instead of covering it, and space-between puts it back on the left there */
+  .week .dayhead {
+    grid-column: var(--col);
+    grid-row: calc(1 + var(--off, 0));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    align-content: start;
+    gap: 2px var(--sp-2);
+    padding: var(--sp-3) var(--sp-2) var(--sp-2);
+  }
+  .week .dow { min-width: 0; font-size: var(--fs-17); }
+  /* six or seven narrow columns: the parts wrap whole ("24 gru", "Przerwa"), never inside a word */
+  .week .dsub { order: 1; flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px var(--sp-2); align-items: baseline; }
+  .week .dsub > * { white-space: nowrap; }
+  .week .date { font-size: var(--fs-13); }
+  .week .count, .week .empty-day { margin-left: 0; font-size: var(--fs-13); }
+  .week .daymap { margin-left: auto; padding: 2px 6px; }
+  .week .daymap span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .week .today-pill { margin: 0; }
+  /* too narrow for both (a seven-day week): the pill is only read aloud, and the day's name takes the accent; with
+     the column's ring that says "today" without covering the name */
+  .week .day.is-today .dayhead { container-type: inline-size; }
+  @container (max-width: 200px) {
+    .week .today-pill { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .week .dow { color: var(--accent-text); }
+  }
+  .week .day.is-empty { margin-top: 0; }
+  .week .lesson {
+    grid-column: var(--col);
+    grid-row: calc(var(--row, 1) + 1 + var(--off, 0));
+    grid-template-columns: 4px minmax(0, 1fr);
+    grid-template-areas: "cap time" "cap info";
+    grid-template-rows: auto 1fr;  /* a card stretched to its row's tallest keeps its text together at the top */
+    gap: 6px var(--sp-3);
+    padding: 14px var(--sp-4) var(--sp-4) 14px;
+    border-radius: var(--r-card);
+    background: var(--s2);
+    box-shadow: var(--edge);
+    isolation: isolate;
+  }
+  .week .dayhead, .week .lesson { margin-bottom: 10px; }
+  .week .lesson + .lesson::before { content: none; }
+  .week .lesson .cap { grid-area: cap; }
+  .week .lesson .time { grid-area: time; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 0; padding: 0; font-size: var(--fs-13); }
+  .week .lesson .time b { display: inline; font-size: var(--fs-13); }
+  .week .lesson .time .end { display: inline; }
+  .week .lesson .time .end::before { content: '–'; }
+  .week .lesson .time .dur { display: inline; margin: 0 0 0 auto; padding-left: var(--sp-2); }
+  /* six or seven columns: a card too narrow for "08:00–09:35  95 min" on one line drops the length (the end time
+     says it) instead of wrapping it under the time */
+  .week .lesson { container-type: inline-size; }
+  @container (max-width: 200px) { .week .lesson .time .dur { display: none; } }
+  .week .lesson .tick { margin: 0 0 0 6px; align-self: center; }
+  .week .lesson .info { grid-area: info; }
+  .week .lesson .subj { font-size: var(--fs-15); }
+  .week .lesson .meta { flex-direction: column; gap: 2px; }
+  .week .lesson.is-now { background: color-mix(in srgb, var(--accent) 9%, var(--s2)); box-shadow: var(--edge), 0 0 0 1px var(--accent-line); }
+  /* the break stands between the cards, in a row of its own: inside a card it stretched every card of that hour */
+  .week .gap {
+    grid-column: var(--col);
+    grid-row: calc(var(--row, 1) + 1 + var(--off, 0));
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding: 0 var(--sp-2) 0 14px;
+    background: none;
+    color: var(--t2);
+    line-height: 1.35;
+  }
+  .week .gap .i { flex: none; margin-top: 2px; }
+  .week .lesson.flash { animation: flash-ring 1.4s var(--ease-out); }
+  @keyframes flash-ring { 0%, 25% { box-shadow: var(--edge), 0 0 0 3px rgba(10, 132, 255, 0.6); } }
+}
+@media (min-width: 1080px) and (hover: hover) and (pointer: fine) {
+  .week .lesson::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(var(--hl), 0.07), transparent 70%);
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out);
+    pointer-events: none;
+  }
+  .week .lesson:hover { background: var(--s2-hover); transform: translateY(-2px); }
+  .week .lesson.is-now:hover { background: color-mix(in srgb, var(--accent) 12%, var(--s2)); }
+  .week .lesson:hover::after { opacity: 1; }
+}
