@@ -105,9 +105,9 @@ runs:
   steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        # A volunteer reads the project's own data (public), never its fork's copy. Written out, not an input: a
-        # checkout whose repository a caller can set is one CodeQL (rightly) cannot vouch for.
-        repository: ${{ inputs.mode == 'volunteer' && 'kilerdevs/PlanWAT' || github.repository }}
+        # Always the project's own data (public): a volunteer's runner never reads its fork's copy, and project mode
+        # runs only here. Written out whole: CodeQL takes any expression here for a possible untrusted checkout.
+        repository: kilerdevs/PlanWAT
         ref: data
         path: data
         token: ${{ inputs.token }}

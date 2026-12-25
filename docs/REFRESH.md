@@ -150,6 +150,8 @@ Każda grupa ma dokładnie jednego kanonicznego właściciela, więc żaden plan
 pomija strony `IOE*` i `WME*`, które jego indeks też wymienia (należą do IOE i WIM), a IOE pomija wymienioną stronę `WME*`.
 Odwrotnie jest z grupami `WIG..BW` (budownictwo, studia wojskowe): wymienia je i WEL, i WIG, ale kopia WEL jest świeższa i
 ustrukturyzowana, więc zostają przy WEL, a WIG je pomija.
+Grupy `WCY` i pozostałe `WIG` WEL też pomija (`groups_re`), nawet gdy jego spis którąś wymieni: w grudniu 2026 jedna taka
+grupa (`WCY27E71N5`) miała co przebieg inny plan, a o wszystkie grupy WCY i WIG crawler pytał także WEL (404).
 
 Strony nazwane jak `1PL26KP` dostają prefiks wydziału (`WEL1PL26KP`), żeby nazwa pliku, `X-PLAN-GROUP` i sekcja na stronie
 głównej były spójne. Strony niebędące kodami grup (kursy, np. `Kurs_-_…`) są pomijane. Grupy WML zachowują własne kody `WMT`

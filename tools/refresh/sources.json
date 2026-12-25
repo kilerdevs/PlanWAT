@@ -11,10 +11,10 @@
     "label": "WEL",
     "prefix": "WEL",
     "keep_prefixes": ["WME"],
-    "groups_re": "^(?!IOE|WME)",
+    "groups_re": "^(?!IOE|WME|WCY|WIG(?!\\d\\dBW))",
     "base": "https://wel.wat.edu.pl/planyzajec/{season}/",
     "enabled": true,
-    "note": "IOE/WME pages listed here belong to the IOE institute / WIM faculty (canonical owners); they are skipped here so no group gets two calendars."
+    "note": "IOE/WME pages listed here belong to the IOE institute / WIM faculty (canonical owners); they are skipped here so no group gets two calendars. So are WCY pages and, except WIG..BW, WIG ones: in December 2026 one WCY page listed here had every WCY and WIG group asked of WEL too (404)."
   },
   "wim": {
     "driver": "plansoft",
