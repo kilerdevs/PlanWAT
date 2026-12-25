@@ -45,6 +45,11 @@ async function showTool(page, selector) {
 async function pressTool(page, selector) {
   await showTool(page, selector);
   await page.locator(selector).click();
+  await toolsLoaded(page);
+}
+/* The first tool pressed downloads the tools' code, and only then does its sheet have anything in it (tool-sheet.js). */
+async function toolsLoaded(page) {
+  await expect(page.locator('html')).not.toHaveAttribute('data-tools', 'loading');
 }
 
 const weekLabel = (page) => page.locator('#weekLabel');
@@ -843,12 +848,15 @@ test("the tools' code comes with the first tool opened, and a failed download ca
   await openGroup(page);
   await page.waitForLoadState('load');
   expect(asked).toHaveLength(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-tools');
   await pressTool(page, '#statsBtn');
   await expect(page.locator('#toast')).toContainText('Nie udało się otworzyć narzędzia');
   await expect(page.locator('#toolSheet')).toBeHidden();
+  await expect(page.locator('html')).not.toHaveAttribute('data-tools');
   fail = false;
   await page.locator('#statsBtn').click();
   await expect(page.locator('#toolTitle')).toHaveText('Statystyki planu');
+  await expect(page.locator('html')).toHaveAttribute('data-tools', 'ready');
   await page.keyboard.press('Escape');
   await expect(page.locator('#toolSheet')).toBeHidden();
   await pressTool(page, '#shareBtn');
