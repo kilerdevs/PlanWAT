@@ -40,6 +40,7 @@ import re
 import shutil
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 import profiles  # noqa: F401  (re-exported: the old build.py exposed it, buildcore.data uses it)
@@ -250,8 +251,8 @@ def build_once(args):
     except BuildError as err:
         print(f'build failed: {err}', file=sys.stderr)
         return None
-    for group, term_id in sorted(picked.items()):
-        print(f'{group}: {term_id}')
+    for term_id, n in sorted(Counter(picked.values()).items()):
+        print(f'{term_id}: {n} group(s)')
     print(f'built {len(picked)} group page(s) into {args.out}')
     return picked
 

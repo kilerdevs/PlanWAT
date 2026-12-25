@@ -42,6 +42,6 @@ jobs:
         run: python -m pip install --disable-pip-version-check -r tools/egress/requirements.txt
       # Cross-platform unittest entrypoint (py -3 launcher exists only on Windows).
       - name: Egress tests
-        run: python -m unittest discover -s tests -p "test_egress.py" -v
+        run: python -m unittest discover -s tests -p "test_egress.py" -v --buffer
       - name: Build egress image (no push)
         run: docker build -f tools/egress/Dockerfile.egress -t planwat-egress:ci tools/egress

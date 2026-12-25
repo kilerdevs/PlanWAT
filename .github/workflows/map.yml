@@ -70,7 +70,7 @@ jobs:
       # the same checks a pull request runs on the map: build tests, then the map's browser tests in Chromium
       - name: Build tests
         if: steps.diff.outputs.changed == 'true'
-        run: python3 -m unittest discover -s tests -p 'test_build.py'
+        run: python3 -m unittest discover -s tests -p 'test_build.py' --buffer
       - name: Install test tooling
         if: steps.diff.outputs.changed == 'true'
         run: npm ci
