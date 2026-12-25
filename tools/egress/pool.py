@@ -113,6 +113,8 @@ FAIL_COOLDOWN = 10 * 60  # a failed proxy sits out this long before it may be pi
 PRUNE_AFTER = 24 * 3600  # entries failing this long are dropped to make room for fresh ones
 MAX_ENTRIES = 2000  # hard cap on pool size; fails, then stale, then slow entries make room (_make_room)
 LATENCY_CUTOFF_MS = 6000  # probe_alive passes only below this
+LIST_CAP = 20000  # entries kept of one list, drawn anew at every fetch: ErcinDedeoglu's three, 65 000 in November, jumped
+#                   to 600 000 on 19.12.2026, and holding them whole ran every small container out of memory
 LIST_TTL_S = 30 * 60  # the lists are fetched whole at most this often; every cycle in between reuses them
 DEAD_RETRY_S = 12 * 3600  # a candidate that failed the screen or Round 1 is not looked at again for this long
 DEAD_CAP = 120000  # the dead map's size (oldest forgotten first)
@@ -314,7 +316,8 @@ def normalize_list(text, kind, scheme='http', meta=None, res=None):
                     if meta is not None and isinstance(cc, str) and len(cc) == 2 and cc.isalpha():
                         meta[url] = cc.upper()
         return found
-    for line in text.splitlines():
+    lines = text.splitlines()
+    for line in random.sample(lines, LIST_CAP) if len(lines) > LIST_CAP else lines:
         url = parse_proxy_url(tag(line))
         if url:
             found.append(url)

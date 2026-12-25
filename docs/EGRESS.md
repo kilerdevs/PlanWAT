@@ -56,6 +56,8 @@ dotyczyła — a to wycofuje wyjście z ostatniego tunelu do tego hosta. Bez teg
   i brak znanych stron blokad (WAF potrafi oddać duże 200), więc fałszywe „żywe” nie trafia do puli. Wynik Round 2 jest
   zapisywany per wydział (to są wyjścia oznaczone dla wydziału, z czasem strony i licznikiem udanych i nieudanych prób);
   pudło na wydziale nie odświeża werdyktu „żywe” proxy (wcześniej odświeżało i martwe proxy wyglądały wiecznie świeżo).
+  Z jednej listy tekstowej zostaje najwyżej 20 000 wpisów (`LIST_CAP`), losowanych od nowa przy każdym pobraniu: listy
+  ErcinDedeoglu (w listopadzie 65 tys. wpisów) skoczyły 19.12.2026 do ok. 600 tys. i zwiadowi brakowało pamięci na oracle i northflanku.
   Kandydaci są brani z całych list, nie z ich początku: polskie pierwsze, reszta losowo, ale z wagą według tego, ile
   kandydatów danej listy okazało się żywych (pomiar na oracle 13.11.2026: monosans 15%, proxifly 2%, ErcinDedeoglu 1% przy
   65 tys. wpisów; licznik w `seen.json`); ten, który odpadł na połączeniu
