@@ -1085,6 +1085,53 @@ class DataFeedsTest(unittest.TestCase):
             self.assertLess(start, end)
 
 
+class StaticWeekTest(unittest.TestCase):
+    """The week a page shows without JavaScript, and the same week as schema.org data."""
+
+    def term(self, *events, start='20260928', end='20261011'):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        path = tmp / '2026-27-zima' / 'WCY26KY3S1.ics'
+        path.parent.mkdir()
+        lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', f'X-PLAN-SEMESTER-START:{start}', f'X-PLAN-SEMESTER-END:{end}']
+        for i, (day, title, kind, room) in enumerate(events):
+            lines += ['BEGIN:VEVENT', f'UID:{i}', f'DTSTART;TZID=Europe/Warsaw:{day}T080000',
+                      f'DTEND;TZID=Europe/Warsaw:{day}T093500', f'SUMMARY:{title}', f'CATEGORIES:{kind}', f'LOCATION:{room}',
+                      'END:VEVENT']
+        path.write_bytes('\r\n'.join([*lines, 'END:VCALENDAR', '']).encode())
+        return build.load_term(path)[1]
+
+    def test_the_week_is_the_one_the_page_opens_on(self):
+        monday = lambda term, *today: build.week_of(term, dt.date(*today))[0].isoformat()  # noqa: E731
+        weekdays = self.term(('20260930', 'Fizyka', 'Wykład', '1 S'))
+        self.assertEqual(monday(weekdays, 2026, 9, 1), '2026-09-28')  # before the term: its first week
+        self.assertEqual(monday(weekdays, 2026, 10, 2), '2026-09-28')
+        self.assertEqual(monday(weekdays, 2026, 10, 3), '2026-10-05')  # a free weekend: the next week
+        self.assertEqual(monday(weekdays, 2026, 10, 10), '2026-10-05')  # the last week has no next one
+        self.assertEqual(monday(weekdays, 2027, 5, 1), '2026-10-05')
+        self.assertEqual(monday(self.term(('20261004', 'Fizyka', 'Wykład', '1 S')), 2026, 10, 3), '2026-09-28')
+
+    def test_classes_are_listed_and_escaped_without_breaks_and_session_periods(self):
+        term = self.term(('20260930', 'A <b> & C', 'Wykład', '54/ 62'), ('20260930', 'A <b> & C', 'Wykład', '54/ 62'),
+                         ('20261001', '-', 'Studium', ''), ('20261001', '-', 'Przerwa', ''), ('20261002', '-', 'Sesja egz.', ''))
+        monday, lessons = build.week_of(term, dt.date(2026, 9, 30))
+        self.assertEqual(build.week_html(monday, lessons),
+                         '<h2>Tydzień 28 września – 4 października</h2>'
+                         '<h3>Środa, 30 września</h3><ul><li>08:00–09:35 A &lt;b&gt; &amp; C (Wykład), 54/62</li></ul>'
+                         '<h3>Czwartek, 1 października</h3><ul><li>08:00–09:35 Studium</li></ul>')
+        self.assertIn('Brak zajęć', build.week_html(*build.week_of(term, dt.date(2026, 10, 7))))
+
+    def test_the_schedule_is_structured_data(self):
+        term = self.term(('20260930', 'Fizyka', 'Wykład', '1 S'), ('20261001', 'Fizyka', 'Wykład', 'Teams'))
+        data = build.schedule_ld(term, build.week_of(term, dt.date(2026, 9, 30))[1], 'https://x.pl/WCY26KY3S1/')
+        self.assertEqual((data['@type'], data['startDate'], data['url']), ('EventSeries', '2026-09-28', 'https://x.pl/WCY26KY3S1/'))
+        room, online = data['subEvent']
+        self.assertEqual(room['name'], 'Fizyka (Wykład)')
+        self.assertRegex(room['startDate'], r'^2026-09-30T08:00:00')
+        self.assertEqual(room['location']['name'], '1 S')
+        self.assertNotIn('location', online)
+
+
 class IncludeTest(unittest.TestCase):
     """@@INCLUDE: the group page's template is put together from the files under src/group/."""
 

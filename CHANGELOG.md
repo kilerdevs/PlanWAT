@@ -15,6 +15,12 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+### Dodano
+
+- **Plan bez JavaScriptu** (`buildcore/week.py`): gdy przeglądarka nie uruchamia skryptów, strona grupy pokazuje zwykłą listę
+  zajęć bieżącego tygodnia i link do całego kalendarza. Ten sam tydzień dostają wyszukiwarki jako dane strukturalne
+  (`EventSeries`).
+
 ### Zmieniono
 
 - **Szablon strony grupy w wielu plikach** (`src/group.html`, `src/group/`): z 7,5 tys. linii został szkielet (ok. 350 linii),

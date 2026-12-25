@@ -456,6 +456,19 @@ async function holdRoute(page, url) {
   return release;
 }
 
+test('without JavaScript the page still lists the week it was built in', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(GROUP);
+  await expect(page.locator('.plainweek h2')).toHaveText('Tydzień 12 października – 18 października');
+  await expect(page.locator('.plainweek li').first()).toHaveText('09:50–11:25 Matematyka I (Wykład), 314 S');
+  await expect(page.locator('#weekBody .skel')).toBeHidden();
+  const [list, week] = await Promise.all([page.locator('.plainweek').boundingBox(), page.locator('#weekBody').boundingBox()]);
+  expect(list.width).toBeGreaterThan(week.width * 0.8);  // the whole week's width, not one day's column
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await context.close();
+});
+
 test('a slow plan holds the week in a skeleton as wide as the week, gone once the plan is in', async ({ page }) => {
   const release = await holdRoute(page, '**/plan.ics');
   await page.clock.setFixedTime(THURSDAY_1030);

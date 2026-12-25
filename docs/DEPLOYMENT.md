@@ -46,8 +46,8 @@ znaczniki budowy `.planwat-site`.
 ### Wyszukiwarki
 
 Każda strona ma własny tytuł i opis pod frazy, których ludzie szukają („plan zajęć WAT”, „plan zajęć WCY26KY3S1”), kartę
-Open Graph do podglądu linków i dane strukturalne JSON-LD (`WebSite` na stronie głównej, okruszki `BreadcrumbList` na
-stronach grup). Produkcja budowana jest z `--site-url` (adres `base_url` z `actions/configure-pages`), więc strony dostają też
+Open Graph do podglądu linków i dane strukturalne JSON-LD (`WebSite` na stronie głównej, okruszki `BreadcrumbList` i
+zajęcia tygodnia jako `EventSeries` na stronach grup). Produkcja budowana jest z `--site-url` (adres `base_url` z `actions/configure-pages`), więc strony dostają też
 adres kanoniczny, a serwis `sitemap.xml` ze wszystkimi grupami i datą ostatniej zmiany planu. Budowa produkcyjna dostaje
 także `--og`: Playwright strzela wtedy dla każdej grupie własną kartę społecznościową (ciemny obraz 1200×630 z kodem
 grupy, wydziałem i semestrem; `buildcore/og.py`), więc link do planu wysłany w komunikatorze pokazuje grupę, a nie
@@ -66,6 +66,11 @@ Jednorazowo w [Google Search Console](https://search.google.com/search-console) 
 2. **Sprawdzanie adresu URL** → strona główna → **Poproś o zindeksowanie**.
 3. W [Bing Webmaster Tools](https://www.bing.com/webmasters) zaimportuj witrynę z Search Console (obejmuje też DuckDuckGo
    i Ecosia).
+
+### Bez JavaScriptu
+
+Każda strona grupy ma w `<noscript>` zwykłą listę zajęć tygodnia, na który strona się otwiera, i link do całego kalendarza
+(`buildcore/week.py`). Tydzień jest z dnia budowy; codzienna przebudowa go przesuwa.
 
 ### Mapa kampusu
 

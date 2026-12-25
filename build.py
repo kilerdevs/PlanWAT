@@ -52,6 +52,7 @@ from buildcore.ical import *  # noqa: F401,F403
 from buildcore.data import *  # noqa: F401,F403
 from buildcore.assets import *  # noqa: F401,F403
 from buildcore.render import *  # noqa: F401,F403
+from buildcore.week import *  # noqa: F401,F403
 from buildcore.status import *  # noqa: F401,F403
 from buildcore.seo import *  # noqa: F401,F403
 from buildcore.qr import *  # noqa: F401,F403
@@ -174,7 +175,7 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
         shot = (out / group / 'og.png').is_file()
         og_card = (f'{group}/og.png', CARD_W, CARD_H, f'Plan zajęć grupy {group} — {SITE_NAME}') if shot else ()
         write(f'{group}/index.html', render_group(group_tpl, '\n'.join((ics_js, insights_js, campus_js, qr_js, transfer_js)), term,
-                                                  refreshed.get(group), by_group[group], assets=assets, site_url=site_url,
+                                                  today, refreshed.get(group), by_group[group], assets=assets, site_url=site_url,
                                                   og=og_card, history=history_feeds is not None))
         if history_feeds is not None:
             (out / group / HISTORY_FILE).write_text(
