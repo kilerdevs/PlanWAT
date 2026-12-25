@@ -122,6 +122,19 @@
 
   var BOUNDS = [[20.855, 52.232], [20.95, 52.272]];  // [[west, south], [east, north]]
 
+  /* The most detailed map tiles (zoom 14, most of the map's bytes) are stored for the campus and two tiles around it.
+     Beyond that they are only ever seen far off, towards the horizon, where the level above draws the same.
+     Used by the map page and by tools/map/coverage.js, which lists the tiles to store. */
+  var DETAIL_ZOOM = 14, DETAIL_MARGIN = 2;
+  function hasTile(z, x, y) {
+    if (z < DETAIL_ZOOM) return true;
+    var n = Math.pow(2, DETAIL_ZOOM), west = BOUNDS[0][0], south = BOUNDS[0][1], east = BOUNDS[1][0], north = BOUNDS[1][1];
+    function col(lon) { return Math.floor((lon + 180) / 360 * n); }
+    function row(lat) { return Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n); }
+    return x >= col(west) - DETAIL_MARGIN && x <= col(east) + DETAIL_MARGIN &&
+      y >= row(north) - DETAIL_MARGIN && y <= row(south) + DETAIL_MARGIN;
+  }
+
   var byFaculty = {};
   FACULTIES.forEach(function (f) { byFaculty[f.code] = f; });
   var BUILDINGS = ROWS.map(function (r, i) {
@@ -232,7 +245,7 @@
   }
 
   var Campus = {
-    FACULTIES: FACULTIES, BUILDINGS: BUILDINGS, BOUNDS: BOUNDS,
+    FACULTIES: FACULTIES, BUILDINGS: BUILDINGS, BOUNDS: BOUNDS, hasTile: hasTile,
     findBuilding: findBuilding, roomBuilding: roomBuilding, linkCode: linkCode, search: search, dayStops: dayStops,
     directionsUrl: directionsUrl, inkOn: inkOn, walkMinutes: walkMinutes, transfer: transfer
   };

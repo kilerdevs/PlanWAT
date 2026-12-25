@@ -81,9 +81,10 @@ przeglądarkowe mapy i dopiero wtedy publikuje pliki na gałęzi `map`. Pages na
 na plany), ale tylko w drzewie, które oczekuje dokładnie tych kafelków i tej wersji silnika; inaczej zostaje mapa zapisana w
 repozytorium.
 
-Gałąź `map` ma zawsze jeden commit, zastępowany przy każdej aktualizacji: miesiąc kafelków to ok. 26 MB po kompresji, więc
-commitowane na `dev` co miesiąc powiększałyby historię repozytorium o tyle samo. Gdy zmienią się granice mapy
-(`src/campus.js`) albo wersja MapLibre, uruchom `node tools/map/coverage.js` i `python3 tools/map/vendor_map.py` i zacommituj
+Gałąź `map` ma zawsze jeden commit, zastępowany przy każdej aktualizacji: miesiąc kafelków to ok. 13 MB po kompresji, więc
+commitowane na `dev` co miesiąc powiększałyby historię repozytorium o tyle samo. Najdokładniejsze kafelki (zoom 14) są
+zapisane tylko dla kampusu i dwóch kafelków wokół (`hasTile` w `src/campus.js`), dalej mapa rysuje zoom 13. Gdy zmienią się
+granice mapy (`src/campus.js`) albo wersja MapLibre, uruchom `node tools/map/coverage.js` i `python3 tools/map/vendor_map.py` i zacommituj
 wynik razem z kodem.
 
 > [!NOTE]

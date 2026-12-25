@@ -905,6 +905,8 @@
 
   function startMap() {
     if (typeof maplibregl === 'undefined') throw new Error('no map engine');  // the Map constructor throws without WebGL
+    /* a tile the site does not store (campus.js hasTile) fails here, without a request: MapLibre then draws the level above */
+    maplibregl.addProtocol('far', function () { return Promise.reject(new Error('not stored')); });
     map = new maplibregl.Map({
       container: 'map',
       style: STYLE,
@@ -916,7 +918,11 @@
       attributionControl: { compact: true },
       // style.json names its files relative to this page; MapLibre fetches tiles in a blob: worker, where a relative
       // address has no base, so every request is made absolute here first
-      transformRequest: function (url) { return { url: new URL(url, location.href).href }; },
+      transformRequest: function (url, type) {
+        var tile = type === 'Tile' && /(\d+)\/(\d+)\/(\d+)\.pbf$/.exec(url);
+        if (tile && !C.hasTile(+tile[1], +tile[2], +tile[3])) return { url: 'far://' + tile[0] };
+        return { url: new URL(url, location.href).href };
+      },
       antialias: !phone.matches,
       cooperativeGestures: false
     });

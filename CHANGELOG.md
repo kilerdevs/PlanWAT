@@ -24,6 +24,8 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ### Zmieniono
 
+- **Lżejsza mapa kampusu** (`src/map/`): najdokładniejsze kafelki są tylko dla kampusu i okolicy, dalej, przy horyzoncie, mapa
+  rysuje poziom niżej. Pliki mapy ważą po kompresji 13 zamiast 26 MB.
 - **Szablon strony grupy w wielu plikach** (`src/group.html`, `src/group/`): z 7,5 tys. linii został szkielet (ok. 350 linii),
   a style, skrypty i okna przewodnika są w 49 osobnych plikach, które `build.py` skleja. Strony są bajt w bajt takie same.
 
