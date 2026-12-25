@@ -20,6 +20,7 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 - **Plan bez JavaScriptu** (`buildcore/week.py`): gdy przeglądarka nie uruchamia skryptów, strona grupy pokazuje zwykłą listę
   zajęć bieżącego tygodnia i link do całego kalendarza. Ten sam tydzień dostają wyszukiwarki jako dane strukturalne
   (`EventSeries`).
+- **Runbook opiekuna** ([docs/RUNBOOK.md](docs/RUNBOOK.md)): co sprawdzić i zrobić, gdy coś nie działa, oraz jak wydać wersję.
 - **Odznaki z budowy** (`data/build.json`): wersja, liczba grup i liczba testów w README pochodzą z ostatniej budowy strony.
 
 ### Zmieniono

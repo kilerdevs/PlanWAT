@@ -1147,6 +1147,10 @@ class ReleaseTest(unittest.TestCase):
         badges = re.findall(r'data%2Fbuild\.json&query=%24\.(\w+)', (ROOT / 'README.md').read_text(encoding='utf-8'))
         self.assertEqual(sorted(badges), sorted(info))
 
+    def test_past_semesters_stay_on_the_data_branch(self):
+        terms = [p.name for p in (ROOT / 'timetables').iterdir() if p.is_dir()]
+        self.assertLessEqual(len(terms), 2, 'keep the running and the coming semester; older ones live on the data branch')
+
 
 class IncludeTest(unittest.TestCase):
     """@@INCLUDE: the group page's template is put together from the files under src/group/."""

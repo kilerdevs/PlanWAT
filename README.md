@@ -329,6 +329,8 @@ Szczegóły, w tym model zagrożeń dla samego runnera, opisuje [docs/REFRESH.md
 3. Uruchom `python3 build.py` (odrzuci zły kalendarz i powie dlaczego) oraz `npm test`.
 4. Otwórz pull request do gałęzi `dev`.
 
+W repozytorium leży tylko trwający i ewentualnie nadchodzący semestr. Minione zostają na gałęzi `data`, skąd bierze je strona.
+
 Grupa może mieć kilka semestrów. Budowa pokazuje semestr trwający w dniu budowy, między semestrami następny, a po ostatnim
 najnowszy. Starsze semestry zostają w repozytorium jako historia.
 
@@ -360,6 +362,7 @@ Jak przenieść własną domenę na Pages i jak odtworzyć nagłówki, których 
 | [docs/EGRESS.md](docs/EGRESS.md) | Proxy wyjściowe runnera |
 | [docs/WOLONTARIUSZE.md](docs/WOLONTARIUSZE.md) | Crawlery wolontariuszy: dołączanie, uruchomienie, zasady, model zaufania |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | GitHub Pages, Docker, domena i nagłówki |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | Runbook opiekuna: awarie, wydania, sekrety |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Jak współtworzyć projekt |
 | [SECURITY.md](SECURITY.md) | Zgłaszanie podatności |
 | [CHANGELOG.md](CHANGELOG.md) | Dziennik zmian |
