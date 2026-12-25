@@ -1010,6 +1010,16 @@ class PlansoftFiltering(unittest.TestCase):
         self.assertEqual([i.code for i in items],
                          ['WEL1PL26KP', 'WEL26EX1S0', 'WIG26BW1S0'])
 
+    def test_wel_leaves_wcy_and_wig_groups_to_their_faculties(self):
+        # In December 2026 WEL's index named one WCY group: WCY's own copy of it was overwritten every other pass, and
+        # every WCY and WIG group was asked of WEL as one its index had dropped (404: "gone").
+        cfg = json.loads((ROOT / 'tools/refresh/sources.json').read_text(encoding='utf-8'))['wel']
+        driver = plansoft.Driver('wel', cfg, TODAY)
+        items = driver.items(self.WEL_INDEX.replace('<gro href="WME23BE1S1.htm"/>', '<gro href="WCY27E71N5.htm"/>'))
+        self.assertEqual([i.code for i in items], ['WEL1PL26KP', 'WEL26EX1S0', 'WIG26BW1S0'])
+        asked = [c for c in ('WEL24EX4S0', 'WIG26BW2S0', 'WIG26CX1S0', 'WCY26KY4S1') if driver.item_for(c)]
+        self.assertEqual(asked, ['WEL24EX4S0', 'WIG26BW2S0'])
+
     def test_ioe_keeps_only_ioe_groups(self):
         cfg = dict(WLO_CFG, prefix='', label='IOE',
                    base='https://example.test/plany/lato/',

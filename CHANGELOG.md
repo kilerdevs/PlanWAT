@@ -21,6 +21,10 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
   skoczyły do ok. 600 tys. wpisów (w listopadzie było ich 65 tys.) i trzymane w całości przepełniały pamięć na oracle
   i northflanku, co przerywało przebiegi. Z jednej listy zostaje teraz najwyżej 20 000 losowych wpisów, przy każdym
   pobraniu innych.
+- **Plan WCY27E71N5 przestał się przełączać** (`tools/refresh/sources.json`): grupę publikują WCY i WEL, a przebiegi
+  nadpisywały jeden plan drugim. Grupy WCY należą teraz tylko do WCY.
+- **Aktywne grupy WCY i WIG nie są już na `/stan/` opisane jako usunięte przez wydział**: crawler szukał ich także
+  na stronie WEL i dostawał 404 (ok. 150 zbędnych zapytań na przebieg).
 
 ## [2.3.0] - 2026-12-24
 
