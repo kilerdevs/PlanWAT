@@ -353,6 +353,7 @@ test('catch-up looks only in peer groups of the same major and matches ordinals'
   const found = I.catchUp(year, 'WCY26KY3S1', mine, 'fizyka', 'Ćwiczenia', '2026-10-15');
   assert.deepEqual(found.map((f) => [f.group, f.n, I.hhmm(f.start), f.clash]),
     [['WCY26KY1S1', 2, '08:00', true], ['WCY26KY1S1', 3, '08:00', false]]);
+  assert.deepEqual(found.map((f) => [f.of, f.mine]), [[4, 3], [4, 3]]);  // that group has four of them, mine three
   assert.equal(found[0].date, '2026-10-15');
   // KY1S1's 08:00 class is left out when it is the very class my group attends with it;
   // the later one is offered as no. 2
@@ -542,4 +543,16 @@ test("a room's day: its classes with their subjects, and the time it is free", (
   assert.deepEqual(I.roomsIn(data, '1 S'), ['1 S']);
   assert.deepEqual(I.roomsIn(data, '1 S 2 S'), ['1 S', '2 S']);  // a class booked into two
   assert.deepEqual(I.roomsIn(data, '99 X'), []);
+  assert.deepEqual(I.roomsIn(data, '1 S;2 S'), ['1 S', '2 S']);
+  assert.deepEqual(I.roomsIn(data, 'gr. A, 1 S; gr. B, 2 S'), ['1 S', '2 S']);
+});
+
+test('an exam is known by its subject too, when the language centre gives it another type', () => {
+  assert.ok(I.isExam(L('2026-12-10', '08:00', '09:35', 'Język angielski - egzamin', 'Zajęcia informacyjne')));
+  assert.ok(!I.isExam(L('2026-12-10', '08:00', '09:35', 'Język angielski - egzaminacyjne warsztaty', 'Ćwiczenia')));
+});
+
+test('a military dormitory is no room of the building with its number', () => {
+  const data = { epoch: '2026-10-01', rooms: ['AW 1', '12 1'], b: [0, 0, 480, 570, 1, 0, 480, 570] };
+  assert.deepEqual(I.freeRooms(data, '2026-10-01', 600, 60).list.map((r) => [r.room, r.building]), [['12 1', '1'], ['AW 1', '']]);
 });

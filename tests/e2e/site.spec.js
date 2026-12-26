@@ -849,7 +849,7 @@ test('a break is a day note, not a class, and the statistics separate it from te
   await expect(page.locator('.day-note', { hasText: 'Przerwa' })).toHaveCount(5);
 
   await pressTool(page, '#statsBtn');
-  await expect(tool(page).locator('.tile').nth(1)).toContainText('godzin dydaktycznych');
+  await expect(tool(page).locator('.tile').nth(1)).toContainText(' zajęć');
   await expect(tool(page)).toContainText('Poza zajęciami');
   await expect(tool(page)).toContainText('Rezerwacje sal');
   await expect(tool(page)).toContainText('Bloki sesji');
@@ -1055,6 +1055,19 @@ test('a missed class is marked, counted against my limit and offered for making 
   }
   expect(problems).toEqual([]);
   await noCsp(page);
+});
+
+test('an absence whose class left the plan can still be taken back', async ({ page }) => {
+  const problems = await openGroup(page);
+  await page.evaluate(() => localStorage.setItem('planwat:absent:WCY26KY3S1', '["2026-10-08|07:15|Matematyka II|Wykład"]'));
+  await page.reload();
+  await pressTool(page, '#absentBtn');
+  await tool(page).getByRole('button', { name: /^Zajęcia i limit: Matematyka II/ }).first().click();
+  await expect(tool(page).locator('#absentGone li')).toContainText('07:15');
+  await tool(page).locator('#absentGone button').click();
+  await expect(page.locator('#absentGone')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('planwat:absent:WCY26KY3S1'))).toBe('[]');
+  expect(problems).toEqual([]);
 });
 
 test('a make-up class takes an absence off the limit', async ({ page }) => {
@@ -1439,6 +1452,37 @@ test('hiding a subject is not a change of the plan', async ({ page }) => {
   await page.reload();
   await expect(page.locator('.lesson').first()).toBeVisible();
   await expect(page.locator('#changeNotice')).toBeHidden();
+});
+
+test('a hidden subject the faculty dropped is no change, and an emptied plan forgets nothing', async ({ page }) => {
+  await openGroup(page);
+  const seen = await page.evaluate(() => {
+    const key = 'planwat:seen:WCY26KY3S1';
+    const all = JSON.parse(localStorage.getItem(key)).concat('2026-10-16|08:00|09:35|Stary przedmiot|Wykład|1 S');
+    localStorage.setItem(key, JSON.stringify(all));
+    localStorage.setItem('planwat:hide:WCY26KY3S1', '["Stary przedmiot"]');
+    return all.length;
+  });
+  await page.route('**/plan.ics', async (route) => {
+    const body = (await (await route.fetch()).text()).replace(/BEGIN:VEVENT[\s\S]*END:VEVENT\r?\n/, '');
+    await route.fulfill({ status: 200, contentType: 'text/calendar', body });
+  });
+  await page.goto('/');
+  await page.goto(GROUP);
+  await expect(page.locator('#staleNotice')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('planwat:seen:WCY26KY3S1')).length)).toBe(seen);
+  await page.unroute('**/plan.ics');
+  await page.reload();
+  await expect(page.locator('.lesson').first()).toBeVisible();
+  await expect(page.locator('#changeNotice')).toBeHidden();
+});
+
+test('on a phone in another time zone the class on campus now is still the one marked', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ timezoneId: 'America/New_York', baseURL, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  await openGroup(page);
+  await expect(page.locator('#weekBody .lesson.is-now')).toHaveAttribute('data-start', '09:50');
+  await context.close();
 });
 
 test('a new semester starts with its own settings and leaves the old ones with the old plan', async ({ page }) => {
@@ -1858,6 +1902,9 @@ test('a group with two terms switches between them with ?t= and exports the term
   await expect(page.locator('#icsLink')).toHaveAttribute('href', 'plan-2026-27-lato.ics');
   await expect(page.locator('#factUpdated')).toBeHidden();
   await expect(page.locator('#termSwitch a[aria-current]')).toHaveText('Zima 2026/27'); // markup is static: current term of the build
+  // the map gets the same semester, and "Gdzie odrobić?" (this semester's plans) is not offered
+  await expect(page.locator('a.daymap').first()).toHaveAttribute('href', /&t=2026-27-lato$/);
+  await expect(page.locator('#weekBody [data-catchup]')).toHaveCount(0);
   await page.goto(GROUP + '?t=nope');
   await expect(page.locator('#icsLink')).toHaveAttribute('href', 'plan.ics');
   expect(problems).toEqual([]);

@@ -146,13 +146,15 @@
   /* Studium Wychowania Fizycznego (SWF) at the Ośrodek Szkoleniowo-Sportowy, where physical education is held; the
      calendars carry no room for it, so the plan shows "SWF". It has no building code, hence the link code "OSS". */
   var OSS_RE = /^swf$|studium wychowania fizycznego|o[śs]rodek szkoleniowo/i;
+  /* the military dormitories (AW 1–7) have no building number: "AW 1" is not a room of building 1 */
+  var AW_RE = /^AW ?([1-7])\b/i;
   function ossBuilding() {
     for (var i = 0; i < BUILDINGS.length; i++) if (!BUILDINGS[i].code && OSS_RE.test(BUILDINGS[i].name)) return BUILDINGS[i];
     return null;
   }
-  /* what ?b= takes for a building: its code, "OSS" for the sports centre, null for a place with neither */
+  /* what ?b= takes for a building: its code, "OSS" for the sports centre, "AW1" for a dormitory, null for a place with none */
   function linkCode(b) {
-    return b ? (b.code || (b === ossBuilding() ? 'OSS' : null)) : null;
+    return b ? (b.code || (b === ossBuilding() ? 'OSS' : AW_RE.test(b.name) ? b.name.replace(' ', '') : null)) : null;
   }
 
   /* a building by its code; "55A" falls back to "55" */
@@ -160,6 +162,8 @@
     if (!code) return null;
     var c = String(code).trim().toUpperCase();
     if (c === 'OSS') return ossBuilding();
+    var aw = AW_RE.exec(c);
+    if (aw) return BUILDINGS.filter(function (b) { return b.name === 'AW ' + aw[1]; })[0];
     var hit = function (k) { for (var i = 0; i < BUILDINGS.length; i++) if (BUILDINGS[i].code === k) return BUILDINGS[i]; return null; };
     return hit(c) || hit(c.replace(/[A-Z]+$/, '')) || null;
   }
@@ -170,6 +174,8 @@
   function roomBuilding(room) {
     if (OSS_RE.test(String(room || ''))) return 'OSS';
     var seg = String(room || '').split(';')[0].trim();
+    var aw = AW_RE.exec(seg);
+    if (aw) return 'AW' + aw[1];
     var tokens = seg.split(/\s+/);
     var token;
     var slash = tokens[0].indexOf('/');

@@ -345,6 +345,7 @@ function openProfile(link) {
   window.addEventListener('resize', drawLater);
 
   getJSON('data/profiles.json').then(function (d) {
+    if (!listBox.isConnected || !tool.open) return;
     data = d;
     d.features.forEach(function (f, i) { ix[f.key] = i; });
     me = PI.profileRow(d, code);

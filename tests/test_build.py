@@ -768,7 +768,7 @@ class BuildRealSiteTest(unittest.TestCase):
     def test_map_links_use_relative_urls(self):
         html = self.page_code('mapa/index.html')
         self.assertIn('href="../"', html)
-        self.assertIn("'../' + encodeURIComponent(group) + '/plan.ics'", html)
+        self.assertIn("'../' + encodeURIComponent(group) + '/' + file", html)
         self.assertIn('href="mapa/"', (self.out / 'index.html').read_text(encoding='utf-8'))
         group = self.page_code('WCY26KY3S1/index.html')
         self.assertIn("'../mapa/?b='", group)

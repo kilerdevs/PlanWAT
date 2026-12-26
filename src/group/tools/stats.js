@@ -18,7 +18,7 @@ function openStats() {
     para(body, 'Tylko zajęcia dydaktyczne, bez rezerwacji sal, przerw i bloków sesji.', 'muted');
     var tiles = body.appendChild(el('div', 'tiles'));
     [[String(st.lessons), PI.plural(st.lessons, 'zajęcia', 'zajęcia', 'zajęć') + ' w semestrze'],
-     [String(Math.round(st.minutes / 60)), 'godzin dydaktycznych'],
+     [String(Math.round(st.minutes / 60)), PI.plural(Math.round(st.minutes / 60), 'godzina', 'godziny', 'godzin') + ' zajęć'],
      [String(Math.round(st.avgWeekMinutes / 6) / 10).replace('.', ',') + ' h', 'średnio na tydzień'],
      [String(st.subjects), PI.plural(st.subjects, 'przedmiot', 'przedmioty', 'przedmiotów')]].forEach(function (t) {
       var d = el('div', 'tile');

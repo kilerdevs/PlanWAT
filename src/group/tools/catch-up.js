@@ -1,7 +1,7 @@
 /* ---------- "Odrabianie": the same class in another group of the year ---------- */
 /* "Gdzie odrobić?" for one class: the same subject, type and meeting number in the other groups */
 function openMeeting(ev) {
-  if (isReservation(ev) || ev.extra || !PI.canCatchUp(ev.type_full)) return;
+  if (isReservation(ev) || ev.extra || !hasCatchUp(ev.type_full)) return;
   var o = state.ord && state.ord[PI.lessonKey(ev)];
   var types = {};
   PI.lessons(state.official).forEach(function (l) { if (l.subject_full === ev.subject_full && PI.canCatchUp(l.type_full)) types[l.type_full] = 1; });
@@ -18,7 +18,7 @@ function catchUpTypes(subject) {
 }
 function openCatchUpFromHash(hash) {
   var p = hash.params || {}, subject = p.subject;
-  if (!subject) return;
+  if (!subject || planFile !== 'plan.ics') return;
   var types = catchUpTypes(subject), meeting = null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(p.date || '') && /^\d+$/.test(p.n || '') && /^\d+$/.test(p.of || '')) {
     meeting = { type: p.type || '', n: Number(p.n), of: Number(p.of), date: p.date };
@@ -114,11 +114,13 @@ function openCatchUp(subject, types, meeting, initial) {
         a.href = classUrl(f.group, f.date, start);
         a.setAttribute('aria-label', 'Otwórz w planie grupy ' + f.group + ': ' + shortDate(f.date) + ', ' + start);
         a.appendChild(el('span', 't', shortDate(f.date)));
-        a.appendChild(el('span', 'm', start + '–' + end + (f.type ? ' · ' + f.type : '') + ' · nr ' + f.n +
+        a.appendChild(el('span', 'm', start + '–' + end + (f.type ? ' · ' + f.type : '') + ' · nr ' + f.n + ' z ' + f.of +
           (f.room && f.room !== '-' ? ' · ' + f.room.replace(/ /g, '\u00a0') : '')));
         a.appendChild(el('span', 'x', f.group));
         var foot = li.appendChild(el('span', 'wide cu-foot'));
         foot.appendChild(el('span', f.clash ? 'tag warn' : 'tag', f.clash ? 'Masz wtedy zajęcia' : 'Możesz dołączyć'));
+        /* another study mode spreads the subject over more or fewer classes: number 5 of 10 is not number 5 of 30 */
+        if (f.of !== f.mine) foot.appendChild(el('span', 'tag warn', 'U Ciebie jest ich ' + f.mine));
         var added = addedCatchup(f.group, f.date, start);
         var btn = foot.appendChild(el('button', 'link tint cu-add'));
         btn.appendChild(icon(added ? 'x' : 'calendar-plus'));
@@ -145,7 +147,8 @@ function openCatchUp(subject, types, meeting, initial) {
     });
   };
   draw(null);
-  getJSON('data/year/' + encodeURIComponent(year) + '.json').then(draw, function () { draw({ error: true }); });
+  var late = function (d) { if (toolShows('Gdzie odrobić: ' + subject)) draw(d); };
+  getJSON('data/year/' + encodeURIComponent(year) + '.json').then(late, function () { late({ error: true }); });
 }
 
 /* ---------- make-up classes added to my plan (extra items with a catchup field) ---------- */
@@ -159,6 +162,7 @@ function withoutCatchups(byDate) {
   return out;
 }
 function addCatchup(subject, f, start, end) {
+  state.extraItems = loadExtras();
   if (state.extraItems.length >= EXTRA_LIMIT) { toast('Możesz dodać do ' + EXTRA_LIMIT + ' zajęć'); return false; }
   var c = validCatchup({ group: f.group, type: f.type, n: f.n });
   if (!c) return false;
@@ -173,7 +177,7 @@ function addCatchup(subject, f, start, end) {
   return true;
 }
 function removeExtra(id, msg) {
-  state.extraItems = state.extraItems.filter(function (x) { return x.id !== id; });
+  state.extraItems = loadExtras().filter(function (x) { return x.id !== id; });
   store.set(extrasKey(), state.extraItems);
   applyExtras();
   toast(msg);

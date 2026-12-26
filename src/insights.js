@@ -72,7 +72,8 @@
   /* a string keeps the old isExam('Egzamin') API; a lesson needs a real subject and an exam type */
   function isExam(l) {
     if (typeof l === 'string') return EXAM_TYPES.indexOf(l) >= 0;
-    return hasSubject(l) && /egzamin/i.test(ICS.typeName(l.type_full)) && !isSessionBlock(l);
+    /* the language centre lists its exams as "Język angielski - egzamin" of the type "Zajęcia informacyjne" */
+    return hasSubject(l) && !isSessionBlock(l) && (/egzamin/i.test(ICS.typeName(l.type_full)) || /\begzamin\b/i.test(l.subject_full));
   }
   function isCredit(l) {
     /* WEL books whole session weeks as "Sesja zasadnicza" of the type "wyk zal": a period, not a date */
@@ -359,8 +360,8 @@
   }
   /* year/<PREFIX>.json -> the classes of one subject (and type, when given) in the peer groups of the
      same major and year, from today on, each marked with whether it clashes with my own classes and
-     with its ordinal within its group's (subject, type): the Nth class covers the same material as
-     my Nth class, so only ordinals my own program also has are offered. Classes my group attends
+     with its ordinal within its group's (subject, type), `of` how many there and `mine` how many in my
+     plan: the Nth class covers the same material as my Nth class, so only ordinals my own program also has are offered. Classes my group attends
      together with the peer group are left out. */
   function catchUp(yearData, myGroup, myByDate, subject, type, todayIso) {
     var epoch = dayNumber(yearData.epoch), names = yearData.names, e = yearData.e, out = [];
@@ -375,7 +376,9 @@
         myTotals[k] = (myTotals[k] || 0) + 1;
       });
     });
-    var ord = {};
+    var ord = {}, totals = {};
+    var keyAt = function (i) { return yearData.groups[e[i]] + '|' + norm(names[e[i + 1]]) + '|' + (norm(names[e[i + 2]]) || 'inne'); };
+    for (var j = 0; j + 6 < e.length; j += 7) totals[keyAt(j)] = (totals[keyAt(j)] || 0) + 1;
     for (var i = 0; i + 6 < e.length; i += 7) {
       var group = yearData.groups[e[i]];
       if (group === myGroup || !peers[group]) continue;
@@ -383,16 +386,16 @@
       if (norm(sname) !== want) continue;
       var tn = norm(tname), tkey = tn || 'inne';
       if (wantType && tn !== wantType) continue;
-      var key = group + '|' + norm(sname) + '|' + tkey;
+      var key = keyAt(i), mine = myTotals[norm(sname) + '|' + tkey] || 0;
       var n = (ord[key] || 0) + 1;
       ord[key] = n;
       var day = epoch + e[i + 4];
       if (day < today) continue;
       var date = isoFromDayNumber(day), s = e[i + 5], en = e[i + 6], room = names[e[i + 3]];
-      if (n > (myTotals[norm(sname) + '|' + tkey] || 0)) continue;
+      if (n > mine) continue;
       if (shared(myByDate[date] || [], s, en, room, sname)) continue;
       out.push({
-        group: group, date: date, start: s, end: en, type: tname, room: room, n: n,
+        group: group, date: date, start: s, end: en, type: tname, room: room, n: n, of: totals[key], mine: mine,
         clash: overlaps(myByDate[date] || [], s, en)
       });
     }
@@ -420,6 +423,7 @@
 
   /* "308 S" -> "S", "0.24/135" -> "135", "T3.1W" -> "" : the building a room belongs to */
   function building(room) {
+    if (/^AW \d/.test(room)) return '';  /* a military dormitory, not building 1 */
     var m = /\/\s*(\w+)\s*$/.exec(room) || /^\S+\s+([A-Za-zĄĆĘŁŃÓŚŹŻ]{1,3}|\d{1,3}[A-Z]?)$/.exec(room);
     return m ? m[1] : '';
   }
@@ -497,8 +501,13 @@
   /* ---------- one room ---------- */
   /* the rooms of data/rooms.json named in a class's room text, which may list several */
   function roomsIn(roomData, text) {
-    if (roomData.rooms.indexOf(text) >= 0) return [text];
-    return roomData.rooms.filter(function (name) { return (' ' + text + ' ').indexOf(' ' + name + ' ') >= 0; });
+    /* rooms are joined with ";" and may stand after a note and a comma, as buildcore/ical.py split_rooms reads them */
+    var parts = String(text).split(';').map(function (part) { return part.slice(part.lastIndexOf(',') + 1).trim(); });
+    return roomData.rooms.filter(function (name) {
+      return parts.some(function (part) {
+        return part === name || (roomData.rooms.indexOf(part) < 0 && (' ' + part + ' ').indexOf(' ' + name + ' ') >= 0);
+      });
+    });
   }
   /* a room's day: its classes in order, and the free time of at least half an hour between 8:00 and 21:00.
      `what`: data/rooms-subjects.json, or null when it could not be read */

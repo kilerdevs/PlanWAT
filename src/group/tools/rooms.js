@@ -65,11 +65,12 @@ function openRoom(text, iso, back) {
     });
   }
   draw();
+  var late = function () { if (toolShows('Sala ' + text)) draw(); };
   Promise.all([getJSON('data/rooms.json'), getJSON('data/rooms-subjects.json').catch(noop)]).then(function (d) {
     data = d[0];
     what = d[1] || null;
-    draw();
-  }, function () { data = { error: true }; draw(); });
+    late();
+  }, function () { data = { error: true }; late(); });
 }
 
 /* ---------- free rooms ---------- */
@@ -77,7 +78,7 @@ function openRooms(link) {
   if (!link || link.kind !== 'tool' || link.tool !== 'wolne') link = null;
   var DURS = [[30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1,5 h'], [120, '2 h'], [180, '3 h']];
   var p = (link && link.params) || {};
-  var nowTime = function () { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes() - d.getMinutes() % 5); };
+  var nowTime = function () { var m = nowMinutes(); return PI.hhmm(m - m % 5); };
   var opts = { date: todayIso(), time: nowTime(), dur: 60, bld: '', q: '', later: false, shown: 36 };
   if (link) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(p.date || '')) opts.date = p.date;
@@ -304,11 +305,12 @@ function openRooms(link) {
     render();
   });
   getJSON('data/rooms.json').then(function (d) {
+    if (!out.isConnected || !tool.open) return;
     data = d;
     var range = PI.dataRange(d);
     if (range && dateIn) { dateIn.min = range.from; dateIn.max = range.to; }
     var asof = $('frAsof');
     if (asof) asof.textContent = 'Według opublikowanych planów' + (d.asof ? ' z ' + fmtFullDate(d.asof) : '') + '. Innych rezerwacji, wydarzeń i godzin otwarcia sal tu nie widać.';
     if (out) render();
-  }, function () { data = { error: true }; if (out) render(); });
+  }, function () { data = { error: true }; if (out.isConnected && tool.open) render(); });
 }

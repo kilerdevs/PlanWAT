@@ -402,6 +402,7 @@
     if (!schedule) return unknownState();
     if (schedule.phOff && isPolishHoliday(now)) return { state: 'closed', label: 'Zamknięte · święto' };
     if (schedule.always) return { state: 'open', label: 'Otwarte 24/7' };
+    if (isPolishHoliday(now)) return { state: 'unknown', label: 'Święto: godziny nieznane' };  // most shops must close
 
     var day = (now.getDay() + 6) % 7;  // Monday = 0
     var mins = now.getHours() * 60 + now.getMinutes();

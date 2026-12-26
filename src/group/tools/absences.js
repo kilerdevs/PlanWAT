@@ -2,8 +2,8 @@
 function isAbsent(l) { return state.absent.indexOf(PI.absenceId(l)) >= 0; }
 function hasStarted(l) { return l.date < todayIso() || (l.date === todayIso() && toMin(l.start) <= nowMinutes()); }
 function setAbsent(l, on) {
-  var id = PI.absenceId(l);
-  state.absent = state.absent.filter(function (x) { return x !== id; });
+  var id = PI.absenceId(l), saved = store.get('absent:' + hideKey(), state.absent);  /* another tab may have saved */
+  state.absent = (Array.isArray(saved) ? saved : []).filter(function (x) { return x !== id; });
   if (on) state.absent.push(id);
   store.set('absent:' + hideKey(), state.absent);
   render();
@@ -104,6 +104,19 @@ function openAbsence(subject, type) {
         again();
         $('absentLimit').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
       }), ['–', '0', '1', '2', '3', '4', '5']));
+    /* the faculty moved or removed a class marked as missed: only here can the mark be taken off */
+    var ids = list.map(PI.absenceId);
+    var gone = state.absent.filter(function (id) { return id.split('|').slice(2).join('|') === subject + '|' + type && ids.indexOf(id) < 0; });
+    if (gone.length) {
+      h3(body, 'Nie ma ich już w planie');
+      var old = body.appendChild(el('ul', 'mylist'));
+      old.id = 'absentGone';
+      gone.sort().forEach(function (id, i) {
+        var at = id.split('|'), l = { date: at[0], start: at[1], subject_full: subject, type_full: type };
+        old.appendChild(dateRow('', l.date, subject, [l.start, 'zmienione przez wydział']))
+          .appendChild(el('span', 'my-side')).appendChild(absentButton(l, 'absentGone' + i, again));
+      });
+    }
     var past = list.filter(hasStarted).reverse();
     if (!past.length) { para(body, 'Te zajęcia jeszcze się nie zaczęły.', 'muted'); return; }
     var ul = body.appendChild(el('ul', 'mylist'));
@@ -114,7 +127,7 @@ function openAbsence(subject, type) {
       if (!isAbsent(l)) return;
       var acts = li.querySelector('.my-main').appendChild(el('span', 'my-acts'));
       if (isMadeUp(l)) acts.appendChild(el('span', 'tag', 'Odrabiasz w innej grupie'));
-      else if (PI.canCatchUp(type)) {
+      else if (hasCatchUp(type)) {
         var find = acts.appendChild(el('button', 'link', 'Gdzie odrobić?'));
         find.type = 'button';
         find.setAttribute('aria-label', 'Gdzie odrobić? Nr ' + (o ? o.n : 1) + ', ' + shortDate(l.date));

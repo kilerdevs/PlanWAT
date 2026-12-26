@@ -174,3 +174,10 @@ test('every generated place carries nullable hours and a known wheelchair value'
     assert.ok(['open', 'closed', 'unknown'].includes(P.openState(p, at(2026, 10, 19, 12, 0)).state), p.name);
   }
 });
+
+test('on a public holiday hours that say nothing about holidays are not trusted', () => {
+  const shop = { hours: 'Mo-Sa 06:00-22:00' };
+  assert.equal(P.openState(shop, at(2026, 11, 11, 10, 0)).state, 'unknown');  // Wednesday, Independence Day
+  assert.equal(P.openState(shop, at(2026, 11, 12, 10, 0)).state, 'open');
+  assert.equal(P.openState({ hours: '24/7' }, at(2026, 11, 11, 10, 0)).state, 'open');
+});
