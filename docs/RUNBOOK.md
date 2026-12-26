@@ -63,8 +63,10 @@ rośnie, szukaj przyczyny w `tools/egress/pool.py`.
 ### Wdrożenie strony pada
 
 1. `gh run view <id> --log-failed`. Zły kalendarz z `data` nie zatrzymuje budowy: jest pomijany i widać go na `/stan/`.
-2. Błąd budowy powtórz lokalnie, na samych kalendarzach z gałęzi `data`: `git fetch origin data`,
-   `git worktree add ../planwat-data origin/data`, potem `python3 build.py --timetables ../planwat-data/timetables`.
+2. Błąd budowy powtórz lokalnie, tak jak robi to workflow: `git fetch origin data`,
+   `git worktree add ../planwat-data origin/data`, `python3 tools/scrub_staff.py --apply ../planwat-data`, potem
+   `python3 build.py --overlay ../planwat-data/timetables`. Ta budowa zapisuje kalendarze w `timetables/`: po wszystkim
+   cofnij zmiany (`git restore timetables`) i usuń nowe pliki, które pokaże `git status`.
 3. Chwilowa awaria GitHuba: `gh run rerun <id> --failed`.
 
 Poprzednia wersja strony działa do następnego udanego wdrożenia.
@@ -101,12 +103,13 @@ Następne wydanie musi najpierw cofnąć ten revert, inaczej wycofane zmiany nie
 1. W `CHANGELOG.md` zamień `[Unreleased]` na `[X.Y.Z] - data` i ustaw tę samą wersję w `package.json` i `package-lock.json`:
    `npm version X.Y.Z --no-git-tag-version`. Test pilnuje, żeby się zgadzały; odznaki w README odświeżą się same po wdrożeniu.
 2. Commit „Release X.Y.Z” na `dev`, PR do `master`, zielone CI, merge commit.
-3. Podpisany tag na merge commicie: `git tag -s vX.Y.Z -m "PlanWAT X.Y.Z"`, `git push origin vX.Y.Z`, potem wydanie na GitHubie.
-4. Wyrównaj `dev`: `git merge --ff-only origin/master`.
+3. Podpisany tag na merge commicie: `git fetch origin && git tag -s vX.Y.Z -m "PlanWAT X.Y.Z" origin/master`,
+   `git push origin vX.Y.Z`, potem wydanie na GitHubie.
+4. Wyrównaj `dev`: `git fetch origin && git merge --ff-only origin/master`.
 5. Sprawdź `data/build.json` na stronie.
 
 Gdy zmienił się kod egressu, wydanie go nie wdraża: na każdym Oracle przebuduj go między przebiegami
-(`docker compose up -d --build egress`). Northflank bierze świeży kod przy następnym crawlu.
+(`git pull && docker compose up -d --build egress`). Northflank bierze świeży kod przy następnym crawlu.
 
 ## Sekrety
 

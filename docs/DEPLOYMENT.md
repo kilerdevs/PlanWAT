@@ -32,8 +32,8 @@ tam, jak i na własnej domenie. Ścieżki bazowej potrzebuje tylko strona 404, k
 
 ### Podgląd dev
 
-Każde wdrożenie buduje też szczyt `dev` do `/dev/` (np. <https://kilerdevs.github.io/PlanWAT/dev/>), z linkiem „Wersja
-testowa (dev)” w stopce produkcyjnej strony głównej i „Wersja stabilna” wracającym. Push na `dev` odświeża podgląd, a
+Każde wdrożenie buduje też szczyt `dev` do `/dev/` (<https://kilerdevs.github.io/PlanWAT/dev/>), z linkiem „Wersja
+stabilna” w stopce. Gdy budowa `dev` się nie uda, produkcja wdraża się bez podglądu, a błąd widać w przebiegu. Push na `dev` odświeża podgląd, a
 produkcja zawsze powstaje z `master`, więc push na `dev` nigdy nie wypromuje niedokończonej treści do katalogu głównego.
 Codzienna przebudowa odświeża także wybór bieżącego semestru w podglądzie. Podgląd powstaje z `--noindex` (znacznik
 `noindex, nofollow` na każdej stronie i zamknięty `robots.txt`) i ma własny Service Worker pod `/dev/sw.js`, w który
@@ -134,7 +134,7 @@ docker compose up -d --build
 1. `python:3.15-alpine` uruchamia `build.py`, który zapisuje `site/` i wpisuje hashe CSP każdej strony (razem ze
    źródłami wspólnych plików `assets/`) do kopii [`deploy/nginx.conf`](../deploy/nginx.conf) (CSP w nagłówku, razem
    z `frame-ancestors`).
-2. `alpine:3.24` (przypięty digestem, po `apk upgrade`) z pakietem `nginx` Alpine, uruchomionym jako użytkownik `nginx`,
+2. `alpine:3.25` (przypięty digestem, po `apk upgrade`) z pakietem `nginx` Alpine, uruchomionym jako użytkownik `nginx`,
    serwuje wyłącznie te pliki. Pakiet Alpine dostaje wydania bezpieczeństwa nginx szybciej niż obrazy nginx.org.
 
 [`docker-compose.yml`](../docker-compose.yml) uruchamia go tylko do odczytu, jako użytkownik inny niż root, z odebranymi
