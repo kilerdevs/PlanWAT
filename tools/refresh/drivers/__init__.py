@@ -8,6 +8,7 @@ change detection and state. A driver must provide:
     .discover(session) -> [Item]        the groups to refresh (session is a curl_cffi session)
     .page_ok(text) -> bool              True for a real timetable page (not an error or interstitial)
     .convert(item, raw: bytes) -> str   the calendar text for one fetched page (UTF-8, any line endings)
+    .version                            optional (1): raised when a converter fix must reach pages that did not change
 """
 import importlib
 from dataclasses import dataclass

@@ -354,8 +354,9 @@ def choose(view, me, group, now=0.0, retry_error=RETRY_ERROR):  # noqa: C901
         d = doc(s)
         if d is None or d.get('state') == 'unlisted':
             return True
-        return d.get('state') == 'listing' and view.status(d.get('leader')) != 'me' and \
-            view.holder_dead({'by': d.get('leader')}, s)
+        # its own listing: this lane is not in it any more, so its result never reached the store
+        return d.get('state') == 'listing' and (d.get('leader') == me.name or
+                                                view.holder_dead({'by': d.get('leader')}, s))
 
     def reserved(s):
         """Left to another runner that prefers it and is (or may soon be) up."""
@@ -629,11 +630,15 @@ class Runner:
 
     def _update(self, slot, fn):
         """A swap on a slot's doc; (doc, written), or (None, False) when the store would not take it."""
-        try:
-            doc, written = self.store.update(doc_name(slot), fn)
-        except board.StoreError as err:
-            self.log(f'stack: {slot}: {err}')
-            return None, False
+        for n in range(3):  # GitHub answers 500 now and then: a swap lost to that would leave the slot as it was
+            try:
+                doc, written = self.store.update(doc_name(slot), fn)
+                break
+            except board.StoreError as err:
+                self.log(f'stack: {slot}: {err}')
+                if n == 2 or self._late():
+                    return None, False
+                self._nap(min(2 ** n, self.poll))
         with self.cond:
             self.last_ok = self.clock()
             if doc is not None:
@@ -818,8 +823,8 @@ class Runner:
             if d is not None:
                 if d.get('state') == 'unlisted' and d.get('leader') is None:
                     pass
-                elif d.get('state') == 'listing' and d.get('leader') != me and view.holder_dead(
-                        {'by': d.get('leader')}, slot):
+                elif d.get('state') == 'listing' and (d.get('leader') == me or view.holder_dead(
+                        {'by': d.get('leader')}, slot)):
                     pass
                 else:
                     return None
@@ -901,6 +906,8 @@ class Runner:
             d.setdefault('cant', {})[me] = {'cause': WALL, 'at': time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime())}
             if (d.get('via') or {}).get(me) == 'pool':
                 d['via'][me] = 'lost'
+        elif result.get('unlisted') and rest:
+            d.setdefault('cant', {})[me] = {'cause': 'gone', 'at': time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime())}
         if d.get('state') == 'open' and not remaining(d):
             d['state'] = 'closed'
         return True
@@ -939,10 +946,15 @@ class Runner:
                     if self.me.via.get(slot) == 'pool':
                         self.me.via[slot] = 'lost'  # the exits met the wall too: no more this pass, unless new ones
                         self.log(f'[{slot}] the exits met its wall too')
+            elif result.get('unlisted'):  # its listing here lacks groups of the chunk: the others take them
+                with self.lock:
+                    self.me.cant[slot] = {'cause': 'gone', 'at': self.clock(),
+                                          'tries': self.me.cant.get(slot, {}).get('tries', 0) + 1}
+                    self.items.pop(slot, None)
             held[0] = None
             view = self.view()
             # a slot of this group still to open goes first (a wall met early lets the others hunt it meanwhile)
-            go_on = (not result.get('blocked') and result.get('error') is None and not result.get('cut')
+            go_on = (not result.get('blocked') and not result.get('unlisted') and result.get('error') is None and not result.get('cut')
                      and not self._late() and not self.store_away() and not self.gate.outranked(prio)
                      and choose(view, self.me, group, self.clock(), self.retry_error)[0] != 'open')
 

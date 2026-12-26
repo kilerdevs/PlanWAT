@@ -95,6 +95,8 @@ def group_hrefs(text):
 
 
 class Driver:
+    version = 2  # raise it when wlo2ics reads pages differently: every calendar is then made again (refresh.py)
+
     def __init__(self, faculty, cfg, today):
         self.faculty, self.cfg, self.today = faculty, cfg, today
         self.base = cfg['base'].format(season=core.season_of(today)[0])

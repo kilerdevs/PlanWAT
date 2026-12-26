@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -337,6 +338,111 @@ class Run(unittest.TestCase):
         self.assertEqual(list(state.groups), ['WLO26AX1S1@2026-27-zima'])  # the running semester's entry is untouched
         self.assertNotIn('last_ok', state.faculties['wlo'])
 
+    def refresh_on(self, day, ahead=False):
+        args = refresh.parse(['--out', str(self.tmp), '--force'])
+        state = core.State(self.tmp / core.STATE_FILE)
+        cfg = dict(WLO_CFG, base='https://example.test/plan/zima/')  # one address for both semesters, as WCY and IOE
+        result = refresh.refresh_faculty('wlo', cfg, args, state, day, FakeSession(self.routes), sleep=lambda s: None,
+                                         ahead=ahead)
+        state.save()
+        return result
+
+    def test_a_page_still_showing_winter_is_not_filed_as_the_coming_summer(self):
+        self.assertEqual(self.refresh_on(dt.date(2027, 3, 1), ahead=True), ([], False, True))
+        self.assertFalse((self.tmp / 'timetables' / '2026-27-lato').exists())
+        self.assertIn('not_ready', core.State(self.tmp / core.STATE_FILE).groups['WLO26AX1S1@2026-27-lato'])
+
+    def test_a_page_that_moved_on_to_summer_leaves_the_winter_plan_alone(self):
+        self.run_once()
+        winter = self.ics().read_bytes()
+        real = core.to_crlf(plansoft.Driver('wlo', WLO_CFG, TODAY).convert(
+            Item('WLO26AX1S1', 'https://example.test/x', 'WLO26AX1S1'), page('WLO26AX1S1.htm')))
+        summer = re.sub(r'(DT(?:START|END)[^:\r\n]*:)\d{6}', r'\g<1>202704', real)
+        original = plansoft.Driver.convert
+        plansoft.Driver.convert = lambda *a: summer
+        self.addCleanup(setattr, plansoft.Driver, 'convert', original)
+        self.routes = self.touch_the_page()
+        for _ in range(5):
+            self.assertEqual(self.refresh_on(dt.date(2027, 2, 15)), ([], False, True))
+        self.assertEqual(self.ics().read_bytes(), winter)
+
+    def test_which_semester_a_page_shows(self):
+        def cal(*days):
+            return ''.join(f'BEGIN:VEVENT\r\nDTSTART;TZID=Europe/Warsaw:{d}T080000\r\nEND:VEVENT\r\n' for d in days)
+        other = core.other_semester
+        self.assertTrue(other(cal('20261005', '20270208'), '2026-27-lato', True))    # winter with its session
+        self.assertTrue(other(cal('20260405'), '2026-27-lato', True))                # last year's summer
+        self.assertTrue(other('', '2026-27-lato', True))                             # nothing published yet
+        self.assertFalse(other(cal('20270208', '20270405'), '2026-27-lato', True))   # both on one page
+        self.assertTrue(other(cal('20270222', '20270405'), '2026-27-zima'))          # the page moved on to summer
+        self.assertFalse(other(cal('20261005', '20270405'), '2026-27-zima'))         # a year-long page
+        self.assertFalse(other(cal('20270208'), '2026-27-zima'))                     # only an exam left
+        self.assertFalse(other(cal('20260323'), '2026-27-zima'))                     # still last summer's: as before
+        self.assertFalse(other('', '2026-27-zima'))                                  # a plan the faculty emptied
+
+    def test_a_converter_fix_reaches_pages_that_did_not_change(self):
+        url = 'https://example.test/plan/zima/WLO26AX1S1.htm'
+        self.routes[url] = Resp(200, page('WLO26AX1S1.htm'), {'ETag': '"a"'})
+        self.run_once()
+        self.ics().write_bytes(self.ics().read_bytes().replace(b'LOCATION:', b'LOCATION:9'))  # what the old one made
+        original = plansoft.Driver.version
+        plansoft.Driver.version = original + 1
+        self.addCleanup(setattr, plansoft.Driver, 'version', original)
+        (changed, _, _), session = self.run_once()
+        self.assertEqual((changed, session.sent_headers[url]), (['WLO26AX1S1'], {}))
+        (changed, _, _), session = self.run_once()
+        self.assertEqual((changed, session.sent_headers[url]), ([], {'If-None-Match': '"a"'}))
+
+    def test_a_calendar_somebody_else_replaced_is_made_again(self):
+        url = 'https://example.test/plan/zima/WLO26AX1S1.htm'
+        self.routes[url] = Resp(200, page('WLO26AX1S1.htm'), {'ETag': '"a"'})
+        self.run_once()
+        mine = self.ics().read_bytes()
+        self.ics().write_bytes(mine.replace(b'SUMMARY:', b'SUMMARY:X'))  # a volunteer's plan, or a revert
+        (changed, _, _), session = self.run_once()
+        self.assertEqual((changed, session.sent_headers[url], self.ics().read_bytes()), (['WLO26AX1S1'], {}, mine))
+        self.ics().unlink()
+        self.assertEqual(self.run_once()[0][0], ['WLO26AX1S1'])
+
+    def test_a_refused_page_is_read_again_and_a_good_one_clears_its_marks(self):
+        url = 'https://example.test/plan/zima/WLO26AX1S1.htm'
+        good = self.routes[url] = Resp(200, page('WLO26AX1S1.htm'), {'ETag': '"good"'})
+        self.run_once()
+        original = plansoft.Driver.convert
+        plansoft.Driver.convert = lambda *a: re.sub(r'BEGIN:VEVENT.*?END:VEVENT\n', '', original(*a), count=200, flags=re.S)
+        broken = self.touch_the_page()
+        broken[url].headers = {'ETag': '"broken"'}
+        self.run_once(broken)
+        plansoft.Driver.convert = original
+        entry = core.State(self.tmp / core.STATE_FILE).groups['WLO26AX1S1']
+        self.assertEqual((entry['etag'], entry['shrink']['seen'], 'rejected' in entry), ('"good"', 1, True))
+        self.routes[url] = good
+        self.run_once()
+        entry = core.State(self.tmp / core.STATE_FILE).groups['WLO26AX1S1']
+        self.assertEqual(('shrink' in entry, 'rejected' in entry, entry['by']), (False, False, 'wlo'))
+
+    def test_the_coming_semester_filling_up_is_not_a_listing_that_shrank(self):
+        listing = [Item(f'WLO26A{i}1S1', '', '') for i in range(20)]
+        state = core.State(self.tmp / core.STATE_FILE)
+        args = refresh.parse(['--out', str(self.tmp), '--force', '--limit', '1'])
+        for ahead, items in ((False, listing), (True, listing[:4]), (False, listing), (True, listing[:4])):
+            refresh._refresh_faculty('wlo', WLO_CFG, args, state, dt.date(2027, 3, 1) if ahead else TODAY,
+                                     FakeSession({}), sleep=lambda s: None, ahead=ahead, listed=items)
+            self.assertFalse(state.faculties['wlo']['run']['degraded'])
+
+    def test_the_coming_semesters_entry_becomes_the_groups_own(self):
+        state = core.State(self.tmp / core.STATE_FILE)
+        lato = {'term': '2026-27-lato', 'checked': '2027-02-20T00:00:00', 'changed': '2027-02-20T00:00:00'}
+        winter = {'term': '2026-27-zima', 'checked': '2027-02-28T00:00:00'}
+        base = {'A': winter, 'A@2026-27-lato': lato, 'B': winter, 'B@2026-27-lato': {'not_ready': {'at': 'x'}}}
+        state.data['groups'] = dict(base)
+        state.hand_over('2026-27-zima')
+        self.assertEqual(state.groups, base)
+        state.hand_over('2026-27-lato')
+        self.assertEqual(state.groups, {'A': lato, 'B': winter})
+        merged = fleet.merge_state({'groups': base}, state.data, {'version': 1, 'groups': dict(base, C=winter)}, [])
+        self.assertEqual(merged['groups'], {'A': lato, 'B': winter, 'C': winter})
+
     def test_lessons_of_another_semester_are_not_filed_under_the_term(self):
         self.run_once()
         ics = self.ics().read_text(encoding='utf-8')
@@ -632,6 +738,7 @@ class UnlistedGroupsTest(unittest.TestCase):
             'WEL24EX5S0': {'term': '2026-27-zima', 'gone': {'at': 'x', 'term': '2026-27-zima'}},  # 404 before
             'WEL23XX1S0': {'term': '2025-26-lato'},                                      # another term
             'WMT24AW1S0': {'term': '2026-27-zima'},                                      # another faculty
+            'WEL24EX6S0': {'term': '2026-27-zima', 'by': 'wcy'},                         # served by another one now
             'WEL24EX1S0': {'term': '2026-27-zima'},                                      # still listed
         })
         out = refresh.with_unlisted(driver, items, state, '2026-27-zima')
@@ -699,14 +806,21 @@ class WtcDiscovery(unittest.TestCase):
         _, _, items = self.discover(index.encode())
         self.assertEqual([i.code for i in items], ['WTC26M1'])
 
-    def test_an_index_of_another_term_lists_nothing(self):
+    def test_an_index_of_another_term_is_not_ready(self):
         # The faculty keeps the same index up until the coming semester is ready; its PDFs
         # belong to the running one and must not be filed under the coming term.
         index = ('<xml><period name="WTC lato 2026/2027"></period>'
                  '<gro href="WTC26M1.pdf"/></xml>')
-        _, session, items = self.discover(index.encode())
-        self.assertEqual(items, [])
-        self.assertEqual(session.seen, ['https://example.test/plany/index.xml'])
+        with self.assertRaises(core.NotReady):
+            self.discover(index.encode())
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        state, args = core.State(tmp / core.STATE_FILE), refresh.parse(['--out', str(tmp), '--force'])
+        session = FakeSession({'https://example.test/plany/index.xml': Resp(200, index.encode())})
+        self.assertEqual(refresh.refresh_faculty('wtc', WTC_CFG, args, state, TODAY, session, sleep=lambda s: None),
+                         ([], False, True))  # nothing to do yet, which is no failure
+        self.assertFalse(state.faculties['wtc']['run']['degraded'])
+        self.assertEqual(session.seen, ['https://example.test/plany/index.xml'])  # and not asked again and again
 
     def test_an_index_without_a_readable_period_still_lists(self):
         index = '<xml><period name=""></period><gro href="WTC26M1.pdf"/></xml>'
@@ -3176,6 +3290,14 @@ class FleetCombine(unittest.TestCase):
         self.assertEqual((out['incomplete'], out['degraded']), ('true', 'true'))
         self.assertEqual(fleet.combine(self.PLAN, both, 0, self.summary())['incomplete'], 'false')
 
+    def test_the_work_of_a_runner_that_died_is_not_done(self):
+        # it marks groups checked as it goes, but publishes them only at its end
+        summary = dict(self.summary(), slots={'wim': {'done_by': {'oracle': 9}}, 'wcy': {'done_by': {'plebania': 9}}})
+        out = fleet.combine(self.PLAN, [self.shard('plebania')], 0, summary)
+        self.assertEqual((out['incomplete'], out['status']['wim'], out['status']['wcy']), ('true', 'unfinished', 'done'))
+        failed = [self.shard('plebania'), self.shard('oracle', failed='true')]
+        self.assertEqual(fleet.combine(self.PLAN, failed, 0, summary)['status']['wim'], 'unfinished')
+
     def test_a_silent_runner_matters_only_through_what_it_left(self):
         out = fleet.combine(self.PLAN, [self.shard('plebania')], 0, self.summary())
         self.assertEqual((out['pushed'], out['incomplete'], out['missing']), ('', 'false', ['oracle']))
@@ -3372,6 +3494,8 @@ class RunHistory(unittest.TestCase):
         # D was never on record; G's page showed another semester when asked 2 h ago: checked as well
         self.assertEqual(runs.coverage_point(state, at), ['2026-11-14T12:00:00', 2, 4])
         self.assertEqual(runs.coverage_point({}, at), ['2026-11-14T12:00:00', 0, 0])
+        coming = {'groups': dict(state['groups'], **{'A@2026-27-lato': {'checked': '2026-11-14T11:00:00'}})}
+        self.assertEqual(runs.coverage_point(coming, at)[1:], [2, 4])  # the coming semester is no second plan
         gone = {'groups': dict(state['groups'], F={'checked': '2026-10-13T20:00:00', 'gone': {'term': 'x'}})}
         self.assertEqual(runs.coverage_point(gone, at)[2], 4)  # a page the faculty took down is no plan on record
         series = []
@@ -3969,6 +4093,37 @@ class StackSettle(unittest.TestCase):
         r._work('wim', 'wim', False, 2)
         self.assertEqual(site.crawls, 1)  # not a second "crawl" of the chunk the other runner took
         self.assertEqual(self.chunks(store), {0: ('held', 'other'), 1: ('done', None)})
+
+    def test_a_slot_whose_listing_never_reached_the_store_is_opened_again(self):
+        for failing in ({2}, {2, 3, 4}):  # GitHub answers 500 to the push that publishes the listing
+            class Flaky(board.MemoryStore):
+                calls = 0
+
+                def update(self, name, fn, tries=board.TRIES):
+                    Flaky.calls += 1
+                    if Flaky.calls in failing:
+                        raise board.StoreError('error: 500')
+                    return super().update(name, fn, tries)
+            quick_stack(self)
+            site = self.Counting('nf', {'wim': 6}, [], threading.Lock())
+            r = stack.Runner(Flaky({}, threading.Lock()), me_of('nf', ['wim'], ['nf'], prefers=['wim']), site,
+                             deadline=time.monotonic() + 20, log=lambda m: None)
+            site.runner = r
+            r.start()
+            started = time.monotonic()
+            r.run()
+            self.assertLess(time.monotonic() - started, 10)
+            self.assertEqual(len(site.fetched), 6)
+
+    def test_groups_missing_from_a_helpers_listing_go_back_to_the_others(self):
+        store = board.MemoryStore({}, threading.Lock())
+        r, site = self.runner(store)
+        site.crawl = lambda slot, codes, items, check, tick: {'done': codes[:1], 'blocked': False, 'unlisted': True}
+        r._work('wim', 'wim', False, 2)
+        doc = json.loads(store.shared['s/wim'][1])
+        self.assertEqual([(c['codes'], c['state']) for c in doc['chunks']][1:],
+                         [(['WIM003'], 'done'), (['WIM004', 'WIM005'], 'free')])
+        self.assertEqual((doc['cant']['nf']['cause'], r.me.cant['wim']['cause']), ('gone', 'gone'))
 
     def test_a_result_the_store_refuses_once_still_lands(self):
         class Refusing(board.MemoryStore):

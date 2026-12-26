@@ -50,6 +50,8 @@ def period_term(label):
 
 
 class Driver:
+    version = 2  # raise it when the pipeline reads PDFs differently (refresh.py)
+
     def __init__(self, faculty, cfg, today):
         self.faculty, self.cfg, self.today = faculty, cfg, today
         self.base = cfg['base'].format(season=core.season_of(today)[0])
@@ -67,8 +69,7 @@ class Driver:
         if listed is not None and listed != want:
             # The faculty keeps the same index up until the coming semester's plans are ready;
             # those PDFs belong to another term and must not be filed under this one.
-            print(f'[{self.faculty}] index lists {label!r}; nothing for {want} yet', flush=True)
-            return []
+            raise core.NotReady(f'the index lists {label!r}')
         headers = getattr(session, 'headers', None)
         if headers is not None:
             # The PDFs are fetched with the index page as Referer, like a

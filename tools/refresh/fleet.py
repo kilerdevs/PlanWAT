@@ -393,6 +393,10 @@ def merge_state(base, mine, theirs, owned):
         for k, v in value.items():
             if was.get(k) != v:
                 out[top][k] = v
+        if top == 'groups':  # a coming semester's entry became the group's own (core.State.hand_over)
+            for k in was:
+                if '@' in k and k not in value:
+                    out[top].pop(k, None)
     return out
 
 
@@ -518,6 +522,12 @@ def combine(matrix, outcomes, age_hours, summary=None):
     if isinstance(summary, dict) and isinstance(summary.get('faculties'), dict):
         wanted = list(dict.fromkeys(f for m in matrix for f in _names(m.get('faculties'))))
         status = {f: (summary['faculties'].get(f) or {}).get('status', 'absent') for f in wanted}
+        # what a runner checked is published only at its end: the work of one that died is not done, whatever the stack says
+        lost = {*missing, *(r for r, o in got.items() if _flag(o, 'failed'))}
+        for slot, v in (summary.get('slots') or {}).items():
+            f = slot.partition('~')[0]
+            if status.get(f) == 'done' and any(n for r, n in (v.get('done_by') or {}).items() if r in lost):
+                status[f] = 'unfinished'
     else:
         status = faculty_views(matrix, outcomes)
     blocked = [f for f, v in status.items() if v == 'blocked']
