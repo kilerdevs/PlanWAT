@@ -1,6 +1,6 @@
 # The project's self-hosted runner (refresh.yml, label `planwat`), see deploy/runner/README.md.
 # An unprivileged user, no Docker socket, and no route out but the egress proxy (compose.yml).
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 ARG RUNNER_VERSION=2.338.1
 ARG GH_VERSION=2.103.2
