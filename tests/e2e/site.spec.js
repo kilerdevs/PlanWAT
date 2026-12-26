@@ -1485,6 +1485,45 @@ test('on a phone in another time zone the class on campus now is still the one m
   await context.close();
 });
 
+test('a page left open overnight moves to the new day and takes the new plan', async ({ page }) => {
+  await openGroup(page);
+  await expect(page.locator('.day.is-today .lesson').first()).toHaveAttribute('data-date', '2026-10-15');
+  await page.route('**/plan.ics', async (route) => {
+    const body = (await (await route.fetch()).text()).replace(/SUMMARY:[^\r\n]*/, 'SUMMARY:Nowy przedmiot');
+    await route.fulfill({ status: 200, contentType: 'text/calendar', body });
+  });
+  await page.clock.setFixedTime(new Date('2026-10-16T07:00:00+02:00'));
+  const reloaded = page.waitForEvent('load');
+  await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+  await reloaded;
+  await expect(page.locator('.day.is-today .lesson').first()).toHaveAttribute('data-date', '2026-10-16');
+  await expect(page.locator('#changeNotice')).toBeVisible();
+});
+
+test('a class added in another tab is still there after one is added here', async ({ page }) => {
+  await openGroup(page);
+  await pressTool(page, '#extrasBtn');
+  await page.evaluate(() => localStorage.setItem('planwat:extras:WCY26KY3S1', JSON.stringify([{ id: 'other', title: 'Z innej karty',
+    start: '18:00', end: '19:00', weekly: false, date: '2026-10-21' }])));
+  await page.locator('#extraAdd').click();
+  await page.locator('#extraTitle').fill('Z tej karty');
+  await page.locator('#extraStart').fill('16:00');
+  await page.locator('#extraEnd').fill('17:00');
+  await page.locator('#extraSave').click();
+  await expect(page.locator('#extraList')).toContainText('Z tej karty');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('planwat:extras:WCY26KY3S1')).map((x) => x.title).sort()))
+    .toEqual(['Z innej karty', 'Z tej karty']);
+});
+
+test('a group whose plan did not load is named, never shown as free', async ({ page }) => {
+  await openGroup(page);
+  await page.route('**/WCY26KY1S1/plan.ics', (route) => route.fulfill({ status: 500, body: '' }));
+  await page.goto('/');
+  await page.goto(GROUP + '#porownaj=groups=WCY26KY1S1&week=2026-10-12');
+  await expect(tool(page)).toContainText('Nie udało się wczytać planu: WCY26KY1S1');
+  await expect(tool(page)).not.toContainText('Wszyscy wolni');
+});
+
 test('a new semester starts with its own settings and leaves the old ones with the old plan', async ({ page }) => {
   await openGroup(page);
   await expect(page.locator('#termLine')).toHaveAttribute('data-term', '2026-27-zima');
