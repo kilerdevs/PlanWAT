@@ -154,6 +154,7 @@ def sync_data(work, upstream, pass_no, resume=False):
     data = Path(work) / 'data'
     url = f'https://github.com/{upstream}.git'
     if resume and (data / '.git').is_dir():
+        drop_unreported(data, Path(work) / 'outcomes.json.partial')
         return data
     if (data / '.git').is_dir():
         try:
@@ -170,6 +171,30 @@ def sync_data(work, upstream, pass_no, resume=False):
     shutil.rmtree(data, ignore_errors=True)
     git('clone', '-q', '--depth=1', '--single-branch', '--branch', 'data', url, str(data))
     return data
+
+
+def drop_unreported(data, partial):
+    """Put back every calendar a cut-off pass changed after its last checkpoint: the resumed pass reads those pages
+    again, and must find the change again to report it."""
+    try:
+        kept = json.loads(partial.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        kept = {}
+    changed = git('diff', '--name-only', 'HEAD', '--', 'timetables', cwd=data).splitlines()
+    for rel in changed + git('ls-files', '--others', '--', 'timetables', cwd=data).splitlines():
+        if f'{Path(rel).stem}@{Path(rel).parent.name}' in kept:
+            continue
+        (data / rel).unlink(missing_ok=True)
+        if rel in changed:
+            git('checkout', '-q', 'HEAD', '--', rel, cwd=data)
+
+
+def crawled(outcomes, window):
+    """Whether the pass of `window` was cut off after its crawl: its report is written, only the push is missing."""
+    try:
+        return json.loads(outcomes.read_text(encoding='utf-8')).get('window') == window
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 def published(data):
@@ -259,8 +284,9 @@ def run_pass(cfg, status, pass_no=1):  # noqa: C901
     started = core.now_utc()
     # A pass cut off mid-crawl (a restart, a crash) left its window in a 'crawling' status: within that window the
     # next pass resumes it instead of crawling the same share again.
-    cut_off = status.data.get('window') if status.data.get('state') == 'crawling' else None
-    status.set(state='starting', message='checking the clock and the registry', warnings=[])
+    # Kept apart from the state, which an unreachable GitHub turns into 'waiting' before the pass is resumed.
+    cut_off = status.data.get('window') if status.data.get('state') == 'crawling' else status.data.get('cut_off')
+    status.set(state='starting', message='checking the clock and the registry', warnings=[], cut_off=cut_off)
     set_clock(measure_offset(), warnings)
     reg_path = work / 'volunteers.json'
     try:
@@ -323,9 +349,12 @@ def run_pass(cfg, status, pass_no=1):  # noqa: C901
         status.set(state='benched', message='benched by the coordinator', verdict=said, warnings=warnings)
         return POLL
     window = assign.window_of(core.now_utc())
-    status.set(state='crawling', message=f'window {window}', verdict=said, warnings=warnings, window=window)
+    status.set(state='crawling', message=f'window {window}', verdict=said, warnings=warnings, window=window,
+               cut_off=None)
     outcomes = work / 'outcomes.json'
-    outcomes.unlink(missing_ok=True)
+    done = resume and crawled(outcomes, window)
+    if not done:
+        outcomes.unlink(missing_ok=True)
     cmd = [sys.executable, str(ROOT / 'tools' / 'refresh' / 'refresh.py'), '--out', str(data),
            '--assign', str(reg_path), '--as', login, '--outcomes', str(outcomes),
            '--faculty-state', str(work / 'faculties.json'), '--max-minutes', f'{cfg["max_minutes"]:g}',
@@ -334,7 +363,7 @@ def run_pass(cfg, status, pass_no=1):  # noqa: C901
         cmd += ['--resume-since', assign.window_start(window).isoformat()]
     if cfg['dry_run']:
         cmd.append('--dry-run')
-    code = run_child(cmd, timeout=CRAWL_CAP)
+    code = 0 if done else run_child(cmd, timeout=CRAWL_CAP)
     if code not in (0, 3, 4) or not outcomes.is_file():
         log(f'the crawl failed (exit {code}); nothing pushed')
         status.set(state='failed', message=f'the crawl failed (exit {code})', done_window=window,

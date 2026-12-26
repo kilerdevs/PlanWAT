@@ -66,8 +66,12 @@ class Repo:
     def git(self, *args, stdin=None, check=True, timeout=GIT_TIMEOUT, env=None):
         # Never a credential prompt nobody sees, never a hang: a bad remote becomes an error on the page.
         try:
-            out = subprocess.run(['git', '-C', str(self.root), *args], input=stdin, capture_output=True, text=True,
-                                 timeout=timeout, env={**os.environ, 'GIT_TERMINAL_PROMPT': '0', **(env or {})})
+            # Bytes, not text=True: on Windows that turns every \n into \r\n and reads UTF-8 as the system's code page.
+            out = subprocess.run(['git', '-C', str(self.root), *args], input=(stdin or '').encode('utf-8'),
+                                 capture_output=True, timeout=timeout,
+                                 env={**os.environ, 'GIT_TERMINAL_PROMPT': '0', **(env or {})})
+            out = subprocess.CompletedProcess(args, out.returncode, *(
+                text.decode('utf-8', errors='replace').replace('\r\n', '\n') for text in (out.stdout, out.stderr)))
         except subprocess.TimeoutExpired:
             out = subprocess.CompletedProcess(args, 124, '', f'git {args[0]}: no answer in {timeout} s')
         if check and out.returncode:
@@ -179,6 +183,20 @@ class Repo:
         self.git('push', '-q', self.remote, f'{commit}:refs/heads/{BRANCH}')
         self.fetch()
         return commit
+
+    def fill_ids(self, reg, get=None):
+        """Add the GitHub account number to every entry without one: the coordinator checks it, so a renamed or
+        deleted account's login, taken over by somebody else, does not vote."""
+        for v in reg['volunteers'] if self.verify else ():
+            if 'id' in v:
+                continue
+            try:
+                status, body = (get or registry.http_get)(f'{registry.API}/users/{v["login"]}')
+                if status == 404:
+                    raise SaveError(f'GitHub nie zna konta {v["login"]}.')
+                v['id'] = json.loads(body)['id']
+            except (registry.Unavailable, ValueError, KeyError, TypeError):
+                raise SaveError(f'Nie udało się sprawdzić konta {v["login"]} na GitHubie. Spróbuj za chwilę.', 502)
 
     def verified(self, commit, tries=6, pause=5, sleep=time.sleep):
         """'' once GitHub verifies `commit` as the branch head signed by a registry editor (what collect.yml and
@@ -342,6 +360,7 @@ def save(repo, body):
             '' if message.endswith('no change') else '; ' + message.removeprefix('Volunteers: '))
     elif message.endswith('no change'):
         raise SaveError('Nic się nie zmieniło.')
+    repo.fill_ids(new)
     note = str(body.get('note') or '').strip()[:500]
     commit = repo.save(new, body.get('base'), message + (f'\n\n{note}' if note else ''))
     return {'ok': True, 'commit': commit, 'message': message, 'warning': repo.verified(commit), **state(repo)}

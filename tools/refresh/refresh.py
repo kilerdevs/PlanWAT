@@ -1222,6 +1222,8 @@ def write_outcomes(args, started, wanted, sources, state):
     for n in wanted:
         run = state.faculties.get(n, {}).get('run', {}) if n in sources else {}
         faculties[n] = {'blocked': bool(run.get('blocked')), 'cause': run.get('cause')}
+    # a resumed run still reports what the pass saw before it was cut off
+    started = min([started] + [v['at'] for v in (args.outcomes_log or {}).values() if v.get('at')])
     report = {'started': started, 'ended': core.now_utc().isoformat(), 'login': args.login,
               'window': args.window, 'dry_run': args.dry_run,
               'groups': dict(sorted((args.outcomes_log or {}).items())),
