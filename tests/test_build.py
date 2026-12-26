@@ -307,7 +307,7 @@ class StatusPageTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp)
         (tmp / 'tt' / '2026-27-zima').mkdir(parents=True)
         (tmp / 'tt' / '2026-27-zima' / 'WCY26KY3S1.ics').write_text(
-            calendar('WCY26KY3S1', '2026-10-01', '2027-02-28', '2026-10-05'), encoding='utf-8')
+            calendar('WCY26KY3S1', '2026-10-01', '2027-02-28', '2026-10-05'), encoding='utf-8', newline='')
         (tmp / 'refresh-state.json').write_text('{}', encoding='utf-8')
         (tmp / build.RUNS_FILE).write_text(json.dumps({'version': 1, 'runs': [self.run_record()]}), encoding='utf-8')
         build.build(tmp / 'tt', tmp / 'site', today=D(2026, 10, 15), state_path=tmp / 'refresh-state.json')
@@ -320,7 +320,7 @@ class StatusPageTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp)
         (tmp / 'tt' / '2026-27-zima').mkdir(parents=True)
         (tmp / 'tt' / '2026-27-zima' / 'STAN.ics').write_text(
-            calendar('STAN', '2026-10-01', '2027-02-28', '2026-10-05'), encoding='utf-8')
+            calendar('STAN', '2026-10-01', '2027-02-28', '2026-10-05'), encoding='utf-8', newline='')
         with self.assertRaisesRegex(build.BuildError, 'reserved'):
             build.build(tmp / 'tt', tmp / 'site', today=D(2026, 10, 15))
 
@@ -373,6 +373,12 @@ class PickTermTest(unittest.TestCase):
 
     def test_after_the_last_term_keeps_the_latest(self):
         self.assertEqual(build.pick_term(self.TERMS, D(2027, 9, 1)).term_id, '2026-27-lato')
+
+    def test_a_term_without_lessons_does_not_hide_the_one_still_running(self):
+        zima = build.Term('z', None, D(2026, 9, 28), D(2027, 2, 28), dates=[D(2027, 2, 9)])
+        lato = build.Term('l', None, D(2027, 2, 1), D(2027, 9, 30))
+        self.assertEqual(build.pick_term([zima, lato], D(2027, 2, 5)).term_id, 'z')
+        self.assertEqual(build.pick_term([zima, lato], D(2027, 3, 5)).term_id, 'l')
 
     def test_before_the_first_term_picks_the_first(self):
         self.assertEqual(build.pick_term(self.TERMS, D(2026, 8, 1)).term_id, '2026-27-zima')
@@ -1594,6 +1600,47 @@ class BuildManyGroupsTest(unittest.TestCase):
         self.assertIn('<a href="../WMT24AW1S0/">WMT24AW1S0</a><span>2026-27-zima: wydział już nie publikuje', stan)
         self.assertNotIn('WELIOE23HX1S0', stan)
 
+    def test_a_calendar_the_build_could_not_work_out_is_refused_before_it_stops_every_plan(self):
+        good = calendar('WCY26KY3S1', '2026-09-28', '2027-02-22', '2026-10-05')
+        self.add('2026-27-zima', 'WCY26KY3S1', good)
+        path = self.tt / '2026-27-zima' / 'WCY26KY3S1.ics'
+        build.load_publishable(path)
+        event = 'SUMMARY:Matematyka'
+        for bad, why in ((good.replace(event, 'SUMMARY:@@LAB@@'), '"@@"'),
+                         (good.replace(event, event + '\r\nRRULE:FREQ=WEEKLY;INTERVAL=1000;COUNT=900'), 'repeat rules'),
+                         (good.replace(event, event + '\r\nDTSTAMP:20261005T080000Z\rSUMMARY:Inne'), 'CRLF or LF'),
+                         (good.replace(event, event + '\u2028x'), 'CRLF or LF'),
+                         (good.replace(event, 'SUMMARY:' + 'dr ' * 200_000), 'longer than 300')):
+            with self.subTest(why):
+                path.write_bytes(bad.encode('utf-8'))
+                with self.assertRaisesRegex(build.BuildError, why):
+                    build.load_publishable(path)
+
+    def test_the_page_of_a_coming_semester_shows_that_semesters_own_checks(self):
+        for tid, start, end, first in (('2026-27-zima', '2026-09-28', '2027-01-31', '2026-10-05'),
+                                       ('2026-27-lato', '2027-02-22', '2027-06-21', '2027-02-23')):
+            self.add(tid, 'WCY26KY3S1', calendar('WCY26KY3S1', start, end, first))
+        rejected = {'at': 'x', 'term': '2026-27-lato', 'why': 'lost too many events (30 -> 5)'}
+        state = self.tmp / 'refresh-state.json'
+        state.write_text(json.dumps({'version': 1, 'groups': {
+            'WCY26KY3S1': {'checked': '2027-01-05T10:00:00', 'changed': '2026-12-01T10:00:00', 'term': '2026-27-zima'},
+            'WCY26KY3S1@2026-27-lato': {'checked': '2027-02-24T10:00:00', 'changed': '2027-02-23T10:00:00',
+                                        'term': '2026-27-lato', 'rejected': rejected}}}), encoding='utf-8')
+
+        def read(today):
+            out = self.tmp / 'site'
+            build.build(self.tt, out, today=today, state_path=state, site_url='https://x.example')
+            return [(out / rel).read_text(encoding='utf-8')
+                    for rel in ('WCY26KY3S1/index.html', 'sitemap.xml', 'stan/index.html')]
+        page, sitemap, stan = read(D(2027, 2, 24))
+        self.assertIn('24.02.2027', page)
+        self.assertNotIn('05.01.2027', page)
+        self.assertIn('/WCY26KY3S1/</loc><lastmod>2027-02-23<', sitemap)
+        self.assertIn('<a href="../WCY26KY3S1/">WCY26KY3S1</a><span>2026-27-lato: lost too many events', stan)
+        page, sitemap, stan = read(D(2027, 1, 10))  # the winter plan is up: nothing about the summer one
+        self.assertIn('05.01.2027', page)
+        self.assertNotIn('lost too many events', stan)
+
     def test_a_bad_refreshed_calendar_is_skipped_and_shown_while_the_rest_go_live(self):
         good = calendar('WCY26KY3S1', '2026-09-28', '2027-02-22', '2026-10-05')
         self.add('2026-27-zima', 'WCY26KY3S1', good)  # committed: the last good copy
@@ -1932,6 +1979,11 @@ class ClipToTermTest(unittest.TestCase):
 
 
 class SemesterBoundsTest(unittest.TestCase):
+    def test_a_semester_may_end_two_weeks_past_the_terms_window_not_more(self):
+        start = D(2026, 9, 28)
+        self.assertTrue(build.semester_fits_term(start, D(2027, 3, 7), '2026-27-zima'))
+        self.assertFalse(build.semester_fits_term(start, D(2027, 6, 30), '2026-27-zima'))
+
     """Semester dates of another semester (a converter misled by a leftover lesson) are repaired, not published."""
 
     def site(self, files):
@@ -2054,6 +2106,12 @@ class SemesterBoundsTest(unittest.TestCase):
 
 
 class RoomsDataTest(unittest.TestCase):
+    def test_rooms_are_told_apart_from_what_else_planners_write_there(self):
+        for text, rooms in (('1.16/ 16;1.17/16', ['1.16/16', '1.17/16']), ('134 K 133 K', ['134 K', '133 K']),
+                            ('204 65 205 65', ['204 65', '205 65']), ('2 55A', ['2 55A']), ('314 S', ['314 S']),
+                            ('WEL25EX8S0;S.WOJ22;1pl/33kp;T4.2Ć;on-line2;Teams;-', [])):
+            self.assertEqual(build.split_rooms(text), rooms, text)
+
     def test_split_rooms_normalises_and_drops_what_is_not_a_room(self):
         self.assertEqual(build.split_rooms('1.16/ 16;1.17/16'), ['1.16/16', '1.17/16'])
         self.assertEqual(build.split_rooms('314 S'), ['314 S'])
@@ -2063,6 +2121,13 @@ class RoomsDataTest(unittest.TestCase):
 
 
 class ScrubStaffTest(unittest.TestCase):
+    def test_short_surnames_and_military_or_double_titles_are_names_and_rooms_are_not(self):
+        for text in ('PRyś', 'AKowalski', 'płk dypl. Nowak', 'st. sierż. Nowak', 'chor. Nowak', 'mgr inż. arch. Nowak',
+                     'dr n. med. Nowak', 'dr hab. n. med. Nowak'):
+            self.assertTrue(build.names_person(text), text)
+        for text in ('Teams', '314 S', 'Ka.A', 'Grb', 'Zu', 'arch. Projekt', 'SWF', 'Aula'):
+            self.assertFalse(build.names_person(text), text)
+
     def test_drops_contact_and_instructor_segments_but_keeps_the_rest(self):
         before = ('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:20261005T080000\r\n'
                   'SUMMARY:Matematyka\r\nCATEGORIES:Wykład\r\nCONTACT:Jan Kowalski\r\n'

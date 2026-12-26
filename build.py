@@ -96,7 +96,7 @@ def overlay(src, timetables):
         try:
             if path.stem.lower() in reserved_names():
                 raise BuildError(f'{path}: group code "{path.stem}" is reserved for the site\'s own pages')
-            load_term(path)
+            load_publishable(path)
         except (BuildError, OSError) as err:
             why = str(err).removeprefix(f'{path}: ')
             skipped.append({'group': path.stem, 'term': path.parent.name, 'why': why, 'kept': target.is_file()})
@@ -148,6 +148,7 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
             raise BuildError(f'src/{name} must not contain "@@"')
 
     refreshed = load_refresh_state(state_path or ROOT / 'refresh-state.json')
+    shown = published_state(refreshed, current)
     runs_path = runs_path or Path(state_path or ROOT / 'refresh-state.json').with_name(RUNS_FILE)
     runs, coverage = load_runs(runs_path), load_coverage(runs_path)
     site_url = site_url.rstrip('/')
@@ -176,7 +177,7 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
         shot = (out / group / 'og.png').is_file()
         og_card = (f'{group}/og.png', CARD_W, CARD_H, f'Plan zajęć grupy {group} — {SITE_NAME}') if shot else ()
         write(f'{group}/index.html', render_group(group_tpl, '\n'.join((ics_js, insights_js, campus_js, qr_js, transfer_js)), term,
-                                                  today, refreshed.get(group), by_group[group], assets=assets, site_url=site_url,
+                                                  today, shown.get(group), by_group[group], assets=assets, site_url=site_url,
                                                   og=og_card, history=history_feeds is not None))
         if history_feeds is not None:
             (out / group / HISTORY_FILE).write_text(
@@ -197,11 +198,11 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
     write(f'{MAP_DIR}/index.html', render_map((SRC / 'mapa.html').read_text(encoding='utf-8'), ics_js, campus_js, places_js, assets=assets, site_url=site_url))
     write(f'{PRIVACY_DIR}/index.html', render_privacy((SRC / 'prywatnosc.html').read_text(encoding='utf-8'), site_url, assets))
     write(f'{STATUS_DIR}/index.html', render_status((SRC / 'stan.html').read_text(encoding='utf-8'), runs, site_url, assets,
-                                                    current, refreshed, coverage,
+                                                    current, shown, coverage,
                                                     list(skipped) + crawl_skipped(refreshed, current)))
     (out / 'robots.txt').write_text(robots_txt(base_path, noindex, site_url), encoding='utf-8')
     if site_url and not noindex:
-        (out / 'sitemap.xml').write_text(sitemap_xml(site_url, current, refreshed), encoding='utf-8')
+        (out / 'sitemap.xml').write_text(sitemap_xml(site_url, current, shown), encoding='utf-8')
     (out / '.well-known').mkdir()
     (out / '.well-known' / 'security.txt').write_text(security_txt(today), encoding='utf-8')
     write('404.html', render_404((SRC / '404.html').read_text(encoding='utf-8'), base_path, assets))

@@ -65,7 +65,8 @@ powyżej (w nagłówku także każdą `X-PLAN-*`), plus `VERSION`, `PRODID`, `CA
 (`VTIMEZONE` z `STANDARD` i `DAYLIGHT`). Wszystko inne odrzuca: `URL`, `ATTACH`, alarmy (`VALARM`), inne komponenty
 (`VTODO`) i nieznane `X-…`. Żaden tekst nie może zawierać odnośnika (`://` ani `www.`). Limity długości po rozwinięciu
 escapowania: `SUMMARY` 300 znaków, `LOCATION` 1000 (zajęcia wspólne wymieniają w niej wszystkie grupy), `CATEGORIES` 100,
-każda inna wartość 2000. Każdy `DESCRIPTION` zdarzenia przechodzi tę samą listę dozwolonych linii, nie tylko pierwszy.
+każda inna wartość 2000. Odrzuca też `@@` (znacznik szablonów strony), linie rozdzielone czymś innym niż CRLF albo LF oraz
+reguły `RRULE`, których nie da się policzyć. Każdy `DESCRIPTION` zdarzenia przechodzi tę samą listę dozwolonych linii, nie tylko pierwszy.
 
 Odświeżony plan z gałęzi `data`, którego budowa nie przyjmie, nie zatrzymuje strony: `build.py --overlay` go pomija, grupa
 zostaje przy wersji z repozytorium (albo bez planu, jeśli jej tam nie ma), a `/stan/` pokazuje go w „Pominiętych
