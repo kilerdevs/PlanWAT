@@ -132,7 +132,8 @@ class Driver:
         return Item(code, self.base + code + '.htm', code)
 
     def page_ok(self, text):
-        return 'mergeWith' in text and 'Plansoft' in text
+        # the closing tag: a page read while the faculty was still uploading it is cut short
+        return 'mergeWith' in text and 'Plansoft' in text and '</html>' in text[-2000:].lower()
 
     def convert(self, item, raw):
         with tempfile.TemporaryDirectory() as tmp:

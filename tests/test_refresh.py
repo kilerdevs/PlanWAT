@@ -176,6 +176,69 @@ class Conversion(unittest.TestCase):
         ok, why = core.validate(core.to_crlf(ics), 'WEL1PL26KP', '2026-27-zima')
         self.assertTrue(ok, why)
 
+    def lessons(self, ics, day):
+        return re.findall(rf'DTSTART[^:]*:{day}T(\d{{4}})00.*?SUMMARY:([^\r\n]*)', ics, re.S)
+
+    def test_a_merged_cell_is_a_class_in_every_week_and_block_it_covers(self):
+        # as a browser shows the page: on 5 and 12 October the same two classes, each printed once for both weeks
+        _, ics = self.convert('WEL23EA1S0', 'WEL23EA1S0', 'WEL', 'WEL')
+        self.assertEqual(ics.count('BEGIN:VEVENT'), 297)
+        self.assertEqual([t for t, _ in self.lessons(ics, '20261005')], ['0800', '0950', '1140', '1330', '1600'])
+        merged = self.lessons(ics, '20261005')[1:3]
+        self.assertEqual(self.lessons(ics, '20261012')[1:3], merged)
+        self.assertEqual(self.lessons(ics, '20261111'), [])  # a holiday, which classes slid into before
+
+    def test_the_weekdays_date_the_plan_when_the_footer_misleads(self):
+        # a winter plan printed in August, and last year's plan touched up in September
+        for footer in (b'28.08.2026', b'10.09.2027'):
+            raw = re.sub(rb'(Data aktualizacji:\s*)\d+\.\d+\.\d+', rb'\g<1>' + footer, page('WLO26AX1S1.htm'))
+            self.assertIn(footer, raw)
+            driver = plansoft.Driver('wlo', dict(WLO_CFG, prefix='WLO', label='WLO'), TODAY)
+            ics = driver.convert(Item('WLO26AX1S1', 'https://example.test/x', 'WLO26AX1S1'), raw)
+            self.assertEqual({d[:4] for d in re.findall(r'DTSTART[^:]*:(2\d{7})', ics)}, {'2026', '2027'})
+
+    def cell(self, *segments):
+        """The calendar of a page whose first lesson cell is replaced by one of these segments."""
+        cell = ''.join(f'<font size="1">{s}</font><br>' for s in segments)
+        blocks = [('Pon.', [(5, 10)])]
+        rows = [(0, '1-2', [cell])]
+        return wlo2ics.parse_lessons(blocks, rows, {}, {}, {}, None, 2026, lambda s: None)
+
+    def test_a_topic_code_is_a_note_and_the_room_stays(self):
+        lesson, = self.cell('REG', 'w', '103 K', 'T11W')
+        self.assertEqual((lesson['room'], lesson['shares']), ('103 K', ['T11W']))
+        groups = 'WLO26AX1S1; WLO26AX2S1'
+        lesson, = self.cell('SzS(ć)', groups, 'ST.nr 1(KSP1)', 'T4.1Ć')
+        self.assertEqual((lesson['room'], lesson['shares']), ('ST.nr 1(KSP1)', ['T4.1Ć']))
+        lesson, = self.cell('SzS(ć)', groups, 'Kow', 'T4.1Ć')
+        self.assertEqual((lesson['room'], lesson['shares']), ('', ['T4.1Ć']))  # a lecturer is never a room
+        lesson, = self.cell('SzS(ć)', groups, 'Kow', '255 S')
+        self.assertEqual(lesson['room'], '255 S')
+
+    def test_only_a_damaged_type_is_repaired(self):
+        self.assertEqual([wlo2ics.repair_type(t) for t in ('\ufffd', 'Zp. ćw', 'w')], ['ć', 'Zp. ćw', 'w'])
+
+    def test_the_year_turns_where_the_months_start_over(self):
+        def years(*months):
+            return wlo2ics.column_years([(7, m) if m else None for m in months], 2026)
+        self.assertEqual(years(8, 9, 10, None, 12, 1, 2), [2026, 2026, 2026, 2026, 2026, 2027, 2027])
+        self.assertEqual(years(10, 1, 3, 6), [2026, 2027, 2027, 2027])   # WIM's year-long page
+        self.assertEqual(years(2, 6, 9), [2027, 2027, 2027])             # a summer plan with September retakes
+
+    def test_a_class_listed_under_a_joint_group_stays_on_the_groups_own_page(self):
+        raw = page('WLO26AX1S1.htm').decode('latin-1')
+        joint = raw.replace('WLO26AX1S1;', 'S.WOJ26;')
+        self.assertNotEqual(joint, raw)
+        driver = plansoft.Driver('wlo', dict(WLO_CFG, prefix='WLO', label='WLO'), TODAY)
+        ics = driver.convert(Item('WLO26AX1S1', 'https://example.test/x', 'WLO26AX1S1'), joint.encode('latin-1'))
+        self.assertEqual(ics.count('BEGIN:VEVENT'), 240)
+
+    def test_a_page_cut_short_is_no_timetable_page(self):
+        text = page('WLO26AX1S1.htm').decode('latin-1')
+        driver = plansoft.Driver('wlo', WLO_CFG, TODAY)
+        self.assertTrue(driver.page_ok(text))
+        self.assertFalse(driver.page_ok(text[:len(text) * 7 // 10]))
+
     def test_validation_rejects_a_mislabelled_or_shrunken_calendar(self):
         _, ics = self.convert('1PL26KP', 'WEL1PL26KP', 'WEL', 'WEL')
         ics = core.to_crlf(ics)
@@ -816,6 +879,37 @@ class WtcConversion(unittest.TestCase):
         self.assertNotIn(b'Prowadz', raw)
 
 
+    def test_a_weekday_cut_by_a_page_break_keeps_its_rows(self):
+        import pymupdf
+        from drivers.wtc import emit
+        src = str(FIXTURES / 'WTC26M1.pdf')
+        with tempfile.TemporaryDirectory() as tmp:
+            for y in (150, 190, 235):
+                with pymupdf.open(src) as doc:
+                    doc.fullcopy_page(0)
+                    for at, stays in ((0, lambda w: w[1] < y), (1, lambda w: w[1] >= y)):
+                        for w in doc[at].get_text('words'):
+                            if not stays(w):
+                                doc[at].add_redact_annot(w[:4])
+                        doc[at].apply_redactions()
+                    out = str(Path(tmp) / f'{y}.pdf')
+                    doc.save(out)
+                ics = emit.convert_pdf('WTC26M1', out, TODAY, 'x')
+                self.assertEqual(ics.count('BEGIN:VEVENT'), 34, y)
+
+    def test_a_wrapped_room_keeps_its_building_and_names_nobody(self):
+        from drivers.wtc.parse import parse_cell, without_staff
+        subs = {'Mat': {'name': 'Matematyka', 'teachers': [['Kowalski', 'Jan']]}}
+        for lines, room in ((['Mat', 'w', '110/', '14', 'Kow'], '110/ 14'), (['Mat', 'w', '2', '55A', 'Kow'], '2 55A'),
+                            (['12', 'Mat', '3', 'w', '110/', 'Kow', '1'], '110/')):
+            self.assertEqual(parse_cell(lines, subs)['room'], room, lines)
+        for text, room in (('110/ 14 Kpr', '110/ 14'), ('34/ 14 WęD; NaRy', '34/ 14'), ('aF S Jr', 'aF S'), ('Jr', ''),
+                           ('109 24 A TyM', '109 24'), ('1 55A Piw Kr', '1 55A'), ('166 S', '166 S'), ('2 55A', '2 55A'),
+                           ('sala kina WAT', 'sala kina WAT'), ('PTW/ 28 HANGAR', 'PTW/ 28 HANGAR'), ('AW 1', 'AW 1'),
+                           ('22 /BIBL', '22 /BIBL'), ('PĆT- TNAP1', 'PĆT- TNAP1'), ('budynek Pas', 'budynek Pas')):
+            self.assertEqual(without_staff(text), room)
+
+
 class WmlDiscovery(unittest.TestCase):
     LANDING = 'https://example.test/plany/'
     INDEX = 'https://example.test/plany/2026_sem_zima_2/index.xml'
@@ -952,7 +1046,7 @@ class WmlConversion(unittest.TestCase):
         self.assertIn('X-PLAN-GROUP:WMT26AX1S1', ics)
         self.assertIn('X-PLAN-SOURCE:wml-plansoft', ics)
         self.assertIn('SUMMARY:Matematyka 1', ics)
-        self.assertEqual(ics.count('BEGIN:VEVENT'), 145)
+        self.assertEqual(ics.count('BEGIN:VEVENT'), 220)
         self.assertNotIn('CONTACT', ics)
         self.assertNotIn('prowadzący:', ics.lower())
         self.assertNotIn('Nazwisko', ics)
@@ -985,7 +1079,7 @@ class WmlConversion(unittest.TestCase):
         ics = driver.convert(Item('WMT22AC1S0', 'https://example.test/WMT22AC1S0.htm', 'WMT22AC1S0'),
                              page('WMT22AC1S0.htm'))
         self.assertIn('X-PLAN-GROUP:WMT22AC1S0', ics)
-        self.assertEqual(ics.count('BEGIN:VEVENT'), 103)
+        self.assertEqual(ics.count('BEGIN:VEVENT'), 383)
         self.assertIn('LOCATION:132 K', ics)
         self.assertIn('Szkolenie strzeleckie', ics)
         self.assertNotIn('CONTACT', ics)
@@ -1044,7 +1138,7 @@ class IoeConversion(unittest.TestCase):
         self.assertIn('X-PLAN-GROUP:IOE26HX1S0', ics)
         self.assertIn('X-PLAN-SOURCE:ioe-plansoft', ics)
         self.assertIn('PRODID:-//PlanWAT//IOE//PL', ics)
-        self.assertEqual(ics.count('BEGIN:VEVENT'), 210)
+        self.assertEqual(ics.count('BEGIN:VEVENT'), 216)
         self.assertIn('SUMMARY:Matematyka 1', ics)
         self.assertIn('LOCATION:315a S', ics)
         self.assertNotIn('CONTACT', ics)
