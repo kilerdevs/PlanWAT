@@ -3,7 +3,7 @@
 function openExtras(first, back) {
   var editing = first ? JSON.parse(JSON.stringify(first)) : null;
   function defaultTimes() {
-    var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+    var m = nowMinutes();
     var s = Math.ceil((m + 10) / 15) * 15;
     if (s < 8 * 60 || s > 19 * 60) s = 16 * 60;
     return { start: PI.hhmm(s), end: PI.hhmm(Math.min(23 * 60, s + 90)) };
@@ -158,6 +158,7 @@ function openExtras(first, back) {
       if (!item.title) { toast('Podaj nazwę zajęć'); title.focus(); return; }
       if (!validClock(item.start) || !validClock(item.end) || item.start >= item.end) { toast('Godzina końca musi być późniejsza'); start.focus(); return; }
       if (!item.weekly && (!item.date || item.date < dateIn.min || item.date > dateIn.max)) { toast(badDay); dateIn.focus(); return; }
+      state.extraItems = loadExtras();
       if (!changing && state.extraItems.length >= EXTRA_LIMIT) { toast('Możesz dodać do ' + EXTRA_LIMIT + ' zajęć'); return; }
       if (!item.id) item.id = 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       if (editing) {
@@ -229,7 +230,7 @@ function openExtras(first, back) {
           del.setAttribute('aria-label', 'Usuń ' + item.title);
           del.addEventListener('click', function () {
             if (!window.confirm('Usunąć „' + item.title + '”?')) return;
-            state.extraItems = state.extraItems.filter(function (x) { return x.id !== item.id; });
+            state.extraItems = loadExtras().filter(function (x) { return x.id !== item.id; });
             store.set(extrasKey(), state.extraItems);
             applyExtras();
             toast('Usunięto zajęcia');

@@ -15,7 +15,7 @@ var store = {
 };
 
 function groupCode() { return state.data.meta.group || $('groupName').textContent; }
-function nowMinutes() { var n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
+function nowMinutes() { var n = window.PlanICS.now(); return n.getHours() * 60 + n.getMinutes(); }
 function dowIndex(iso) { return (isoToLocalDate(iso).getDay() + 6) % 7; }
 function shortDate(iso) { var d = isoToLocalDate(iso); return DOW_SHORT[dowIndex(iso)] + ' ' + pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1); }
 /* own dates may add weeks on either side of the semester: they are not counted in it */

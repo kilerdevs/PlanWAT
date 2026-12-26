@@ -73,7 +73,7 @@ function checkIcon(cls) {
 function safeColor(c) { return HEX.test(c) ? c : FALLBACK_COLOR; }
 function pad2(n) { return String(n).padStart(2, '0'); }
 function isoOf(dt) { return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()); }
-function todayIso() { return isoOf(new Date()); }
+function todayIso() { return isoOf(window.PlanICS.now()); }
 function isoToLocalDate(iso) {
   var p = String(iso).split('-');
   return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
@@ -134,7 +134,8 @@ function weekLessonCount(week) {
 function appendDayMap(parent, iso, lessons) {
   if (!lessons.some(function (l) { return Campus.roomBuilding(l.room); })) return;
   var a = el('a', 'daymap');
-  a.href = '../mapa/?g=' + encodeURIComponent(groupCode()) + '&d=' + iso;
+  a.href = '../mapa/?g=' + encodeURIComponent(groupCode()) + '&d=' + iso +
+    (planFile === 'plan.ics' ? '' : '&t=' + encodeURIComponent(planFile.slice(5, -4)));  /* the other semester's plan */
   /* The name starts with the visible "Mapa", so voice control finds the link by what it shows (WCAG 2.5.3). */
   a.setAttribute('aria-label', 'Mapa: budynki zajęć tego dnia na kampusie');
   a.appendChild(icon('map', 'i-sm'));
@@ -164,6 +165,8 @@ function catchupLine(c, short) {
   var type = short ? typeName(c.type) : c.type;
   return (type ? type + ' ' : '') + 'nr ' + c.n + ' · ' + c.group;
 }
+/* "Gdzie odrobić?" reads the plans of the running semester, kept per faculty and year of a code like WCY26… */
+function hasCatchUp(type) { return planFile === 'plan.ics' && !!PI.yearOf(groupCode()) && PI.canCatchUp(type); }
 function subjectLabel(ev) { return ev.extra ? ev.subject_full : (isReservation(ev) ? (ev.type_full || 'Rezerwacja') : ev.subject_full); }
 /* "Wykład · 3/15": the class type and which meeting of its subject and type it is (no number for a one-off) */
 function typeLine(ev) {
@@ -216,7 +219,7 @@ function lessonRow(ev, dtIso) {
       if (e.target.closest && e.target.closest('a')) return;
       useTool('openAdded', ev.extra);
     });
-  } else if (isReservation(ev) || ev.extra || !PI.canCatchUp(ev.type_full)) {
+  } else if (isReservation(ev) || ev.extra || !hasCatchUp(ev.type_full)) {
     subj = el('span', 'subj', subjectLabel(ev));
   } else {
     subj = el('button', 'subj', ev.subject_full);

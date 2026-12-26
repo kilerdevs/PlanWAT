@@ -56,7 +56,7 @@ function writeWeekHash(i) {
 }
 function setWeek(i, dir, after) {
   if (i < 0 || i >= state.data.weeks.length) return;
-  if (i === state.weekIndex) { if (after) after(); return; }
+  if (i === state.weekIndex) { if (!suppressHash) writeWeekHash(i); if (after) after(); return; }
   state.dir = dir != null ? dir : (i > state.weekIndex ? 1 : -1);
   var body = $('weekBody');
   var sync = !suppressHash;
@@ -122,7 +122,7 @@ function docTop(node) {
   return y;
 }
 function firstOpenLesson(box) {
-  var now = new Date();
+  var now = window.PlanICS.now();
   var today = isoOf(now);
   var mins = now.getHours() * 60 + now.getMinutes();
   var rows = (box || $('weekBody')).querySelectorAll('.lesson');
@@ -168,5 +168,5 @@ function autoScrollToNow() {
 }
 
 function findCurrentWeekIndex(data) {
-  return window.PlanICS.initialWeekIndex(data.weeks, todayIso(), new Date().getDay());
+  return window.PlanICS.initialWeekIndex(data.weeks, todayIso(), window.PlanICS.now().getDay());
 }

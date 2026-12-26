@@ -1,17 +1,18 @@
 /* ---------- favourites and recent groups (shown on the front page) ---------- */
 function initFavourite() {
   var g = groupCode();
-  var recent = store.get('recent', []).filter(function (x) { return x !== g; });
+  var list = function (k) { var v = store.get(k, []); return Array.isArray(v) ? v : []; };
+  var recent = list('recent').filter(function (x) { return x !== g; });
   recent.unshift(g);
   store.set('recent', recent.slice(0, 8));
   var btn = $('favBtn');
   var paint = function () {
-    var on = store.get('favs', []).indexOf(g) >= 0;
+    var on = list('favs').indexOf(g) >= 0;
     btn.setAttribute('aria-pressed', String(on));
     $('favText').textContent = on ? 'W ulubionych' : 'Dodaj do ulubionych';
   };
   btn.addEventListener('click', function () {
-    var favs = store.get('favs', []);
+    var favs = list('favs');
     var at = favs.indexOf(g);
     if (at >= 0) favs.splice(at, 1); else favs.push(g);
     store.set('favs', favs);
@@ -26,10 +27,13 @@ function seenKey() { return 'seen:' + hideKey(); }  /* per group and term, like 
 /* before the first render, so a changed class carries its tag from the start */
 function findChanges() {
   var before = store.get(seenKey(), null);
-  var d = Array.isArray(before) && before.length ? window.PlanICS.planChanges(before, state.fingerprint, state.hidden) : null;
+  var hidden = store.get('hide:' + hideKey(), []);  /* as saved: state.hidden has lost the subjects this plan dropped */
+  var d = Array.isArray(before) && before.length ?
+    window.PlanICS.planChanges(before.map(String), state.fingerprint, Array.isArray(hidden) ? hidden : []) : null;
   state.changes = d;
   state.changed = null;
-  if (!d) { store.set(seenKey(), state.fingerprint); return; }
+  /* an emptied plan is no news and no visit: the next classes are compared with the last ones seen */
+  if (!d) { if (state.fingerprint.length) store.set(seenKey(), state.fingerprint); return; }
   state.changed = {};
   d.added.forEach(function (l) { state.changed[window.PlanICS.lessonKey(l)] = 'Nowe'; });
   d.moved.forEach(function (m) {

@@ -20,7 +20,7 @@ function validCatchup(c) {
   return { group: String(c.group), type: String(c.type || '').slice(0, 40), n: n };
 }
 function loadExtras() {
-  var list = store.get(extrasKey(), []);
+  var list = store.get(extrasKey(), state.extraItems);  /* read again before each change: another tab may have saved */
   if (!Array.isArray(list)) return [];
   return list.filter(validExtra).slice(0, EXTRA_LIMIT).map(function (x) {
     return {

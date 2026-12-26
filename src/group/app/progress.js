@@ -2,7 +2,6 @@
 function renderProgress() {
   var list = $('subjList');
   list.replaceChildren();
-  var year = PI.yearOf(groupCode());
   PI.subjectProgress(state.official, todayIso(), nowMinutes()).forEach(function (sp) {
     var li = el('li', 'subj-row');
     var sw = el('span', 'sw');
@@ -41,7 +40,7 @@ function renderProgress() {
         tiles.querySelectorAll('.ptype').forEach(function (x) { x.setAttribute('aria-expanded', 'false'); });
         tile.setAttribute('aria-expanded', String(open));
         panel.hidden = !open;
-        if (open) fillMeetings(panel, sp.subject, t, label, !!year && PI.canCatchUp(t.type));
+        if (open) fillMeetings(panel, sp.subject, t, label, hasCatchUp(t.type));
       });
     });
     li.appendChild(panel);

@@ -152,7 +152,7 @@ function saveOffline() {
           if (d.type === 'saved') resolve(d);
           else reject(new Error(d.error || 'save-failed'));
         };
-        var base = location.href.split('#')[0];
+        var base = location.href.split(/[?#]/)[0];  /* one entry whatever the query, as the worker saves a visit */
         reg.active.postMessage({
           type: 'save-offline',
           urls: [base, new URL(planFile, base).href, new URL('manifest.webmanifest', base).href]

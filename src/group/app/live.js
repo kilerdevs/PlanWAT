@@ -1,6 +1,6 @@
 /* ---------- live status: rows in the shown week + the Live card ---------- */
 function updateLive(fresh) {
-  var now = new Date();
+  var now = window.PlanICS.now();
   var today = isoOf(now);
   var mins = now.getHours() * 60 + now.getMinutes();
   ['weekBody', 'listView'].forEach(function (id) { updateRows($(id).querySelectorAll('.lesson'), today, mins, fresh); });
@@ -50,7 +50,7 @@ function lessonsOn(iso) {
 
 /* the next class after now, for the #nastepne home-screen shortcut and the Live card: today's rest first, then the days after */
 function nextTarget() {
-  var now = new Date();
+  var now = window.PlanICS.now();
   var today = isoOf(now);
   var mins = now.getHours() * 60 + now.getMinutes();
   var weeks = state.data.weeks;

@@ -66,6 +66,14 @@ function boot(data) {
   $('prevBtn').addEventListener('click', function () { go(-1); });
   $('nextBtn').addEventListener('click', function () { go(1); });
   $('todayBtn').addEventListener('click', function () { setWeek(state.currentIndex); });
+  /* while a week slides, the bar is a picture and a tap on it lands on <html>: pass it on to the button under it */
+  root.addEventListener('click', function (e) {
+    if (e.target !== root) return;
+    ['prevBtn', 'nextBtn', 'todayBtn'].forEach(function (id) {
+      var r = $(id).getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) $(id).click();
+    });
+  });
   $('live').addEventListener('click', function () {
     if (state.view !== 'week') setView('week', true);
     goToLesson(state.liveTarget);
@@ -131,10 +139,37 @@ function boot(data) {
   }
   if (gridQuery && gridQuery.addEventListener) gridQuery.addEventListener('change', clearReveal);
 
-  setInterval(function () { updateLive(false); }, 30000);
+  /* a page may stay open for days (a phone resumes it from memory): a new day moves "today" and asks for the plan again */
+  var day = todayIso(), planDay = day, newer = false;
+  var tick = function () {
+    if (todayIso() !== day) {
+      day = todayIso();
+      if (state.weekIndex === state.currentIndex) state.weekIndex = findCurrentWeekIndex(state.data);
+      state.month = null;
+      applyExtras();
+      renderSemester();
+      var hash = parseHash(location.hash);
+      if (!hash || hash.kind !== 'tool') writeWeekHash(state.weekIndex);
+    }
+    updateLive(false);
+    if (planDay !== day && navigator.onLine !== false) {
+      planDay = day;
+      fetch(planFile, { credentials: 'same-origin' }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.arrayBuffer();
+      }).then(function (buf) {
+        newer = window.PlanICS.decode(buf) !== state.rawText;
+        if (newer) tick();
+      }).catch(function () { planDay = ''; });  /* the next tick tries again */
+    }
+    /* never under an open sheet: a form may be half filled in */
+    if (newer && !document.querySelector('dialog[open]')) location.reload();
+  };
+  setInterval(tick, 30000);
+  window.addEventListener('pageshow', tick);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) return;
-    updateLive(false);
+    tick();
     if ($('progress').open) renderProgress();
   });
 

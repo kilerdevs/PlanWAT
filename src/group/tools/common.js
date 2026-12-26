@@ -2,6 +2,8 @@
 function classUrl(group, date, start) {
   return siteUrl(encodeURIComponent(group) + '/').href + '#d=' + date + '&s=' + start;
 }
+/* a late download draws only into the sheet that asked for it, still open */
+function toolShows(title) { return tool.open && $('toolTitle').textContent === title; }
 var MAX_COMPARE = 3;
 var jsonCache = {};
 function getJSON(rel) {

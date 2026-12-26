@@ -11,7 +11,7 @@
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
   var KINDS = ['exam', 'credit'];
   var PER_TERM = ['hide:', 'extras:', 'absent:', 'limit:', 'seen:'];  /* saved separately for each term of a group */
-  var MAX_ITEMS = 100, MAX_TEXT = 20000;
+  var MAX_ITEMS = 100, MAX_TEXT = 60000;
 
   function toText(value) {
     var bin = '';

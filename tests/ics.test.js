@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const PlanICS = require('../src/ics.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -367,7 +368,6 @@ test('the meeting number goes into the title next to the type and comes back off
 test('the subscription numbers each class as the page does', () => {
   // build.py writes the published calendar; the page counts its classes with insights.js ordinals: they must agree
   const PlanInsights = require('../src/insights.js');
-  const { execFileSync } = require('node:child_process');
   const source = path.join(ROOT, 'timetables', '2026-27-zima', 'WCY26KY3S1.ics');
   const published = execFileSync('python3', ['-c',
     'import sys; sys.path.insert(0, sys.argv[1]); import build; from pathlib import Path; '
@@ -522,4 +522,20 @@ test('short names of credits and retakes are spelled out for the reader', () => 
   assert.equal(PlanICS.typeName(undefined), '');
   // on the screen only: the published type stays the key, or every such class would count as a change of plan
   assert.match(PlanICS.fingerprint({ weeks: [{ days: { WTOREK: [{ date: '2027-02-02', start: '08:00', end: '09:35', subject_full: 'A', type_full: 'Zp.', room: '1' }] } }] })[0], /\|Zp\.\|/);
+});
+
+test('a semester that ends before its last exam is stretched to it, never cut at its start', () => {
+  const event = (day) => `BEGIN:VEVENT\r\nDTSTART:${day}T080000\r\nDTEND:${day}T093500\r\nSUMMARY:Fizyka\r\nEND:VEVENT\r\n`;
+  const { meta } = PlanICS.toPlan(PlanICS.parse('BEGIN:VCALENDAR\r\nX-PLAN-SEMESTER-START:20261001\r\nX-PLAN-SEMESTER-END:20270131\r\n' +
+    event('20260928') + event('20270210') + 'END:VCALENDAR\r\n'));
+  assert.deepEqual([meta.semesterStart, meta.semesterEnd], ['2026-10-01', '2027-02-10']);
+});
+
+test('now() is the time on campus whatever the time zone of the device', () => {
+  const out = execFileSync(process.execPath, ['-e', `
+    const P = require(${JSON.stringify(require.resolve('../src/ics.js'))});
+    const n = P.now(), w = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Warsaw' });
+    console.log(w.slice(11, 13) === String(n.getHours()).padStart(2, '0') && w.slice(8, 10) === String(n.getDate()).padStart(2, '0'));`],
+  { env: { ...process.env, TZ: 'America/New_York' }, encoding: 'utf8' });
+  assert.equal(out.trim(), 'true');
 });

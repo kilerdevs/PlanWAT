@@ -37,7 +37,8 @@ BUDGETS = (
     # be drawn in the browser, so the encoder ships with the page)
     ('group-support-*.js', 100_700),
     ('index-app-*.js', 19_800),           # 17 176 B
-    ('index-support-*.js', 30_800),       # 30 304 B: ics.js; since 2.3 it names the short types ("Zp.")
+    # 31 159 B: ics.js; since 2.3 it names the short types ("Zp."), and since 2.3.2 it tells the time on campus
+    ('index-support-*.js', 32_000),
     ('index-*.css', 31_500),              # 27 373 B
     ('map-app-*.js', 38_900),             # 33 800 B
     ('map-support-*.js', 70_700),         # 61 506 B

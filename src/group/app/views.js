@@ -88,7 +88,6 @@ function renderList() {
       state.showPast = !state.showPast;
       renderList();
       applyFocus();
-      updateLive(true);
       box.querySelector('.past-toggle').focus({ preventScroll: true });
     });
     box.appendChild(t);
@@ -104,6 +103,7 @@ function renderList() {
   shown.forEach(function (iso) {
     box.appendChild(dayBlock(iso, state.byDate[iso], DOW_PL[DAY_ORDER[dowIndex(iso)]], iso === today ? 'Dziś' : iso === tomorrow ? 'Jutro' : ''));
   });
+  updateLive(true);
 }
 
 function monthBounds() {
@@ -123,7 +123,7 @@ function showMonth(target) {
   restartAnim($('monthGrid'), 'is-entering');
   restartAnim($('monthTitle'), 'is-entering');
 }
-function thisMonth() { var t = new Date(); return t.getFullYear() * 12 + t.getMonth(); }
+function thisMonth() { var t = window.PlanICS.now(); return t.getFullYear() * 12 + t.getMonth(); }
 function renderMonth() {
   var bounds = monthBounds();
   if (state.month == null) state.month = Math.max(bounds.first, Math.min(bounds.last, thisMonth()));

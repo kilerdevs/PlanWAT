@@ -43,8 +43,8 @@ function loadTools() {
       return window.PlanTools({
         $, DAY_ORDER, DOW_PL, DOW_SHORT, EXTRA_KINDS, EXTRA_LIMIT, GAP_MIN, PI, SVGNS, addDays, applyExtras,
         applyFocus, buildingLabel, catchupLine, copyText, dateRow, dowIndex, drawChanges, edgeFade, el, extraDates,
-        extrasKey, fmtDayDate, fmtFullDate, groupCode, h3, hideKey, icon, isBreakLesson, isReservation,
-        isSessionLesson, isShownLesson, isTeaching, isoOf, isoToLocalDate, myRow, noop, nowMinutes, openTool, pad2,
+        extrasKey, fmtDayDate, fmtFullDate, groupCode, h3, hasCatchUp, hideKey, icon, isBreakLesson, isReservation,
+        isSessionLesson, isShownLesson, isTeaching, isoOf, isoToLocalDate, loadExtras, myRow, noop, nowMinutes, openTool, pad2,
         para, parseHash, planFile, refreshEdge, render, renderList, roomOf, rowTile, safeColor, setWeek, sheetOut,
         shortDate, siteUrl, state, store, subjectLabel, termDates, toMin, toast, todayIso, tool, typeLine,
         typeName, validCatchup, validClock, validExtra, weekIndexOf, weekName, wireTabs
