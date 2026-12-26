@@ -1493,7 +1493,7 @@ class HistoryTest(unittest.TestCase):
         self.assertIn('fetch-depth: 0', data_step)
         for step, end in (('Build the production site', 'Build the dev preview'), ('Build the dev preview', 'Link production')):
             body = workflow.split(f'- name: {step}', 1)[1].split(f'- name: {end}', 1)[0]
-            self.assertIn('data/.git', body)
+            self.assertIn('DATA: ${{ steps.data.outcome }}', body)  # a failed checkout leaves a .git without commits
             self.assertIn('grep -q -- --history', body)
             self.assertIn('history=(--history data)', body)
             self.assertIn('"${history[@]}"', body)
