@@ -15,6 +15,8 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-12-26
+
 ### Dodano
 
 - **Plan bez JavaScriptu** (`buildcore/week.py`): gdy przeglądarka nie uruchamia skryptów, strona grupy pokazuje zwykłą listę
@@ -1084,7 +1086,8 @@ Pierwsze publiczne wydanie.
 - CI: testy czytnika kalendarza z progami pokrycia, testy budowy, testy przeglądarkowe Playwright (Chromium, Firefox, WebKit;
   pulpit i telefon) ze skanem WCAG axe, skan obrazu Docker (Grype) i test dymny, CodeQL oraz Dependabot.
 
-[Unreleased]: https://github.com/kilerdevs/PlanWAT/compare/v2.3.1...HEAD
+[Unreleased]: https://github.com/kilerdevs/PlanWAT/compare/v2.3.2...HEAD
+[2.3.2]: https://github.com/kilerdevs/PlanWAT/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/kilerdevs/PlanWAT/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/kilerdevs/PlanWAT/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/kilerdevs/PlanWAT/compare/v2.1.0...v2.2.0
