@@ -305,26 +305,30 @@ test('#nastepne jumps to the next class and leaves a clean address bar', async (
   expect(problems).toEqual([]);
 });
 
-test('every group page renders its calendar without errors', async ({ page }) => {
-  test.slow(); // visits every group page in one test; grows with timetables/
-  test.setTimeout(120_000 + GROUPS.length * 1_000);
-  expect(GROUPS.length).toBeGreaterThan(0);
-  const problems = [];
-  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-  await page.addInitScript(() => {
-    window.__csp = [];
-    document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective));
+/* In parts, so that they run side by side: one after another these pages take longer than all the other tests */
+const PARTS = 8;
+for (let part = 0; part < PARTS; part++) {
+  test(`every group page renders its calendar without errors (${part + 1}/${PARTS})`, async ({ page }) => {
+    const groups = GROUPS.filter((_, i) => i % PARTS === part);
+    test.setTimeout(60_000 + groups.length * 2_000);  // grows with timetables/
+    expect(GROUPS.length).toBeGreaterThan(0);
+    const problems = [];
+    page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+    await page.addInitScript(() => {
+      window.__csp = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective));
+    });
+    await page.clock.setFixedTime(THURSDAY_1030);
+    for (const group of groups) {
+      await page.goto(`/${group}/`);
+      await expect(page.locator('h1'), group).toHaveText(group);
+      await expect(page.locator('.lesson, .session-banner').first(), group).toBeVisible();
+      await expect(page.locator('.session-banner', { hasText: 'Nie udało się' }), group).toHaveCount(0);
+      expect(await page.evaluate(() => window.__csp), group).toEqual([]);
+    }
+    expect(problems).toEqual([]);
   });
-  await page.clock.setFixedTime(THURSDAY_1030);
-  for (const group of GROUPS) {
-    await page.goto(`/${group}/`);
-    await expect(page.locator('h1'), group).toHaveText(group);
-    await expect(page.locator('.lesson, .session-banner').first(), group).toBeVisible();
-    await expect(page.locator('.session-banner', { hasText: 'Nie udało się' }), group).toHaveCount(0);
-    expect(await page.evaluate(() => window.__csp), group).toEqual([]);
-  }
-  expect(problems).toEqual([]);
-});
+}
 
 test('renders the current week from plan.ics with live status and no CSP violations', async ({ page }) => {
   const problems = await openGroup(page);
