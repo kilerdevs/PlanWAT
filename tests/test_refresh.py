@@ -1468,6 +1468,8 @@ class WigCells(unittest.TestCase):
         # a cut-off room list loses its stub; a share goes where wlo2ics keeps notes
         self.assertEqual(seg(['Ja(ć)', '134 K;133', 'K;124 K;12'], set()), ['Ja(ć)', '134 K;133 K;124 K'])
         self.assertEqual(seg(['50%', 'SzS(ć)', 'ST.nr', '1(KB)'], set()), ['SzS(ć)', 'ST.nr 1(KB)', '', '50%'])
+        self.assertEqual(seg(['Geodez', '(w', ')', 'A 59', 'Kow'], set()), ['Geodez(w)', 'A 59'])
+        self.assertTrue(wig.is_lesson(['Geodez', '(w)', 'A 59']))
         self.assertTrue(wig.is_lesson(['50%', 'SzS(ć)']))
         self.assertFalse(wig.is_lesson(['05 X']))
         self.assertFalse(wig.is_lesson([]))
