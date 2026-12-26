@@ -1,0 +1,233 @@
+/* ================= tool sheet ================= */
+dialog.sheet.tool { max-width: 640px; max-height: min(88vh, 860px); max-height: min(88dvh, 860px); }
+.sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-1) var(--sp-5) var(--sp-5); font-size: var(--fs-15); }
+.sheet-body:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }  /* focusable: Safari scrolls it by keyboard only then */
+.sheet-body h3 { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-15); font-weight: 600; color: var(--t1); }
+.sheet-body h3:first-child { margin-top: var(--sp-2); }
+.sheet-body p { color: var(--t2); font-size: var(--fs-13); }
+.sheet-body p + p { margin-top: var(--sp-2); }
+.sheet-body p + :is(.tiles, .pm-legend) { margin-top: var(--sp-3); }
+.actions { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
+.action {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 52px;
+  padding: 10px var(--sp-4);
+  border: 0;
+  border-radius: 14px;
+  background: var(--s3);
+  color: var(--t1);
+  font-size: var(--fs-15);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dur-fast), transform var(--dur-base) var(--spring), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+.action:active { transform: scale(0.985); }
+.action .i { color: var(--t2); }
+.action small { display: block; font-size: var(--fs-13); font-weight: 400; color: var(--t2); }
+.field { display: grid; gap: 4px; font-size: var(--fs-13); color: var(--t2); }
+.field[hidden] { display: none; }
+.field input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--s3);
+  color: var(--t1);
+  font: 500 var(--fs-15) / 1.3 var(--font);
+  font-variant-numeric: tabular-nums;
+  color-scheme: inherit;
+}
+.field input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--s3);
+  color: var(--t2);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-base) var(--spring), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+.choice:active { transform: scale(0.97); }
+.choice[aria-pressed="true"] { background: var(--t1); color: var(--bg); }
+.choices.even { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; }
+.choices.even .choice { padding-inline: 0; }
+.sheet-body > .field { margin-top: var(--sp-3); }
+/* the quick-date row belongs to the field above it, but still needs air before it */
+#toolBody > .field + #shareQuick { margin-top: var(--sp-4); }
+/* a subject taught in several forms opens into them: untick only the lectures, only the exercises, … */
+.mylist .mysub { display: block; padding: 0; }
+.mysub-head { display: flex; }
+.mysub-head .check { flex: 1; gap: var(--sp-3); min-width: 0; padding: 8px 0 8px var(--sp-4); cursor: pointer; }
+.mysub .check input { flex: none; }
+.mysub-row { display: grid; flex: 1; grid-template-columns: 4px minmax(0, 1fr); gap: 0 var(--sp-3); align-self: stretch; }
+.mysub-row .my-main { gap: 0; }
+.mysub.is-off b { color: var(--t2); }
+.mysub.is-off .cap { opacity: 0.45; }
+.mysub-toggle {
+  flex: none; display: grid; place-items: center; width: 44px; min-height: 44px;
+  border: 0; border-radius: var(--r-card); background: transparent; color: var(--t3); cursor: pointer; touch-action: manipulation;
+  transition: background-color var(--dur-fast), color var(--dur-fast), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+.mysub-toggle:active { background: var(--s4); }
+.mysub-toggle .i { width: 18px; height: 18px; transition: transform var(--dur-base) var(--spring); }
+.mysub-toggle[aria-expanded="true"] .i { transform: rotate(180deg); }
+.mysub-parts {
+  display: grid; padding: 0 var(--sp-4) 0 calc(24px + var(--sp-4) + 2 * var(--sp-3));
+  interpolate-size: allow-keywords; overflow: clip; overflow-clip-margin: 6px;
+  transition: block-size var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
+}
+@starting-style { .mysub-parts { block-size: 0; opacity: 0; } }
+.mysub-parts[hidden] { display: none; }
+#toolBody > .dl { margin: 0 var(--sp-2) var(--sp-2) 0; }
+/* a button right under a paragraph sat flush on its last line */
+#toolBody > p + .dl, #toolBody > .field + .dl { margin-top: var(--sp-3); }
+/* a standalone link sat flush under the paragraph above it */
+#toolBody > .link { margin: var(--sp-3) 0; }
+/* the calendar download button gets the same breathing room as the choice row's label */
+#toolBody > .field + .action { width: 100%; margin-top: var(--sp-4); }
+/* the sheet is as light as a pill is, so the buttons inside it take the chips' fill */
+#toolBody .dl { background: var(--s3); }
+.check { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; font-size: var(--fs-13); color: var(--t2); }
+/* margin 0: the native box carried a few px of its own and sat indented from the labels above it */
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-2); }
+.tile { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-card); background: var(--s3); }
+.tile b { display: block; font-size: var(--fs-28); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.tile span { display: block; font-size: var(--fs-13); line-height: 1.35; color: var(--t2); }
+.bars { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lbl val" "bar bar"; row-gap: 6px; font-size: var(--fs-13); }
+.bars .lbl { grid-area: lbl; color: var(--t2); overflow-wrap: anywhere; }
+.bars .val { grid-area: val; text-align: right; color: var(--t1); font-variant-numeric: tabular-nums; }
+.bars .bar-track { grid-area: bar; }
+.bar-track, .bar-fill { display: block; }
+.bar-track { height: 8px; border-radius: 4px; background: var(--s3); overflow: hidden; }
+.bar-fill { height: 100%; width: calc(var(--w, 0) * 1%); border-radius: 4px; background: var(--t3); transform-origin: left; animation: grow-x var(--dur-slow) var(--ease-out) backwards; }
+/* hours per week, one column each; a column opens its week */
+.cols { display: flex; align-items: flex-end; gap: 2px; height: 120px; margin-top: var(--sp-2); padding-bottom: 1px; border-bottom: 1px solid var(--line-2); }
+.cols button { flex: 1; display: flex; align-items: flex-end; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 4px 4px 0 0; background: none; cursor: pointer; }
+.cols button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cols span { width: 100%; min-height: 1px; height: calc(var(--h, 0) * 1%); border-radius: 4px 4px 0 0; background: var(--t3); transform-origin: bottom; animation: grow-y var(--dur-slow) var(--ease-out) backwards; }
+@media (hover: hover) { .cols button:hover span { background: var(--t2); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+.cols button.is-cur span { background: var(--accent); }
+.cols-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-12); color: var(--t3); font-variant-numeric: tabular-nums; }
+/* the charts grow from their baseline when they are drawn */
+@keyframes grow-x { from { transform: scaleX(0); } }
+.facts-list { margin: 0; border-radius: var(--r-card); background: var(--s3); }
+.facts-list div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 10px var(--sp-4); font-size: var(--fs-13); }
+.facts-list div + div { border-top: 1px solid var(--line); }
+.facts-list dt { color: var(--t2); }
+.facts-list dd { margin: 0; text-align: right; text-wrap: balance; font-weight: 500; font-variant-numeric: tabular-nums; }
+.facts-list + .muted { margin-top: var(--sp-3); }
+table.data { width: 100%; margin-top: var(--sp-2); border-collapse: collapse; font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
+table.data th, table.data td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+table.data th { color: var(--t2); font-weight: 500; }
+
+/* exam dates and own classes: one grouped list, each row marked with its subject's capsule like in the plan */
+.mylist { margin: var(--sp-4) 0; padding: 0; border-radius: var(--r-card); background: var(--s3); list-style: none; }
+.mylist li, .session-next { display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: 0 var(--sp-3); padding: 12px var(--sp-4); }
+.mylist .session-row { grid-template-columns: 28px 4px minmax(0, 1fr) auto; }
+.mylist .cmp-row { grid-template-columns: 40px 4px minmax(0, 1fr); }
+.cmp-row .my-date b { font-size: var(--fs-15); }
+.cmp-who { font-weight: 500; color: var(--t1); }
+.mylist li + li { border-top: 1px solid var(--line); }
+.my-main { display: grid; gap: 2px; align-content: center; min-width: 0; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
+.my-main > b { font-size: var(--fs-15); font-weight: 600; color: var(--t1); overflow-wrap: anywhere; text-wrap: balance; }
+.my-bits span { display: inline-block; }  /* a line breaks between the details, never inside the hours */
+.my-move b { display: inline-block; font-weight: 600; color: var(--t1); }  /* what it is now starts on its own line rather than break in the middle */
+.my-side { display: grid; gap: 4px; justify-items: end; align-content: start; padding-top: 1px; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
+.my-date { display: grid; align-content: start; justify-items: center; font-size: var(--fs-12); line-height: 1.2; color: var(--t2); }
+.my-date b { font-size: var(--fs-20); font-weight: 600; color: var(--t1); font-variant-numeric: tabular-nums; }
+@media (max-width: 370px) {
+  .mylist .session-row .my-side { display: flex; align-items: center; grid-column: 3; padding-top: 6px; }
+  .mylist .session-row .cap { grid-area: 1 / 2 / span 2; }
+  .mylist .session-row .my-date { grid-area: 1 / 1 / span 2; }
+}
+.mylist .is-past b { color: var(--t2); }
+.mylist .is-past .cap { opacity: 0.45; }
+.my-acts { display: flex; gap: var(--sp-2); margin-top: 6px; }
+/* the row is as light as a .link: one step up makes them read as buttons, and the hit area reaches 44 px */
+.mylist .link { position: relative; display: inline-flex; align-items: center; background: var(--s4); text-decoration: none; }
+.mylist .link[hidden] { display: none; }
+.mylist .choice { min-height: 32px; padding: 4px 12px; font-size: var(--fs-13); }
+.mylist .choice[aria-pressed="false"] { background: var(--s4); }
+.cmp-nav + .cmp-free { margin: var(--sp-3) 0; text-align: center; }
+.mylist .link::after { content: ''; position: absolute; inset: -6px -4px; }
+/* one rhythm between every row of the form (a label sat flush on the input above it) */
+.extra-form { display: grid; gap: var(--sp-4); }
+.extra-form .fields, .extra-form .form-warn, .extra-form .session-actions { margin-top: 0; }
+.extra-form .check { min-height: 32px; }
+.extra-form .check[hidden] { display: none; }
+.form-warn { color: var(--t2); font-size: var(--fs-13); }
+.form-warn.clash { padding: 10px 12px; border-radius: var(--r-ctl); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--warn); }
+
+/* exam session: the nearest date, built like the live card */
+.session-next { margin-bottom: var(--sp-4); border-radius: var(--r-card); background: var(--s3); }
+.session-next b { font-size: var(--fs-20); letter-spacing: -0.02em; line-height: 1.22; }
+/* the buttons share one height and baseline: .dl's own top margin used to push Save down and stretch Cancel
+   into a tall oval beside it */
+.session-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
+.session-actions .dl, .session-actions .link { min-height: 40px; margin-top: 0; padding: 8px 18px; }
+/* the bar brings the bottom padding itself: with the sheet's own under it, the list showed through below the bar */
+.sheet-body:has(.sheet-foot) { padding-bottom: 0; scroll-padding-bottom: 88px; }  /* a focused row is never under the buttons */
+.sheet-foot { position: sticky; bottom: 0; z-index: 1; margin: 0 calc(-1 * var(--sp-5)); padding: var(--sp-3) var(--sp-5) var(--sp-5); border-top: 1px solid var(--line); background: var(--s2); }
+.sheet-foot .session-actions { margin-top: 0; }
+.sheet-foot .link { flex: none; white-space: nowrap; }
+.sheet-foot p { margin-bottom: var(--sp-2); }
+#toolBody .dl.primary { background: var(--accent); color: #fff; box-shadow: none; }
+.dl.primary .i { color: inherit; }
+.dl:disabled, .link:disabled, .choice:disabled { opacity: 0.4; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  #toolBody .dl.primary:hover { background: var(--accent-text); }
+}
+
+/* sharing one day as text or an image */
+.share-preview {
+  margin: 0;
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--s1);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--t1);
+  font: 500 var(--fs-13) / 1.55 var(--font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.share-canvas { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto; border-radius: var(--r-card); box-shadow: var(--edge); }
+.share-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-2); margin-top: var(--sp-3); }
+.share-grid .action { min-height: 48px; }
+#frPresets { margin-top: var(--sp-2); }
+@media (max-width: 370px) { #frDur { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); } }
+
+/* ================= tabs (the tools row, the plan map) ================= */
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border-radius: var(--r-ctl); background: var(--s2); box-shadow: var(--edge); }
+.tabs button { min-height: 36px; padding: 4px 8px; border: 0; border-radius: 10px; background: transparent; color: var(--t2); font-size: var(--fs-13); font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-base) var(--spring), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out); }
+.tabs button[aria-selected="true"] { background: var(--s4); color: var(--t1); }
+/* the selection of a segmented control is one pill that slides between the buttons (setPill sets --n and --i) */
+.seg.has-pill, .tabs.has-pill { position: relative; isolation: isolate; }
+.seg.has-pill::before, .tabs.has-pill::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px - (var(--n, 1) - 1) * 2px) / var(--n, 1));
+  border-radius: 10px;
+  background: var(--s4);
+  transform: translateX(calc(var(--i, 0) * (100% + 2px)));
+  transition: transform var(--dur-base) var(--spring);
+}
+.seg.has-pill button[aria-pressed="true"], .tabs.has-pill button[aria-selected="true"] { background: transparent; }
+.seg button:active, .tabs button:active { transform: scale(0.96); }
+@media (pointer: coarse) { .tabs button { min-height: 44px; } }

@@ -95,6 +95,8 @@ def group_hrefs(text):
 
 
 class Driver:
+    version = 2  # raise it when wlo2ics reads pages differently: every calendar is then made again (refresh.py)
+
     def __init__(self, faculty, cfg, today):
         self.faculty, self.cfg, self.today = faculty, cfg, today
         self.base = cfg['base'].format(season=core.season_of(today)[0])
@@ -132,7 +134,8 @@ class Driver:
         return Item(code, self.base + code + '.htm', code)
 
     def page_ok(self, text):
-        return 'mergeWith' in text and 'Plansoft' in text
+        # the closing tag: a page read while the faculty was still uploading it is cut short
+        return 'mergeWith' in text and 'Plansoft' in text and '</html>' in text[-2000:].lower()
 
     def convert(self, item, raw):
         with tempfile.TemporaryDirectory() as tmp:

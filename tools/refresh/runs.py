@@ -229,7 +229,9 @@ def coverage_point(state, at):
     groups = state.get('groups') if isinstance(state.get('groups'), dict) else {}
     since = at - dt.timedelta(hours=COVERAGE_HOURS)
     total = fresh = 0
-    for g in groups.values():
+    for key, g in groups.items():
+        if '@' in key:
+            continue  # the coming semester's, kept beside the running one's
         if not isinstance(g, dict) or not (g.get('checked') or g.get('not_ready')) or isinstance(g.get('gone'), dict):
             continue  # a group the faculty took down is no plan on record any more
         total += 1

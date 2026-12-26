@@ -77,6 +77,21 @@ test('the save button asks the worker for the plan now and reports when it is sa
   expect(saved).toEqual(['', 'manifest.webmanifest', 'plan.ics']);
 });
 
+test('a server in trouble gives way to the saved plan', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'service workers are tested in Chromium');
+  await page.clock.setFixedTime(THURSDAY_1030);
+  await page.goto('/WCY26KY3S1/');
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await expect(page.locator('.lesson').first()).toBeVisible();
+  let refused = 0;
+  await context.route('**/plan.ics', (route) => { refused++; return route.fulfill({ status: 503, body: 'down' }); });
+  await page.reload();
+  await expect(page.locator('.lesson').first()).toBeVisible();
+  expect(refused).toBeGreaterThan(0);
+});
+
 /* The built site behind a server that can publish an update: a new worker version whose group script has a new name,
    and the old name gone, as after a deploy. */
 async function updatableSite(baseURL) {

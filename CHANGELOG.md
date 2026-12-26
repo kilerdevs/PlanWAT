@@ -15,6 +15,55 @@ Wszystkie istotne zmiany w PlanWAT są opisane tutaj. Format opiera się na
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-12-26
+
+### Dodano
+
+- **Plan bez JavaScriptu** (`buildcore/week.py`): gdy przeglądarka nie uruchamia skryptów, strona grupy pokazuje zwykłą listę
+  zajęć bieżącego tygodnia i link do całego kalendarza. Ten sam tydzień dostają wyszukiwarki jako dane strukturalne
+  (`EventSeries`).
+- **Runbook opiekuna** ([docs/RUNBOOK.md](docs/RUNBOOK.md)): co sprawdzić i zrobić, gdy coś nie działa, oraz jak wydać wersję.
+- **Odznaki z budowy** (`data/build.json`): wersja, liczba grup i liczba testów w README pochodzą z ostatniej budowy strony.
+
+### Zmieniono
+
+- **Lżejsza mapa kampusu** (`src/map/`): najdokładniejsze kafelki są tylko dla kampusu i okolicy, dalej, przy horyzoncie, mapa
+  rysuje poziom niżej. Pliki mapy ważą po kompresji 13 zamiast 26 MB.
+- **Szablon strony grupy w wielu plikach** (`src/group.html`, `src/group/`): z 7,5 tys. linii został szkielet (ok. 350 linii),
+  a style, skrypty i okna przewodnika są w 49 osobnych plikach, które `build.py` skleja. Strony są bajt w bajt takie same.
+
+### Naprawiono
+
+- **Brakujące i przesunięte zajęcia WEL i WML** (`tools/refresh/wlo2ics.py`): wydziały łączą w jedną komórkę zajęcia, które
+  powtarzają się w kolejnych tygodniach albo blokach, a konwerter czytał ją jako jedne zajęcia, gubił resztę wiersza albo
+  przesuwał ją na inny tydzień. Plany obu wydziałów są przeliczane od nowa, więc będzie w nich dużo zmian naraz.
+- **Plan zimowy nie trafi już pod semestr letni** (`tools/refresh/core.py`): od stycznia strona wydziału, która wciąż pokazuje
+  zimę, zostałaby zapisana jako plan letni, a od 1 lutego strona grupy otwierałaby się na nim. Zimowy plan nie zniknie też,
+  gdy wydział w lutym podmieni stronę na letnią.
+- **Rok planu wynika z dni tygodnia, nie z daty w stopce**: plan zimowy wydrukowany w sierpniu dostawał daty sprzed roku.
+- **Strona zostawiona otwarta na noc** (`src/group/`): po północy sama przechodzi na nowy dzień i wczytuje świeży plan. Dwie
+  otwarte karty nie nadpisują już sobie własnych zajęć, a „teraz” liczy się według czasu w Warszawie, także za granicą.
+- **Powiadomienie o zmianach planu**: ukryty przedmiot, który wydział usunął, nie jest już zmianą, a chwilowo pusty plan nie
+  kasuje tego, co widziano ostatnio.
+- **Nieobecności** (`src/group/tools/absences.js`): zaznaczenie zajęć, które wydział przeniósł albo usunął, można zdjąć.
+- **Sesja** (`src/insights.js`, `src/ics.js`): pokazuje też egzaminy po dacie końca semestru (48 w lutym) i egzaminy z języków.
+- **Gdzie odrobić?**: przy innej liczbie spotkań w tamtej grupie widać „nr 5 z 30” i ostrzeżenie. W planie innego semestru
+  narzędzie się nie pojawia, a porównanie grup i mapa biorą plan tego samego semestru.
+- **Sale**: plan sali rozpoznaje kilka sal w jednych zajęciach, a „AW 1”–„AW 7” prowadzą do akademików, nie do budynków 1–7.
+- **Mapa** (`src/places.js`): w święta sklepy, których godziny nie mówią nic o świętach, mają „godziny nieznane”.
+- **Tryb offline** (`src/sw.js`): gdy serwer zwraca błąd, otwiera się zapisany plan, a zapis na urządzeniu działa też z adresu
+  z parametrami.
+- **Budowa strony** (`build.py`, `buildcore/`): jeden błędny kalendarz nie zatrzymuje już publikacji pozostałych, a zepsuty
+  podgląd `dev` nie zatrzymuje strony głównej.
+- **Ochotnicy** (`tools/volunteer/`): jedna uszkodzona paczka albo restart w trakcie wysyłania nie gubi już przebiegu, a wygrywa
+  plan, który zmienił się najpóźniej.
+- **Instalatory** (`install.sh`, `install.ps1`): nocna aktualizacja nie odbiera dostępu do `.env` i nie uruchamia crawlera, który
+  został zatrzymany.
+- **Wyjścia do sieci** (`tools/egress/`): niedziałające wyjścia wypadają z puli, wolny odbiorca dostaje cały plik, a połączenia
+  bezpośrednie idą tylko na adresy publiczne.
+- **Panel i historia zmian**: przebieg kończy się dopiero, gdy skończą się wszystkie jego zadania, a dwa semestry jednej grupy
+  są w porównaniach osobnymi planami.
+
 ## [2.3.1] - 2026-12-25
 
 ### Naprawiono
@@ -1037,7 +1086,8 @@ Pierwsze publiczne wydanie.
 - CI: testy czytnika kalendarza z progami pokrycia, testy budowy, testy przeglądarkowe Playwright (Chromium, Firefox, WebKit;
   pulpit i telefon) ze skanem WCAG axe, skan obrazu Docker (Grype) i test dymny, CodeQL oraz Dependabot.
 
-[Unreleased]: https://github.com/kilerdevs/PlanWAT/compare/v2.3.1...HEAD
+[Unreleased]: https://github.com/kilerdevs/PlanWAT/compare/v2.3.2...HEAD
+[2.3.2]: https://github.com/kilerdevs/PlanWAT/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/kilerdevs/PlanWAT/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/kilerdevs/PlanWAT/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/kilerdevs/PlanWAT/compare/v2.1.0...v2.2.0

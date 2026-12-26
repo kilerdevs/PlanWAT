@@ -140,7 +140,8 @@ Dołączanie jest na zaproszenie: o tym, kto zasila stronę, decyduje opiekun.
 2. Opiekun dopisuje Cię do rejestru i ustawia poziom zaufania. Rejestr (`volunteers.json`) leży sam na gałęzi
    [`volunteers`](https://github.com/kilerdevs/PlanWAT/tree/volunteers) i zmienia go wyłącznie opiekun, podpisanym
    commitem. Crawler (tak samo jak koordynator) czyta go tylko z commita, który GitHub weryfikuje jako podpisany przez
-   opiekuna.
+   opiekuna. Obok loginu stoi w nim numer Twojego konta: gdy zmienisz login albo usuniesz konto, a nazwę zajmie ktoś inny,
+   jego paczki zostaną odrzucone. Po zmianie loginu napisz w swoim zgłoszeniu.
 3. Crawler może działać już wcześniej: czeka uprzejmie (co 30 minut zagląda do rejestru) i sam zaczyna, gdy pojawi się
    Twój wpis.
 
@@ -164,7 +165,7 @@ Instalator zostawia polecenie `planwat-crawler` (Linux / macOS: `~/.local/bin`, 
 | `planwat-crawler setup` | kreator od nowa (np. nowy token) |
 | `planwat-crawler update` | aktualizacja teraz (zweryfikowana, z wycofaniem) |
 | `planwat-crawler autoupdate on` / `off` | włącza / wyłącza codzienne aktualizacje |
-| `planwat-crawler start` / `stop` / `restart` | uruchamia / zatrzymuje crawler |
+| `planwat-crawler start` / `stop` / `restart` | uruchamia / zatrzymuje crawler (zatrzymanego nie uruchomi automatyczna aktualizacja) |
 | `planwat-crawler uninstall` | usuwa crawler, jego dane i harmonogram (tylko po wyraźnym „t”; bez pytania: `--yes`) |
 
 `status` i `doctor` przy zatrzymanym crawlerze mówią to wprost i pokazują ostatni zapisany stan; `doctor` zgłasza też
@@ -377,7 +378,7 @@ Zacznij od `planwat-crawler doctor`: przy każdym ✗ jest podpowiedź. Najczęs
   zmieniają się co dwie godziny.
 - **Każdy kalendarz przechodzi pełną walidację serwisu.** Musi:
   - zbudować się w `build.load_term`;
-  - nosić własny kod grupy i nie stracić ponad 40% zajęć;
+  - nosić własny kod grupy i nie stracić ponad 40% zajęć (tak duże cięcie, nawet prawdziwe, przyjmuje tylko domowy runner);
   - mieścić się w semestrze i nie zawierać nazwisk kadry;
   - mieć tylko właściwości, które pisze PlanWAT: bez odnośników, załączników i alarmów, z limitami długości
     ([ICS-FORMAT.md](ICS-FORMAT.md#tylko-to-co-wyżej)), bo plik trafia prosto do kalendarzy subskrybentów.
@@ -465,7 +466,7 @@ usuwanie, wymagaj podpisanych commitów): token, który pisze na `data`, mógłb
   - `min_version` — najstarsza przyjmowana wersja crawlera. Podnieś ją po wydaniu, które zmienia konwersję.
 - **Cofnięcie wyników wolontariusza:** Actions → Collect volunteer crawls → Run workflow z `revert = <login>` i
   `since = 2026-10-20T00:00:00` (UTC). Każdy kalendarz przyjęty z jego udziałem od tej chwili wraca do poprzedniej
-  wersji, a grupy są sprawdzane od nowa. Lokalnie:
+  wersji (chyba że ktoś inny opublikował już nowszą), a grupy są sprawdzane od nowa. Lokalnie:
   `python tools/volunteer/collect.py --registry <volunteers.json> --data <klon data> --revert <login> --since <iso>`.
 - **Odsunięcie:**
   - automatyczne: 3 przegrane głosy w 7 dni → głosy przestają się liczyć i otwiera się issue;

@@ -24,6 +24,7 @@ BLOCKS = {'1-2': ('0800', '0935'), '3-4': ('0950', '1125'),
           '9-10': ('1600', '1735'), '11-12': ('1750', '1925'),
           '13-14': ('1940', '2115')}
 DROP_RE = re.compile(r'^(Podgrupa.*|[AB]\s*-.*|-\s*.*|50%|\d{1,2})$')
+NUMBER_RE = re.compile(r'^\d{1,2}$')
 ROMANS = {'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'}
 RAW_ABBR_RE = re.compile(r'^[A-ZĄĆĘŁŃÓŚŹŻ][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9_/-]{2,}$')
 ROOMWORDS = {'budynek', 'bud', 'sala', 'aula', 'strzelnica', 'hala',
@@ -38,6 +39,23 @@ def droppable(ln):
 
 def _is_debris(ln):
     return droppable(ln) or ln.strip() in ROMANS
+
+
+STAFF_RE = re.compile(r'\s*(?:\bA\s+)?(?<![\w/])[A-ZĄĆĘŁŃÓŚŹŻ](?![\w.]*\d)[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż.]{1,4}[;,-]?$')
+NAMED_ROOM_RE = re.compile(r'\d|^a[EF]\b|^PĆT')
+
+
+def without_staff(room):
+    """The room without the lecturer abbreviations the legend could not explain ('110/ 14 Kpr' -> '110/ 14'): short
+    capitalised words after a room, or alone. 'Budynek Pas' and 'sala kina WAT' name no room number and stay."""
+    parts = []
+    for part in room.split(';'):
+        part = part.strip()
+        while (m := STAFF_RE.search(part)) and (m.start() == 0 or NAMED_ROOM_RE.search(part[:m.start()])):
+            part = part[:m.start()].rstrip()
+        if part:
+            parts.append(part)
+    return ';'.join(parts)
 
 
 def parse_legend_full(path, base_year):
@@ -87,9 +105,9 @@ def _split_line_abbr(L, abbrs):
     return None
 
 
-def parse_cell(lines, subs):
+def parse_cell(lines, subs):  # noqa: C901
     """-> dict(event parts) or {'skip': reason}."""
-    L = [ln for ln in lines if not droppable(ln)]
+    L = [ln for ln in lines if NUMBER_RE.match(ln) or not droppable(ln)]  # a number may be the building of a wrapped room
     if not L:
         return {'skip': 'fragment'}
     if L == ['I']:
@@ -134,6 +152,8 @@ def parse_cell(lines, subs):
             subj, rest, room_prefix = split
         else:
             return {'skip': 'unknown-subject', 'L0': L[0], 'lines': L}
+    while rest and NUMBER_RE.match(rest[0]):
+        rest = rest[1:]
     if not rest:
         typ, rest, room_lines_pre = None, [], []
     else:
@@ -156,8 +176,8 @@ def parse_cell(lines, subs):
         s = ln.strip()
         if not s:
             continue
-        if s == 'B':
-            continue  # subgroup-B marker, drop
+        if s == 'B' or in_teach and NUMBER_RE.match(s):
+            continue  # subgroup marker, drop
         cand = [t for t in subs[subj]['teachers']] if not raw_subj else []
         matched, failed, nskip = [], None, 0
         parts = [p.strip().rstrip(';,') for p in re.split(r'[;,]', ln)

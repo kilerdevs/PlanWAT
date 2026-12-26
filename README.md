@@ -12,6 +12,8 @@ a plan możesz wpiąć do kalendarza w telefonie jedną subskrypcją. Wszystko p
 [![CI](https://github.com/kilerdevs/PlanWAT/actions/workflows/ci.yml/badge.svg)](https://github.com/kilerdevs/PlanWAT/actions/workflows/ci.yml)
 [![SAST](https://github.com/kilerdevs/PlanWAT/actions/workflows/sast.yml/badge.svg)](https://github.com/kilerdevs/PlanWAT/actions/workflows/sast.yml)
 [![Pages](https://github.com/kilerdevs/PlanWAT/actions/workflows/pages.yml/badge.svg)](https://github.com/kilerdevs/PlanWAT/actions/workflows/pages.yml)
+[![Wersja](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fkilerdevs.github.io%2FPlanWAT%2Fdata%2Fbuild.json&query=%24.version&label=wersja&prefix=v&color=blue&style=flat)](CHANGELOG.md)
+[![Grupy](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fkilerdevs.github.io%2FPlanWAT%2Fdata%2Fbuild.json&query=%24.groups&label=grupy&color=blue&style=flat)](https://kilerdevs.github.io/PlanWAT/)
 [![Licencja: MIT](https://img.shields.io/badge/licencja-MIT-green?style=flat)](LICENSE)
 [![Ostatni commit](https://img.shields.io/github/last-commit/kilerdevs/PlanWAT?style=flat&logo=github&label=ostatni%20commit)](https://github.com/kilerdevs/PlanWAT/commits)
 [![Zgłoszenia](https://img.shields.io/github/issues/kilerdevs/PlanWAT?style=flat&logo=github&label=zg%C5%82oszenia)](https://github.com/kilerdevs/PlanWAT/issues)
@@ -30,7 +32,7 @@ a plan możesz wpiąć do kalendarza w telefonie jedną subskrypcją. Wszystko p
 ![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8?style=flat&logo=pwa&logoColor=white)
 ![WCAG 2.1 AA](https://img.shields.io/badge/WCAG-2.1%20AA-0a84ff?style=flat)
 
-![Testy jednostkowe](https://img.shields.io/badge/testy%20Node%20%2B%20Python-231-success?style=flat)
+![Testy jednostkowe](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fkilerdevs.github.io%2FPlanWAT%2Fdata%2Fbuild.json&query=%24.tests&label=testy%20Node%20%2B%20Python&color=success&style=flat)
 ![E2E](https://img.shields.io/badge/E2E-Playwright%20%C2%B7%20Chromium%20%C2%B7%20Firefox%20%C2%B7%20WebKit-45ba4b?style=flat&logo=playwright&logoColor=white)
 ![axe](https://img.shields.io/badge/axe--core-skan%20w%20CI-success?style=flat)
 ![CodeQL](https://img.shields.io/badge/CodeQL-JS%20%C2%B7%20Python%20%C2%B7%20Actions-success?style=flat&logo=github&logoColor=white)
@@ -327,6 +329,8 @@ Szczegóły, w tym model zagrożeń dla samego runnera, opisuje [docs/REFRESH.md
 3. Uruchom `python3 build.py` (odrzuci zły kalendarz i powie dlaczego) oraz `npm test`.
 4. Otwórz pull request do gałęzi `dev`.
 
+W repozytorium leży tylko trwający i ewentualnie nadchodzący semestr. Minione zostają na gałęzi `data`, skąd bierze je strona.
+
 Grupa może mieć kilka semestrów. Budowa pokazuje semestr trwający w dniu budowy, między semestrami następny, a po ostatnim
 najnowszy. Starsze semestry zostają w repozytorium jako historia.
 
@@ -358,6 +362,7 @@ Jak przenieść własną domenę na Pages i jak odtworzyć nagłówki, których 
 | [docs/EGRESS.md](docs/EGRESS.md) | Proxy wyjściowe runnera |
 | [docs/WOLONTARIUSZE.md](docs/WOLONTARIUSZE.md) | Crawlery wolontariuszy: dołączanie, uruchomienie, zasady, model zaufania |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | GitHub Pages, Docker, domena i nagłówki |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | Runbook opiekuna: awarie, wydania, sekrety |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Jak współtworzyć projekt |
 | [SECURITY.md](SECURITY.md) | Zgłaszanie podatności |
 | [CHANGELOG.md](CHANGELOG.md) | Dziennik zmian |
@@ -422,7 +427,10 @@ Konwencje i listę kontrolną pull requesta opisuje [CONTRIBUTING.md](CONTRIBUTI
 build.py                  generator strony (tylko biblioteka standardowa): wiersz poleceń i przebieg budowy
 buildcore/                części build.py: kalendarze i semestry, dane, zasoby i CSP, strony, historia
                           odświeżeń (/stan/), wyszukiwarki i pliki aplikacji
-src/group.html            szablon strony grupy: znaczniki oraz styl i skrypt wynoszone do wspólnych plików assets/
+src/group.html            szablon strony grupy: szkielet, w który build.py wkleja pliki z src/group/ (@@INCLUDE …@@);
+                          styl i skrypty trafiają do wspólnych plików assets/
+src/group/                części strony grupy: css/ (style), html/ (ikony, przewodnik, „Co nowego”), app/ (skrypt strony),
+                          tools/ (narzędzia, pobierane z pierwszym otwartym)
 src/index.html, 404.html  lista grup i strona błędu
 src/mapa.html             mapa kampusu (/mapa/)
 src/ics.js                czytnik iCalendar

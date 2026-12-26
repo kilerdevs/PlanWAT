@@ -9,11 +9,20 @@
 extend-exclude = ["vendor/"]
 
 [lint]
-select = ["E4", "E7", "E9", "F"]
+# C901 is the complexity ceiling (max-complexity below); RUF100 only keeps its allow-list honest.
+select = ["E4", "E7", "E9", "F", "C901", "RUF100"]
 # E402: tools/ and tests/ set up sys.path before importing, on purpose.
 # E741: `l` is the crawler's deliberate word for a lesson (a block of the timetable); renaming it
 # across the drivers would be churn, not clarity.
 ignore = ["E402", "E741"]
+# RUF100 leaves the notes for rules that are off here alone; the code keeps them for the reader.
+external = ["B", "BLE", "E306", "E402", "F401", "N", "PL"]
+
+[lint.mccabe]
+# The ceiling for a function's branches. What was over it when it came in (29 functions, December 2026) carries
+# `# noqa: C901` on its def line: that is the whole allow-list. New code gets no entry -- split the function
+# instead. One brought under the ceiling must drop its entry: RUF100 reports a noqa that is no longer needed.
+max-complexity = 15
 
 [lint.per-file-ignores]
 # build.py is the old single-file face, now a facade: it star-imports every buildcore module to

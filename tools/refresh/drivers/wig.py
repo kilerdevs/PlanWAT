@@ -206,9 +206,9 @@ def read_tables(path):
 
 
 def is_lesson(lines):
-    """A lesson cell opens (after any '50%' share line) with SUBJ(type)."""
+    """A lesson cell opens (after any '50%' share line) with SUBJ(type), its type perhaps on the next line."""
     rest = [t for t in lines if not SHARE_RE.match(t)]
-    return bool(rest) and '(' in rest[0]
+    return bool(rest) and ('(' in rest[0] or rest[1:2] != [] and rest[1].startswith('('))
 
 
 def lesson_segments(lines, aliases):
@@ -227,6 +227,8 @@ def lesson_segments(lines, aliases):
     while lines and SHARE_RE.match(lines[0]):
         shares.append(lines.pop(0))
     head = lines.pop(0)
+    if '(' not in head:
+        head += lines.pop(0)
     while lines and head.count('(') > head.count(')'):
         head += lines.pop(0)
     while lines and (lines[-1] in aliases or not DIGIT_RE.search(lines[-1])):

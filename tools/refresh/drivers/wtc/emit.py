@@ -24,7 +24,7 @@ import core
 
 from . import cells as C
 from . import match as M
-from .parse import BLOCKS, TYPEMAP, parse_cell, parse_legend_full
+from .parse import BLOCKS, TYPEMAP, parse_cell, parse_legend_full, without_staff
 
 VTIMEZONE = """BEGIN:VTIMEZONE
 TZID:Europe/Warsaw
@@ -108,7 +108,7 @@ def sample_color(path, apos):
     return None
 
 
-def convert_pdf(group, pdf_path, today, period):
+def convert_pdf(group, pdf_path, today, period):  # noqa: C901
     """One crawled WTC PDF -> the group's calendar text (LF line endings)."""
     base_year = today.year if today.month >= 9 else today.year - 1
     generated = '%04d%02d%02d' % (today.year, today.month, today.day)
@@ -137,7 +137,7 @@ def convert_pdf(group, pdf_path, today, period):
             skips['empty-summary:' + r['subj']] += 1
             continue
         cat = TYPEMAP.get(r['type'], r['type']) if r.get('type') else None
-        room = core.public_room(r['room'].strip())  # a teacher read into the room column is dropped, not published
+        room = without_staff(core.public_room(r['room'].strip()))  # a teacher read into the room column is dropped, not published
         if not room and (r.get('type') or '').endswith('/wyj'):
             room = 'wyjazd studyjny'
         desc = []
@@ -153,7 +153,7 @@ def convert_pdf(group, pdf_path, today, period):
     # stable order + dedup UID collisions (same slot twice)
     events.sort(key=lambda e: (e['date'], e['start'], e['summary'],
                                e['room'], ','.join(e['teachers'])))
-    if not events:
+    if not events and not (bands and set(skips) <= {'fragment', 'roman-debris'}):  # else the plan is really empty
         raise ValueError('%s: no events parsed (%s)' % (group, dict(skips)))
     dates = sorted(e['date'] for e in events)
     lines = [

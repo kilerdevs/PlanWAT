@@ -16,7 +16,7 @@ Only the standard library, like the build itself. Usage:
 
     python3 tools/plan_diff.py --base <ref> --head <ref> --out <dir> [--max N] [--repo DIR]
 
-It writes <dir>/summary.md and at most --max <dir>/<GROUP>.md files (the groups with the largest
+It writes <dir>/summary.md and at most --max <dir>/<GROUP>@<term>.md files (the groups with the largest
 changes first; the summary lists every group the cap left out). The first line of every file is the
 comment's marker, so the workflow can update it in place on the next push.
 """
@@ -168,7 +168,7 @@ def coverage(after):
 
 def group_comment(group, term_id, status, difference, before, after, staff):
     """One group's Markdown comment; `status` is 'A' (added), 'M' (changed) or 'D' (removed)."""
-    lines = [f'<!-- planwat-plan-diff:{group} -->', f'## {group} · {term_id}', '']
+    lines = [f'<!-- planwat-plan-diff:{group}@{term_id} -->', f'## {group} · {term_id}', '']
     if staff:
         lines += ['### Kontrola wersji', '']
         lines += [f'- {message}' for message in staff]
@@ -323,7 +323,7 @@ def main(argv=None):
         term_id, group = parts[-2], Path(parts[-1]).stem
         before = blob(repo, base_ref, path)
         after = blob(repo, args.head, path)
-        entry = groups.setdefault(group, {'group': group, 'term_id': term_id, 'status': status,
+        entry = groups.setdefault((group, term_id), {'group': group, 'term_id': term_id, 'status': status,
                                           'before': set(), 'after': set(), 'staff': [], 'files': []})
         if before is not None:
             entry['before'] |= lessons_of(before, term_id)
@@ -342,7 +342,7 @@ def main(argv=None):
         entry['size'] = (entry['delta']['added'] + entry['delta']['removed']
                          + entry['delta']['moved'] + len(entry['staff']))
 
-    ordered = sorted(groups.values(), key=lambda e: (-e['size'], e['group']))
+    ordered = sorted(groups.values(), key=lambda e: (-e['size'], e['group'], e['term_id']))
     worth = [e for e in ordered if e['size'] or e['status'] != 'M']
     shown, skipped = worth[:args.max], worth[args.max:]
 
@@ -351,7 +351,7 @@ def main(argv=None):
     for entry in shown:
         text = group_comment(entry['group'], entry['term_id'], entry['status'], entry['difference'],
                              entry['before'], entry['after'], entry['staff'])
-        (out / f'{entry["group"]}.md').write_text(text, encoding='utf-8')
+        (out / f'{entry["group"]}@{entry["term_id"]}.md').write_text(text, encoding='utf-8')
         print(f'{entry["group"]}: +{entry["delta"]["added"]} −{entry["delta"]["removed"]} '
               f'{entry["delta"]["moved"]} moved, {len(entry["staff"])} staff problem(s)')
     (out / 'summary.md').write_text(summary_comment(ordered, [e['group'] for e in skipped]), encoding='utf-8')

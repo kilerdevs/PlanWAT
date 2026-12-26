@@ -368,7 +368,8 @@ def rejected(entry, tid, why):
 def with_unlisted(driver, items, state, tid):
     """The listing plus this term's groups it no longer links, at their old address (driver.item_for). A faculty that
     drops a group from its index often still serves the page, and a calendar nobody checks again would stay on the site
-    unchanged forever; a 404 there marks the group gone (refresh_faculty), and gone groups are not asked again."""
+    unchanged forever; a 404 there marks the group gone (refresh_faculty), and gone groups are not asked again. Nor are
+    those another faculty serves now (entry['by']): the old page here would fight over their calendar."""
     item_for = getattr(driver, 'item_for', None)
     if item_for is None or not items:
         return items
@@ -377,7 +378,7 @@ def with_unlisted(driver, items, state, tid):
     extra = []
     for code, entry in sorted(state.groups.items()):
         if (code in listed or code[:3] not in prefixes or not isinstance(entry, dict) or entry.get('gone')
-                or entry.get('term') != tid):
+                or entry.get('term') != tid or entry.get('by', driver.faculty) != driver.faculty):
             continue
         item = item_for(code)
         if item is not None:
@@ -398,8 +399,8 @@ def discover_with_retry(driver, session, retries=2, backoff=2.0, sleep=time.slee
     for attempt in range(retries + 1):
         try:
             return driver.discover(session)
-        except core.Gone:
-            raise  # the page moved: asking again changes nothing
+        except (core.Gone, core.NotReady):
+            raise  # the page moved, or lists another semester: asking again changes nothing
         except core.Blocked as err:
             last = err
             if not block_retries:
@@ -478,13 +479,16 @@ def new_session(proxy=None):
     return FacultyOnly(s if proxy else relay.wrap(s))
 
 
-def conditional_headers(entry):
-    """Validators for a conditional refresh: the server answers 304 without a body when nothing changed.
+def conditional_headers(entry, version=1):
+    """Validators for a conditional refresh: the server answers 304 without a body when nothing changed. None when the
+    calendar was made by an older `version` of the converter: the page is then read again, changed or not.
 
     Bandwidth, time and WAF score all drop: a 304 carries no page and looks like a returning visitor's
     revalidation rather than a full crawl.
     """
     headers = {}
+    if entry.get('converter', 1) != version:
+        return headers
     if entry.get('modified'):
         headers['If-Modified-Since'] = entry['modified']
     if entry.get('etag'):
@@ -693,7 +697,7 @@ def todo_of(name, cfg, args, state, today, items, ahead=False, only=None):
     return todo, waiting, tid
 
 
-def _refresh_faculty(name, cfg, args, state, today, session, sleep=time.sleep, clock=time.monotonic,
+def _refresh_faculty(name, cfg, args, state, today, session, sleep=time.sleep, clock=time.monotonic,  # noqa: C901
                      progress=None, ahead=False, part=None, only=None, listed=None, settle=True, report_block=None,
                      pace_key=None):
     """refresh_faculty's body. A chunk of the work stack (stack.py) passes `only` (its codes), `listed` (the listing
@@ -745,6 +749,11 @@ def _refresh_faculty(name, cfg, args, state, today, session, sleep=time.sleep, c
         log(f'[{name}] BLOCKED while listing groups: {err}')
         walled('wall')
         return [], True, False
+    except core.NotReady as err:
+        log(f'[{name}] nothing for {tid} yet: {err}')  # the listing works and names another semester: no failure
+        if not ahead:
+            record()
+        return [], False, True
     except core.Gone as err:
         if ahead:
             # the coming semester's listing is not up yet: nothing there, which is no failure
@@ -763,8 +772,9 @@ def _refresh_faculty(name, cfg, args, state, today, session, sleep=time.sleep, c
     degraded = fac.get('run', {}).get('degraded', False) if ahead else False
     # Listed-count canary: a site that suddenly lists half its groups is partially broken,
     # not freshly tidy.
-    prev_count = fac.get('last_count')
-    fac['last_count'] = len(items)
+    counted = 'last_count_ahead' if ahead else 'last_count'  # the coming semester fills up group by group
+    prev_count = fac.get(counted)
+    fac[counted] = len(items)
     if prev_count is not None and prev_count >= 10 and len(items) < 0.5 * prev_count:
         degraded = True
         log(f'[{name}] DEGRADED: only {len(items)} groups listed (was {prev_count}); flagging the run')
@@ -782,6 +792,7 @@ def _refresh_faculty(name, cfg, args, state, today, session, sleep=time.sleep, c
         + (f'{len(waiting)} not ready yet (not asked again so soon), ' if waiting else '')
         + f'{len(todo)} to check (term {tid})' + (f'; a chunk of {len(only)}' if only is not None else ''))
     slot = name if not ahead else f'{name}~{tid}'
+    version = getattr(driver, 'version', 1)
     if progress is not None:
         progress.send('faculty_start', slot=slot, faculty=name, lane=group, total=len(todo),
                       fresh=len(items) - len(todo), listed=len(items), ahead=ahead, term=tid)
@@ -805,13 +816,30 @@ def _refresh_faculty(name, cfg, args, state, today, session, sleep=time.sleep, c
             state.save()  # checkpoint every 25 checks, however they end (a 304 or an unchanged hash included)
             save_partial_outcomes(args)  # and what they found, which a resumed run still has to report
         entry = state.groups.setdefault(key(item.code), {})
+        path = out / 'timetables' / tid / f'{item.code}.ics'
+        old = path.read_text(encoding='utf-8') if path.is_file() else None
+        filed = core.plan_hash(old) if old is not None else None
+        if filed is None or entry.get('plan', filed) != filed:
+            # Somebody else filed this calendar (a volunteer's plan, a revert, a hand) or it is gone: what is remembered
+            # of the page belongs to another plan, so the page is read again.
+            for known in ('hash', 'modified', 'etag'):
+                entry.pop(known, None)
+
+        def same_page():
+            """The page is the one the filed calendar was made from, so an earlier bad copy of it is forgotten too."""
+            remember_validators(entry, r)
+            entry.update(checked=core.now_utc().isoformat(), plan=filed, by=name)
+            entry.pop('shrink', None)
+            entry.pop('rejected', None)
+            noted_quiet(entry)
+            note_outcome(args, item.code, tid, 'unchanged')
         # A block response is reported to the egress (which demotes the exit that carried it) and
         # retried on a fresh connection: with a rotating egress each attempt rides another exit, so
         # one flagged proxy no longer reads as a wall. Only a block that survives every attempt does.
         attempts = max(1, args.block_retries + 1)
         for attempt in range(1, attempts + 1):
             try:
-                r = get_with_retry(session, item.url, timeout=60, headers=conditional_headers(entry),
+                r = get_with_retry(session, item.url, timeout=60, headers=conditional_headers(entry, version),
                                    retries=args.retries, backoff=args.retry_backoff, sleep=sleep)
                 checked += 1
             except core.Blocked as err:
@@ -845,12 +873,9 @@ def _refresh_faculty(name, cfg, args, state, today, session, sleep=time.sleep, c
             sleep(random.uniform(2.0, 4.0) * attempt)
         if r.status_code == 304:
             # The server says the page is byte-identical: no download, no conversion, just a fresh check mark.
-            remember_validators(entry, r)
-            entry['checked'] = core.now_utc().isoformat()
+            same_page()
             entry.pop('not_ready', None)
             entry.pop('gone', None)
-            noted_quiet(entry)
-            note_outcome(args, item.code, tid, 'unchanged')
             continue
         raw = r.content
         text = raw.decode('utf-8', errors='replace')
@@ -870,20 +895,17 @@ def _refresh_faculty(name, cfg, args, state, today, session, sleep=time.sleep, c
             log(f'[{name}] {item.code}: not a timetable page, skipped')
             failed += 1
             continue
-        remember_validators(entry, r)
         entry.pop('not_ready', None)  # the page reads as a timetable of this semester
         entry.pop('gone', None)
         digest = core.sha256(raw)
-        path = out / 'timetables' / tid / f'{item.code}.ics'
-        old = path.read_text(encoding='utf-8') if path.is_file() else None
-        if old is not None and entry.get('hash') == digest:
-            entry['checked'] = core.now_utc().isoformat()
-            noted_quiet(entry)
-            note_outcome(args, item.code, tid, 'unchanged')
+        if old is not None and entry.get('hash') == digest and entry.get('converter', 1) == version:
+            same_page()
             continue
         try:
             ics = core.to_crlf(driver.convert(item, raw))
-        except core.NotReady as err:  # a PDF of another semester: what not_ready(text) tells for HTML pages
+            if core.other_semester(ics, tid, ahead):
+                raise core.NotReady('the page shows another semester')
+        except core.NotReady as err:  # what not_ready(text) tells for some pages, seen only once it is converted
             not_ready += 1
             noted_not_ready(entry, tid)
             log(f'[{name}] {item.code}: not ready for {tid} yet ({err}); keeping the old calendar')
@@ -928,7 +950,9 @@ def _refresh_faculty(name, cfg, args, state, today, session, sleep=time.sleep, c
             continue
         entry.pop('shrink', None)
         entry.pop('rejected', None)
-        entry.update(hash=digest, checked=core.now_utc().isoformat(), term=tid)
+        remember_validators(entry, r)  # only now: a 304 to a refused page would pass for a check of the old plan
+        entry.update(hash=digest, converter=version, checked=core.now_utc().isoformat(), term=tid, by=name,
+                     plan=core.plan_hash(ics))
         if core.same_plan(old, ics):
             noted_quiet(entry)
             note_outcome(args, item.code, tid, 'unchanged')
@@ -1055,7 +1079,7 @@ def refresh_ahead(name, sources, args, state, today, session, coming, tallies, s
     return was_blocked
 
 
-def run_lane(names, sources, args, state, model, today, coming, sleep=time.sleep, clock=time.monotonic,
+def run_lane(names, sources, args, state, model, today, coming, sleep=time.sleep, clock=time.monotonic,  # noqa: C901
              session=None, wait_budget=None, progress=None):
     """Refresh the faculties of one policy group, one after another, on a session of their own.
 
@@ -1128,6 +1152,8 @@ def run_lane(names, sources, args, state, model, today, coming, sleep=time.sleep
         try:
             driver.discover(probe_session)
             return True
+        except core.NotReady:
+            return True  # it answers, for another semester
         except Exception:
             return False
 
@@ -1196,6 +1222,8 @@ def write_outcomes(args, started, wanted, sources, state):
     for n in wanted:
         run = state.faculties.get(n, {}).get('run', {}) if n in sources else {}
         faculties[n] = {'blocked': bool(run.get('blocked')), 'cause': run.get('cause')}
+    # a resumed run still reports what the pass saw before it was cut off
+    started = min([started] + [v['at'] for v in (args.outcomes_log or {}).values() if v.get('at')])
     report = {'started': started, 'ended': core.now_utc().isoformat(), 'login': args.login,
               'window': args.window, 'dry_run': args.dry_run,
               'groups': dict(sorted((args.outcomes_log or {}).items())),
@@ -1214,6 +1242,7 @@ class FleetOps(stack.Ops):
         self.today, self.coming, self.sleep, self.clock, self.progress = today, coming, sleep, clock, progress
         self.lock = threading.Lock()
         self.sessions, self.settled, self.listed = {}, set(), set()
+        self.unready = set()  # slots whose listing names another semester
         self.changed = []
         self.egress = hunter  # egress.Egress that hunts for exits through a wall, or None
         self.routes = {}  # slot -> 'pool': reached through the exits the hunt found (its hunt port)
@@ -1275,6 +1304,12 @@ class FleetOps(stack.Ops):
             if not pooled:
                 self.walled(name, ahead)  # a wall in front of this runner's own address, not the exits'
             raise stack.Walled(str(err)) from err
+        except core.NotReady as err:
+            log(f'[{name}] nothing for {core.term_id(day)} yet: {err}')
+            with self.lock:
+                self.listed.add(slot)
+                self.unready.add(slot)
+            return []
         except core.Gone as err:
             if ahead:
                 log(f'[{name}] the coming semester is not published yet ({err})')
@@ -1290,7 +1325,7 @@ class FleetOps(stack.Ops):
         day, ahead = self.day(slot)
         cfg = self.sources[name]
         if not items:
-            if ahead:
+            if ahead or slot in self.unready:
                 return [], {'listed': 0, 'note': 'empty'}
             log(f'[{name}] no groups listed; leaving the faculty untouched')
             return [], {'listed': 0, 'note': 'nothing listed'}
@@ -1358,7 +1393,9 @@ class FleetOps(stack.Ops):
             return {'done': list(taken), 'blocked': False, 'changed': done}
         with self.lock:
             self.settled.add(slot)
-        return {'done': list(codes), 'blocked': False, 'changed': done}
+        known = {i.code for i in items}  # a helper's listing may lack groups the leader saw: those were not asked for
+        return {'done': [c for c in codes if c in known], 'blocked': False, 'changed': done,
+                'unlisted': any(c not in known for c in codes)}
 
     def wait(self, slot, stop):
         name = stack.faculty_of(slot)
@@ -1376,6 +1413,8 @@ class FleetOps(stack.Ops):
             try:
                 driver.discover(probe_session)
                 return True
+            except core.NotReady:
+                return True  # it answers, for another semester
             except Exception:
                 return False
         recovered, waited, probes = wait_for_recovery(core.group_of(name), probe, self.model, budget,
@@ -1476,7 +1515,7 @@ def note_cant(state, report, ops):
             state.faculties.get(stack.faculty_of(slot), {}).pop('cant', None)
 
 
-def main(argv=None, session=None, today=None, sleep=time.sleep, clock=time.monotonic, store=None):
+def main(argv=None, session=None, today=None, sleep=time.sleep, clock=time.monotonic, store=None):  # noqa: C901
     args = parse(argv)
     today = today or core.now_utc().date()
     started = core.now_utc().isoformat()
@@ -1500,6 +1539,7 @@ def main(argv=None, session=None, today=None, sleep=time.sleep, clock=time.monot
         log(f'unknown faculty: {", ".join(unknown)}')
         return 2
     state = core.State(Path(args.out) / core.STATE_FILE)
+    state.hand_over(core.term_id(today))
     if args.faculty_state:
         load_line_state(state, args.faculty_state)
     # One time budget for the whole run, however many faculties and walls it meets: past it, every lane stops after

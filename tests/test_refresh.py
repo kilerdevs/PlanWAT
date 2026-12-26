@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -176,6 +177,69 @@ class Conversion(unittest.TestCase):
         ok, why = core.validate(core.to_crlf(ics), 'WEL1PL26KP', '2026-27-zima')
         self.assertTrue(ok, why)
 
+    def lessons(self, ics, day):
+        return re.findall(rf'DTSTART[^:]*:{day}T(\d{{4}})00.*?SUMMARY:([^\r\n]*)', ics, re.S)
+
+    def test_a_merged_cell_is_a_class_in_every_week_and_block_it_covers(self):
+        # as a browser shows the page: on 5 and 12 October the same two classes, each printed once for both weeks
+        _, ics = self.convert('WEL23EA1S0', 'WEL23EA1S0', 'WEL', 'WEL')
+        self.assertEqual(ics.count('BEGIN:VEVENT'), 297)
+        self.assertEqual([t for t, _ in self.lessons(ics, '20261005')], ['0800', '0950', '1140', '1330', '1600'])
+        merged = self.lessons(ics, '20261005')[1:3]
+        self.assertEqual(self.lessons(ics, '20261012')[1:3], merged)
+        self.assertEqual(self.lessons(ics, '20261111'), [])  # a holiday, which classes slid into before
+
+    def test_the_weekdays_date_the_plan_when_the_footer_misleads(self):
+        # a winter plan printed in August, and last year's plan touched up in September
+        for footer in (b'28.08.2026', b'10.09.2027'):
+            raw = re.sub(rb'(Data aktualizacji:\s*)\d+\.\d+\.\d+', rb'\g<1>' + footer, page('WLO26AX1S1.htm'))
+            self.assertIn(footer, raw)
+            driver = plansoft.Driver('wlo', dict(WLO_CFG, prefix='WLO', label='WLO'), TODAY)
+            ics = driver.convert(Item('WLO26AX1S1', 'https://example.test/x', 'WLO26AX1S1'), raw)
+            self.assertEqual({d[:4] for d in re.findall(r'DTSTART[^:]*:(2\d{7})', ics)}, {'2026', '2027'})
+
+    def cell(self, *segments):
+        """The calendar of a page whose first lesson cell is replaced by one of these segments."""
+        cell = ''.join(f'<font size="1">{s}</font><br>' for s in segments)
+        blocks = [('Pon.', [(5, 10)])]
+        rows = [(0, '1-2', [cell])]
+        return wlo2ics.parse_lessons(blocks, rows, {}, {}, {}, None, 2026, lambda s: None)
+
+    def test_a_topic_code_is_a_note_and_the_room_stays(self):
+        lesson, = self.cell('REG', 'w', '103 K', 'T11W')
+        self.assertEqual((lesson['room'], lesson['shares']), ('103 K', ['T11W']))
+        groups = 'WLO26AX1S1; WLO26AX2S1'
+        lesson, = self.cell('SzS(ć)', groups, 'ST.nr 1(KSP1)', 'T4.1Ć')
+        self.assertEqual((lesson['room'], lesson['shares']), ('ST.nr 1(KSP1)', ['T4.1Ć']))
+        lesson, = self.cell('SzS(ć)', groups, 'Kow', 'T4.1Ć')
+        self.assertEqual((lesson['room'], lesson['shares']), ('', ['T4.1Ć']))  # a lecturer is never a room
+        lesson, = self.cell('SzS(ć)', groups, 'Kow', '255 S')
+        self.assertEqual(lesson['room'], '255 S')
+
+    def test_only_a_damaged_type_is_repaired(self):
+        self.assertEqual([wlo2ics.repair_type(t) for t in ('\ufffd', 'Zp. ćw', 'w')], ['ć', 'Zp. ćw', 'w'])
+
+    def test_the_year_turns_where_the_months_start_over(self):
+        def years(*months):
+            return wlo2ics.column_years([(7, m) if m else None for m in months], 2026)
+        self.assertEqual(years(8, 9, 10, None, 12, 1, 2), [2026, 2026, 2026, 2026, 2026, 2027, 2027])
+        self.assertEqual(years(10, 1, 3, 6), [2026, 2027, 2027, 2027])   # WIM's year-long page
+        self.assertEqual(years(2, 6, 9), [2027, 2027, 2027])             # a summer plan with September retakes
+
+    def test_a_class_listed_under_a_joint_group_stays_on_the_groups_own_page(self):
+        raw = page('WLO26AX1S1.htm').decode('latin-1')
+        joint = raw.replace('WLO26AX1S1;', 'S.WOJ26;')
+        self.assertNotEqual(joint, raw)
+        driver = plansoft.Driver('wlo', dict(WLO_CFG, prefix='WLO', label='WLO'), TODAY)
+        ics = driver.convert(Item('WLO26AX1S1', 'https://example.test/x', 'WLO26AX1S1'), joint.encode('latin-1'))
+        self.assertEqual(ics.count('BEGIN:VEVENT'), 240)
+
+    def test_a_page_cut_short_is_no_timetable_page(self):
+        text = page('WLO26AX1S1.htm').decode('latin-1')
+        driver = plansoft.Driver('wlo', WLO_CFG, TODAY)
+        self.assertTrue(driver.page_ok(text))
+        self.assertFalse(driver.page_ok(text[:len(text) * 7 // 10]))
+
     def test_validation_rejects_a_mislabelled_or_shrunken_calendar(self):
         _, ics = self.convert('1PL26KP', 'WEL1PL26KP', 'WEL', 'WEL')
         ics = core.to_crlf(ics)
@@ -273,6 +337,111 @@ class Run(unittest.TestCase):
         self.assertTrue(self.ics().is_file())
         self.assertEqual(list(state.groups), ['WLO26AX1S1@2026-27-zima'])  # the running semester's entry is untouched
         self.assertNotIn('last_ok', state.faculties['wlo'])
+
+    def refresh_on(self, day, ahead=False):
+        args = refresh.parse(['--out', str(self.tmp), '--force'])
+        state = core.State(self.tmp / core.STATE_FILE)
+        cfg = dict(WLO_CFG, base='https://example.test/plan/zima/')  # one address for both semesters, as WCY and IOE
+        result = refresh.refresh_faculty('wlo', cfg, args, state, day, FakeSession(self.routes), sleep=lambda s: None,
+                                         ahead=ahead)
+        state.save()
+        return result
+
+    def test_a_page_still_showing_winter_is_not_filed_as_the_coming_summer(self):
+        self.assertEqual(self.refresh_on(dt.date(2027, 3, 1), ahead=True), ([], False, True))
+        self.assertFalse((self.tmp / 'timetables' / '2026-27-lato').exists())
+        self.assertIn('not_ready', core.State(self.tmp / core.STATE_FILE).groups['WLO26AX1S1@2026-27-lato'])
+
+    def test_a_page_that_moved_on_to_summer_leaves_the_winter_plan_alone(self):
+        self.run_once()
+        winter = self.ics().read_bytes()
+        real = core.to_crlf(plansoft.Driver('wlo', WLO_CFG, TODAY).convert(
+            Item('WLO26AX1S1', 'https://example.test/x', 'WLO26AX1S1'), page('WLO26AX1S1.htm')))
+        summer = re.sub(r'(DT(?:START|END)[^:\r\n]*:)\d{6}', r'\g<1>202704', real)
+        original = plansoft.Driver.convert
+        plansoft.Driver.convert = lambda *a: summer
+        self.addCleanup(setattr, plansoft.Driver, 'convert', original)
+        self.routes = self.touch_the_page()
+        for _ in range(5):
+            self.assertEqual(self.refresh_on(dt.date(2027, 2, 15)), ([], False, True))
+        self.assertEqual(self.ics().read_bytes(), winter)
+
+    def test_which_semester_a_page_shows(self):
+        def cal(*days):
+            return ''.join(f'BEGIN:VEVENT\r\nDTSTART;TZID=Europe/Warsaw:{d}T080000\r\nEND:VEVENT\r\n' for d in days)
+        other = core.other_semester
+        self.assertTrue(other(cal('20261005', '20270208'), '2026-27-lato', True))    # winter with its session
+        self.assertTrue(other(cal('20260405'), '2026-27-lato', True))                # last year's summer
+        self.assertTrue(other('', '2026-27-lato', True))                             # nothing published yet
+        self.assertFalse(other(cal('20270208', '20270405'), '2026-27-lato', True))   # both on one page
+        self.assertTrue(other(cal('20270222', '20270405'), '2026-27-zima'))          # the page moved on to summer
+        self.assertFalse(other(cal('20261005', '20270405'), '2026-27-zima'))         # a year-long page
+        self.assertFalse(other(cal('20270208'), '2026-27-zima'))                     # only an exam left
+        self.assertFalse(other(cal('20260323'), '2026-27-zima'))                     # still last summer's: as before
+        self.assertFalse(other('', '2026-27-zima'))                                  # a plan the faculty emptied
+
+    def test_a_converter_fix_reaches_pages_that_did_not_change(self):
+        url = 'https://example.test/plan/zima/WLO26AX1S1.htm'
+        self.routes[url] = Resp(200, page('WLO26AX1S1.htm'), {'ETag': '"a"'})
+        self.run_once()
+        self.ics().write_bytes(self.ics().read_bytes().replace(b'LOCATION:', b'LOCATION:9'))  # what the old one made
+        original = plansoft.Driver.version
+        plansoft.Driver.version = original + 1
+        self.addCleanup(setattr, plansoft.Driver, 'version', original)
+        (changed, _, _), session = self.run_once()
+        self.assertEqual((changed, session.sent_headers[url]), (['WLO26AX1S1'], {}))
+        (changed, _, _), session = self.run_once()
+        self.assertEqual((changed, session.sent_headers[url]), ([], {'If-None-Match': '"a"'}))
+
+    def test_a_calendar_somebody_else_replaced_is_made_again(self):
+        url = 'https://example.test/plan/zima/WLO26AX1S1.htm'
+        self.routes[url] = Resp(200, page('WLO26AX1S1.htm'), {'ETag': '"a"'})
+        self.run_once()
+        mine = self.ics().read_bytes()
+        self.ics().write_bytes(mine.replace(b'SUMMARY:', b'SUMMARY:X'))  # a volunteer's plan, or a revert
+        (changed, _, _), session = self.run_once()
+        self.assertEqual((changed, session.sent_headers[url], self.ics().read_bytes()), (['WLO26AX1S1'], {}, mine))
+        self.ics().unlink()
+        self.assertEqual(self.run_once()[0][0], ['WLO26AX1S1'])
+
+    def test_a_refused_page_is_read_again_and_a_good_one_clears_its_marks(self):
+        url = 'https://example.test/plan/zima/WLO26AX1S1.htm'
+        good = self.routes[url] = Resp(200, page('WLO26AX1S1.htm'), {'ETag': '"good"'})
+        self.run_once()
+        original = plansoft.Driver.convert
+        plansoft.Driver.convert = lambda *a: re.sub(r'BEGIN:VEVENT.*?END:VEVENT\n', '', original(*a), count=200, flags=re.S)
+        broken = self.touch_the_page()
+        broken[url].headers = {'ETag': '"broken"'}
+        self.run_once(broken)
+        plansoft.Driver.convert = original
+        entry = core.State(self.tmp / core.STATE_FILE).groups['WLO26AX1S1']
+        self.assertEqual((entry['etag'], entry['shrink']['seen'], 'rejected' in entry), ('"good"', 1, True))
+        self.routes[url] = good
+        self.run_once()
+        entry = core.State(self.tmp / core.STATE_FILE).groups['WLO26AX1S1']
+        self.assertEqual(('shrink' in entry, 'rejected' in entry, entry['by']), (False, False, 'wlo'))
+
+    def test_the_coming_semester_filling_up_is_not_a_listing_that_shrank(self):
+        listing = [Item(f'WLO26A{i}1S1', '', '') for i in range(20)]
+        state = core.State(self.tmp / core.STATE_FILE)
+        args = refresh.parse(['--out', str(self.tmp), '--force', '--limit', '1'])
+        for ahead, items in ((False, listing), (True, listing[:4]), (False, listing), (True, listing[:4])):
+            refresh._refresh_faculty('wlo', WLO_CFG, args, state, dt.date(2027, 3, 1) if ahead else TODAY,
+                                     FakeSession({}), sleep=lambda s: None, ahead=ahead, listed=items)
+            self.assertFalse(state.faculties['wlo']['run']['degraded'])
+
+    def test_the_coming_semesters_entry_becomes_the_groups_own(self):
+        state = core.State(self.tmp / core.STATE_FILE)
+        lato = {'term': '2026-27-lato', 'checked': '2027-02-20T00:00:00', 'changed': '2027-02-20T00:00:00'}
+        winter = {'term': '2026-27-zima', 'checked': '2027-02-28T00:00:00'}
+        base = {'A': winter, 'A@2026-27-lato': lato, 'B': winter, 'B@2026-27-lato': {'not_ready': {'at': 'x'}}}
+        state.data['groups'] = dict(base)
+        state.hand_over('2026-27-zima')
+        self.assertEqual(state.groups, base)
+        state.hand_over('2026-27-lato')
+        self.assertEqual(state.groups, {'A': lato, 'B': winter})
+        merged = fleet.merge_state({'groups': base}, state.data, {'version': 1, 'groups': dict(base, C=winter)}, [])
+        self.assertEqual(merged['groups'], {'A': lato, 'B': winter, 'C': winter})
 
     def test_lessons_of_another_semester_are_not_filed_under_the_term(self):
         self.run_once()
@@ -569,6 +738,7 @@ class UnlistedGroupsTest(unittest.TestCase):
             'WEL24EX5S0': {'term': '2026-27-zima', 'gone': {'at': 'x', 'term': '2026-27-zima'}},  # 404 before
             'WEL23XX1S0': {'term': '2025-26-lato'},                                      # another term
             'WMT24AW1S0': {'term': '2026-27-zima'},                                      # another faculty
+            'WEL24EX6S0': {'term': '2026-27-zima', 'by': 'wcy'},                         # served by another one now
             'WEL24EX1S0': {'term': '2026-27-zima'},                                      # still listed
         })
         out = refresh.with_unlisted(driver, items, state, '2026-27-zima')
@@ -636,14 +806,21 @@ class WtcDiscovery(unittest.TestCase):
         _, _, items = self.discover(index.encode())
         self.assertEqual([i.code for i in items], ['WTC26M1'])
 
-    def test_an_index_of_another_term_lists_nothing(self):
+    def test_an_index_of_another_term_is_not_ready(self):
         # The faculty keeps the same index up until the coming semester is ready; its PDFs
         # belong to the running one and must not be filed under the coming term.
         index = ('<xml><period name="WTC lato 2026/2027"></period>'
                  '<gro href="WTC26M1.pdf"/></xml>')
-        _, session, items = self.discover(index.encode())
-        self.assertEqual(items, [])
-        self.assertEqual(session.seen, ['https://example.test/plany/index.xml'])
+        with self.assertRaises(core.NotReady):
+            self.discover(index.encode())
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        state, args = core.State(tmp / core.STATE_FILE), refresh.parse(['--out', str(tmp), '--force'])
+        session = FakeSession({'https://example.test/plany/index.xml': Resp(200, index.encode())})
+        self.assertEqual(refresh.refresh_faculty('wtc', WTC_CFG, args, state, TODAY, session, sleep=lambda s: None),
+                         ([], False, True))  # nothing to do yet, which is no failure
+        self.assertFalse(state.faculties['wtc']['run']['degraded'])
+        self.assertEqual(session.seen, ['https://example.test/plany/index.xml'])  # and not asked again and again
 
     def test_an_index_without_a_readable_period_still_lists(self):
         index = '<xml><period name=""></period><gro href="WTC26M1.pdf"/></xml>'
@@ -816,6 +993,37 @@ class WtcConversion(unittest.TestCase):
         self.assertNotIn(b'Prowadz', raw)
 
 
+    def test_a_weekday_cut_by_a_page_break_keeps_its_rows(self):
+        import pymupdf
+        from drivers.wtc import emit
+        src = str(FIXTURES / 'WTC26M1.pdf')
+        with tempfile.TemporaryDirectory() as tmp:
+            for y in (150, 190, 235):
+                with pymupdf.open(src) as doc:
+                    doc.fullcopy_page(0)
+                    for at, stays in ((0, lambda w: w[1] < y), (1, lambda w: w[1] >= y)):
+                        for w in doc[at].get_text('words'):
+                            if not stays(w):
+                                doc[at].add_redact_annot(w[:4])
+                        doc[at].apply_redactions()
+                    out = str(Path(tmp) / f'{y}.pdf')
+                    doc.save(out)
+                ics = emit.convert_pdf('WTC26M1', out, TODAY, 'x')
+                self.assertEqual(ics.count('BEGIN:VEVENT'), 34, y)
+
+    def test_a_wrapped_room_keeps_its_building_and_names_nobody(self):
+        from drivers.wtc.parse import parse_cell, without_staff
+        subs = {'Mat': {'name': 'Matematyka', 'teachers': [['Kowalski', 'Jan']]}}
+        for lines, room in ((['Mat', 'w', '110/', '14', 'Kow'], '110/ 14'), (['Mat', 'w', '2', '55A', 'Kow'], '2 55A'),
+                            (['12', 'Mat', '3', 'w', '110/', 'Kow', '1'], '110/')):
+            self.assertEqual(parse_cell(lines, subs)['room'], room, lines)
+        for text, room in (('110/ 14 Kpr', '110/ 14'), ('34/ 14 WęD; NaRy', '34/ 14'), ('aF S Jr', 'aF S'), ('Jr', ''),
+                           ('109 24 A TyM', '109 24'), ('1 55A Piw Kr', '1 55A'), ('166 S', '166 S'), ('2 55A', '2 55A'),
+                           ('sala kina WAT', 'sala kina WAT'), ('PTW/ 28 HANGAR', 'PTW/ 28 HANGAR'), ('AW 1', 'AW 1'),
+                           ('22 /BIBL', '22 /BIBL'), ('PĆT- TNAP1', 'PĆT- TNAP1'), ('budynek Pas', 'budynek Pas')):
+            self.assertEqual(without_staff(text), room)
+
+
 class WmlDiscovery(unittest.TestCase):
     LANDING = 'https://example.test/plany/'
     INDEX = 'https://example.test/plany/2026_sem_zima_2/index.xml'
@@ -952,7 +1160,7 @@ class WmlConversion(unittest.TestCase):
         self.assertIn('X-PLAN-GROUP:WMT26AX1S1', ics)
         self.assertIn('X-PLAN-SOURCE:wml-plansoft', ics)
         self.assertIn('SUMMARY:Matematyka 1', ics)
-        self.assertEqual(ics.count('BEGIN:VEVENT'), 145)
+        self.assertEqual(ics.count('BEGIN:VEVENT'), 220)
         self.assertNotIn('CONTACT', ics)
         self.assertNotIn('prowadzący:', ics.lower())
         self.assertNotIn('Nazwisko', ics)
@@ -985,7 +1193,7 @@ class WmlConversion(unittest.TestCase):
         ics = driver.convert(Item('WMT22AC1S0', 'https://example.test/WMT22AC1S0.htm', 'WMT22AC1S0'),
                              page('WMT22AC1S0.htm'))
         self.assertIn('X-PLAN-GROUP:WMT22AC1S0', ics)
-        self.assertEqual(ics.count('BEGIN:VEVENT'), 103)
+        self.assertEqual(ics.count('BEGIN:VEVENT'), 383)
         self.assertIn('LOCATION:132 K', ics)
         self.assertIn('Szkolenie strzeleckie', ics)
         self.assertNotIn('CONTACT', ics)
@@ -1044,7 +1252,7 @@ class IoeConversion(unittest.TestCase):
         self.assertIn('X-PLAN-GROUP:IOE26HX1S0', ics)
         self.assertIn('X-PLAN-SOURCE:ioe-plansoft', ics)
         self.assertIn('PRODID:-//PlanWAT//IOE//PL', ics)
-        self.assertEqual(ics.count('BEGIN:VEVENT'), 210)
+        self.assertEqual(ics.count('BEGIN:VEVENT'), 216)
         self.assertIn('SUMMARY:Matematyka 1', ics)
         self.assertIn('LOCATION:315a S', ics)
         self.assertNotIn('CONTACT', ics)
@@ -1260,6 +1468,8 @@ class WigCells(unittest.TestCase):
         # a cut-off room list loses its stub; a share goes where wlo2ics keeps notes
         self.assertEqual(seg(['Ja(ć)', '134 K;133', 'K;124 K;12'], set()), ['Ja(ć)', '134 K;133 K;124 K'])
         self.assertEqual(seg(['50%', 'SzS(ć)', 'ST.nr', '1(KB)'], set()), ['SzS(ć)', 'ST.nr 1(KB)', '', '50%'])
+        self.assertEqual(seg(['Geodez', '(w', ')', 'A 59', 'Kow'], set()), ['Geodez(w)', 'A 59'])
+        self.assertTrue(wig.is_lesson(['Geodez', '(w)', 'A 59']))
         self.assertTrue(wig.is_lesson(['50%', 'SzS(ć)']))
         self.assertFalse(wig.is_lesson(['05 X']))
         self.assertFalse(wig.is_lesson([]))
@@ -3082,6 +3292,14 @@ class FleetCombine(unittest.TestCase):
         self.assertEqual((out['incomplete'], out['degraded']), ('true', 'true'))
         self.assertEqual(fleet.combine(self.PLAN, both, 0, self.summary())['incomplete'], 'false')
 
+    def test_the_work_of_a_runner_that_died_is_not_done(self):
+        # it marks groups checked as it goes, but publishes them only at its end
+        summary = dict(self.summary(), slots={'wim': {'done_by': {'oracle': 9}}, 'wcy': {'done_by': {'plebania': 9}}})
+        out = fleet.combine(self.PLAN, [self.shard('plebania')], 0, summary)
+        self.assertEqual((out['incomplete'], out['status']['wim'], out['status']['wcy']), ('true', 'unfinished', 'done'))
+        failed = [self.shard('plebania'), self.shard('oracle', failed='true')]
+        self.assertEqual(fleet.combine(self.PLAN, failed, 0, summary)['status']['wim'], 'unfinished')
+
     def test_a_silent_runner_matters_only_through_what_it_left(self):
         out = fleet.combine(self.PLAN, [self.shard('plebania')], 0, self.summary())
         self.assertEqual((out['pushed'], out['incomplete'], out['missing']), ('', 'false', ['oracle']))
@@ -3278,6 +3496,8 @@ class RunHistory(unittest.TestCase):
         # D was never on record; G's page showed another semester when asked 2 h ago: checked as well
         self.assertEqual(runs.coverage_point(state, at), ['2026-11-14T12:00:00', 2, 4])
         self.assertEqual(runs.coverage_point({}, at), ['2026-11-14T12:00:00', 0, 0])
+        coming = {'groups': dict(state['groups'], **{'A@2026-27-lato': {'checked': '2026-11-14T11:00:00'}})}
+        self.assertEqual(runs.coverage_point(coming, at)[1:], [2, 4])  # the coming semester is no second plan
         gone = {'groups': dict(state['groups'], F={'checked': '2026-10-13T20:00:00', 'gone': {'term': 'x'}})}
         self.assertEqual(runs.coverage_point(gone, at)[2], 4)  # a page the faculty took down is no plan on record
         series = []
@@ -3875,6 +4095,37 @@ class StackSettle(unittest.TestCase):
         r._work('wim', 'wim', False, 2)
         self.assertEqual(site.crawls, 1)  # not a second "crawl" of the chunk the other runner took
         self.assertEqual(self.chunks(store), {0: ('held', 'other'), 1: ('done', None)})
+
+    def test_a_slot_whose_listing_never_reached_the_store_is_opened_again(self):
+        for failing in ({2}, {2, 3, 4}):  # GitHub answers 500 to the push that publishes the listing
+            class Flaky(board.MemoryStore):
+                calls = 0
+
+                def update(self, name, fn, tries=board.TRIES):
+                    Flaky.calls += 1
+                    if Flaky.calls in failing:
+                        raise board.StoreError('error: 500')
+                    return super().update(name, fn, tries)
+            quick_stack(self)
+            site = self.Counting('nf', {'wim': 6}, [], threading.Lock())
+            r = stack.Runner(Flaky({}, threading.Lock()), me_of('nf', ['wim'], ['nf'], prefers=['wim']), site,
+                             deadline=time.monotonic() + 20, log=lambda m: None)
+            site.runner = r
+            r.start()
+            started = time.monotonic()
+            r.run()
+            self.assertLess(time.monotonic() - started, 10)
+            self.assertEqual(len(site.fetched), 6)
+
+    def test_groups_missing_from_a_helpers_listing_go_back_to_the_others(self):
+        store = board.MemoryStore({}, threading.Lock())
+        r, site = self.runner(store)
+        site.crawl = lambda slot, codes, items, check, tick: {'done': codes[:1], 'blocked': False, 'unlisted': True}
+        r._work('wim', 'wim', False, 2)
+        doc = json.loads(store.shared['s/wim'][1])
+        self.assertEqual([(c['codes'], c['state']) for c in doc['chunks']][1:],
+                         [(['WIM003'], 'done'), (['WIM004', 'WIM005'], 'free')])
+        self.assertEqual((doc['cant']['nf']['cause'], r.me.cant['wim']['cause']), ('gone', 'gone'))
 
     def test_a_result_the_store_refuses_once_still_lands(self):
         class Refusing(board.MemoryStore):

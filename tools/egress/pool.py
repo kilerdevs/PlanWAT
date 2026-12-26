@@ -33,6 +33,7 @@ import errno
 import json
 import os
 import random
+import re
 import selectors
 import socket
 import threading
@@ -115,6 +116,9 @@ MAX_ENTRIES = 2000  # hard cap on pool size; fails, then stale, then slow entrie
 LATENCY_CUTOFF_MS = 6000  # probe_alive passes only below this
 LIST_CAP = 20000  # entries kept of one list, drawn anew at every fetch: ErcinDedeoglu's three, 65 000 in November, jumped
 #                   to 600 000 on 19.12.2026, and holding them whole ran every small container out of memory
+LIST_BYTES = 8 * 1024 * 1024  # and at most this much of it is read (some 350 000 lines), a few lists at a time
+LIST_FETCHES = 3
+LINE_RE = re.compile(r'[^\r\n]+')
 LIST_TTL_S = 30 * 60  # the lists are fetched whole at most this often; every cycle in between reuses them
 DEAD_RETRY_S = 12 * 3600  # a candidate that failed the screen or Round 1 is not looked at again for this long
 DEAD_CAP = 120000  # the dead map's size (oldest forgotten first)
@@ -235,7 +239,18 @@ def parse_pinned(raw):
     return f'{scheme}://{host}:{port}'
 
 
-def normalize_list(text, kind, scheme='http', meta=None, res=None):
+def sample(items, cap):
+    """At most `cap` of `items`, each as likely as any other, without ever holding them all."""
+    kept = []
+    for n, item in enumerate(items):
+        if n < cap:
+            kept.append(item)
+        elif (k := random.randrange(n + 1)) < cap:
+            kept[k] = item
+    return kept
+
+
+def normalize_list(text, kind, scheme='http', meta=None, res=None):  # noqa: C901
     """Candidate proxy URLs from one downloaded list (proxifly, proxyscrape or geonode JSON, spys or plain text).
 
     Plain lists hold bare ip:port lines, so the list's own protocol tags them. `meta`, when given, collects
@@ -265,7 +280,7 @@ def normalize_list(text, kind, scheme='http', meta=None, res=None):
         except ValueError:
             return found
         rows = data.get('proxies' if kind == 'proxyscrape' else 'data') if isinstance(data, dict) else None
-        for row in rows if isinstance(rows, list) else ():
+        for row in sample(rows, LIST_CAP) if isinstance(rows, list) else ():
             if not isinstance(row, dict):
                 continue
             if kind == 'proxyscrape':
@@ -282,7 +297,7 @@ def normalize_list(text, kind, scheme='http', meta=None, res=None):
         return found
     if kind == 'spys':
         # "1.2.3.4:8080 PL-H-S +": address, then country-anonymity-ssl
-        for line in text.splitlines():
+        for line in sample((m.group() for m in LINE_RE.finditer(text)), LIST_CAP):
             parts = line.split()
             if len(parts) >= 2 and ':' in parts[0] and '-' in parts[1]:
                 keep(tag(parts[0]), parts[1].split('-')[0])
@@ -304,7 +319,7 @@ def normalize_list(text, kind, scheme='http', meta=None, res=None):
             prefix = name + '://' if name in SUPPORTED_SCHEMES else ''
             if not isinstance(entries, list):
                 continue
-            for entry in entries:
+            for entry in sample(entries, LIST_CAP):
                 raw = entry.get('proxy') or entry.get('url') or '' if isinstance(entry, dict) else entry
                 if isinstance(raw, str) and prefix and '://' not in raw:
                     raw = prefix + raw
@@ -316,8 +331,7 @@ def normalize_list(text, kind, scheme='http', meta=None, res=None):
                     if meta is not None and isinstance(cc, str) and len(cc) == 2 and cc.isalpha():
                         meta[url] = cc.upper()
         return found
-    lines = text.splitlines()
-    for line in random.sample(lines, LIST_CAP) if len(lines) > LIST_CAP else lines:
+    for line in sample((m.group() for m in LINE_RE.finditer(text)), LIST_CAP):
         url = parse_proxy_url(tag(line))
         if url:
             found.append(url)
@@ -430,7 +444,7 @@ class ProxyPool:
         return bool(self.active_hosts)
 
     # -- persistence -----------------------------------------------------
-    def load(self):
+    def load(self):  # noqa: C901
         try:
             data = json.loads(self.path.read_text(encoding='utf-8'))
         except (OSError, ValueError):
@@ -642,12 +656,19 @@ class ProxyPool:
                 return []
             ranked = self._pick_ranked(host)
             verified = [url for key, url in ranked if key[0] == 0]
+            # an exit nobody has re-checked for so long is most likely gone: it only stands in for fresh ones
+            cut = time.time() - 2 * VERIFY_TTL_S
+            stale = [url for url in verified if (self.entries[url]['hosts'][host].get('checked') or 0) < cut]
+            if len(stale) < len(verified):
+                verified = [url for url in verified if url not in stale]
+            else:
+                stale = []
             rest = [] if verified_only else [url for key, url in ranked if key[0] != 0]
             if len(verified) > 1:
                 k = self._rotor.get(host, 0) % len(verified)
                 self._rotor[host] = k + 1
                 verified = verified[k:] + verified[:k]
-            return (verified + rest)[:max(0, n)]
+            return (verified + stale + rest)[:max(0, n)]
 
     def mark(self, url, host, ok, latency_ms=None, live=False):
         """Record one use through `url` for `host` (the osm_proxy_mark() equivalent).
@@ -902,7 +923,7 @@ class ProxyPool:
                 return name, [], {}, {}, f'{name}: {err}'
 
         out = {}
-        with ThreadPoolExecutor(max_workers=max(1, len(LIST_SOURCES))) as ex:
+        with ThreadPoolExecutor(max_workers=LIST_FETCHES) as ex:
             for name, urls, meta, res, err in ex.map(one, LIST_SOURCES):
                 if err:
                     self.last_error = err
@@ -1170,10 +1191,15 @@ class ProxyPool:
         return jobs[:max(0, limit)], len(jobs)
 
     def _reverify_jobs(self, hosts, keep):
-        """Each faculty's `keep` fastest exits whose verdict is older than VERIFY_TTL_S."""
-        now = time.time()
-        return [(r['url'], h) for h in hosts for r in self.exits(h, keep)
-                if now - (r['checked'] or 0) > VERIFY_TTL_S]
+        """The exits whose verdict is older than VERIFY_TTL_S: each faculty's `keep` fastest, then as many of its
+        others, oldest verdict first, so a dead slow one does not stay verified forever."""
+        cut = time.time() - VERIFY_TTL_S
+        jobs = []
+        for h in hosts:
+            rows = self.exits(h)
+            rows = rows[:keep] + sorted(rows[keep:], key=lambda r: r['checked'] or 0)[:keep]
+            jobs += [(r['url'], h) for r in rows if (r['checked'] or 0) < cut]
+        return jobs
 
     def _run_faculty(self, jobs, workers, gap=True):
         """Probe each (url, host) and record it; the jobs that passed. The scout's jobs (gap) step aside while a
@@ -1286,7 +1312,7 @@ class ProxyPool:
             with self._hunt_lock:
                 self._hunting -= 1
 
-    def _hunt(self, hosts, max_ms, want, workers, budget_s, fetcher, clock):
+    def _hunt(self, hosts, max_ms, want, workers, budget_s, fetcher, clock):  # noqa: C901
         start = clock()
         hosts = [h for h in dict.fromkeys(hosts) if h in self.round2]
         found = {h: [] for h in hosts}
@@ -1310,6 +1336,8 @@ class ProxyPool:
                     found[h].append(c['url'])
                     fresh[h] += 1
                     continue
+                if clock() - start > budget_s / 4:
+                    break  # a stock of dead exits must leave time to try new ones
                 tried[h] += 1
                 if probe(c['url'], h):
                     found[h].append(c['url'])
@@ -1459,6 +1487,9 @@ class ProxyPool:
         under-covered hosts. Dead entries are replaced by fresh ones (prune first)."""
         if not self.enabled:
             return 0, 0, 0  # every faculty host is direct: nothing to discover or probe
+        # without the scout nobody else notices that an alive or verified entry has died
+        self._recheck(STALE_REPROBE_N, workers)
+        self._run_faculty(self._reverify_jobs(sorted(self.active_hosts), SCOUT_KEEP), self.faculty_probes)
         start_mono = time.monotonic()
         found = self._discover(fetcher, workers, start_mono)
         if found[0] == 'failed':
@@ -1497,7 +1528,7 @@ class ProxyPool:
                         continue
                     with self.lock:
                         hv = self.entries.get(u, {}).get('hosts', {}).get(host, {})
-                    if not hv.get('ok'):
+                    if not hv.get('ok') and time.time() - hv.get('checked', 0) >= HOST_RETRY_S:
                         cands.append((u, host))
                         seen_jobs.add(u)
 
@@ -1521,7 +1552,17 @@ class ProxyPool:
 def _direct_get(url, timeout=30):
     """Fetch a proxy list with no proxy at all (the egress box has its own route out)."""
     from curl_cffi import requests as cr
-    r = cr.get(url, timeout=timeout)
-    if r.status_code != 200:
-        raise OSError(f'HTTP {r.status_code}')
-    return r.text
+    r = cr.get(url, timeout=timeout, stream=True)
+    try:
+        if r.status_code != 200:
+            raise OSError(f'HTTP {r.status_code}')
+        body = bytearray()
+        for chunk in r.iter_content():
+            body += chunk
+            if len(body) > LIST_BYTES:
+                print(f'list {url}: longer than {LIST_BYTES} bytes, the rest is not read', flush=True)
+                body = body[:body.rfind(b'\n') + 1]
+                break
+        return body.decode('utf-8', errors='replace')
+    finally:
+        r.close()

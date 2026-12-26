@@ -115,3 +115,18 @@ test('the SWF resolves from its room name to the map point, and every building h
   assert.ok(walk && C.linkCode(walk.to) === 'OSS');
   assert.ok(Math.abs(b.lat - 52.251174) < 1e-6);
 });
+
+test('zoom 14 tiles are stored around the campus only, every coarser one everywhere', () => {
+  assert.ok(C.hasTile(14, 9141, 5391) && C.hasTile(14, 9145, 5394));  // the corners of the campus
+  assert.ok(C.hasTile(14, 9139, 5389) && C.hasTile(14, 9147, 5396));
+  assert.ok(!C.hasTile(14, 9138, 5391) && !C.hasTile(14, 9148, 5391) && !C.hasTile(14, 9141, 5388) && !C.hasTile(14, 9141, 5397));
+  assert.ok(C.hasTile(13, 4565, 2690));
+});
+
+test('AW 1 to AW 7 are the military dormitories, not rooms of buildings 1 to 7', () => {
+  assert.equal(C.roomBuilding('AW 1'), 'AW1');
+  assert.equal(C.findBuilding('AW1').name, 'AW 1');
+  assert.equal(C.findBuilding(C.roomBuilding('AW 5 sala')).name, 'AW 5');
+  assert.equal(C.linkCode(C.findBuilding('aw7')), 'AW7');
+  assert.equal(C.findBuilding('AW 9'), null);
+});

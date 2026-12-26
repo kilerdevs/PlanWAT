@@ -8,7 +8,7 @@ import re
 
 from buildcore.common import BuildError, GROUP_RE, REMINDER_MINUTES, TERM_RE, _tz, faculty_of
 
-__all__ = ['CAPS', 'COMPONENTS', 'EPOCH', 'NO_TITLE', 'PROPERTIES', 'ROOM_RE', 'SESSION_RE', 'STAFF_PROPS', 'TEXT_PROPS', 'Term', 'YEAR_RE', '_ALIAS', '_BYDAY', '_DESCRIPTION_LINE', '_LINK', '_TITLED', '_TITLES', '_ZONE', '_duration', '_escape', '_event_lessons', '_expand', '_fold', '_local_dt', '_names_person', '_norm', '_unescape', '_unfold', '_ymd', 'calendar_lessons', 'class_numbers', 'clip_to_term', 'description_line_ok', 'event_kinds', 'fix_semester_bounds', 'load_term', 'names_person', 'pick_term', 'plain_title', 'read_calendar', 'semester_fits_term', 'split_rooms', 'term_window', 'typed_title', 'window_dates', 'with_reminders', 'with_semester', 'with_type_titles', 'year_of']
+__all__ = ['CAPS', 'COMPONENTS', 'EPOCH', 'NO_TITLE', 'PROPERTIES', 'ROOM_RE', 'SESSION_RE', 'STAFF_PROPS', 'TEXT_PROPS', 'Term', 'YEAR_RE', '_ALIAS', '_BYDAY', '_DESCRIPTION_LINE', '_LINK', '_TITLED', '_TITLES', '_ZONE', '_duration', '_escape', '_event_lessons', '_expand', '_fold', '_local_dt', '_names_person', '_norm', '_unescape', '_unfold', '_ymd', 'calendar_lessons', 'class_numbers', 'clip_to_term', 'description_line_ok', 'event_kinds', 'fix_semester_bounds', 'load_publishable', 'load_term', 'names_person', 'pick_term', 'plain_title', 'read_calendar', 'semester_fits_term', 'split_rooms', 'term_window', 'typed_title', 'window_dates', 'with_reminders', 'with_semester', 'with_type_titles', 'year_of']
 
 
 @dataclasses.dataclass
@@ -100,13 +100,14 @@ def semester_fits_term(start, end, term_id):
     """Whether the declared semester dates (either may be missing) can belong to the term.
 
     The start decides where the page's week grid begins, so it must fall inside the term's window. The end only has
-    to follow it: converters that count 21 weeks from the start legitimately end a winter semester in early March."""
+    to follow it, by two weeks at most: converters that count 21 weeks from the start legitimately end a winter semester
+    in early March, while a page of the whole year declares the end of summer."""
     window = window_dates(term_id)
     if window is None:
         return True
     if start and not window[0] <= start <= window[1]:
         return False
-    if end and end < (start or window[0]):
+    if end and not (start or window[0]) <= end <= window[1] + dt.timedelta(days=14):
         return False
     return True
 
@@ -185,13 +186,16 @@ def _ymd(value):
         return None
 
 
-def read_calendar(path):
+def read_calendar(path):  # noqa: C901
     """Check a calendar's structure and return its calendar-level properties and event dates."""
     try:
         text = path.read_bytes().decode('utf-8')
     except UnicodeDecodeError as err:
         raise BuildError(f'{path}: not UTF-8 ({err})') from None
-    lines = [l for l in re.sub(r'\r?\n[ \t]', '', text.lstrip('\ufeff')).splitlines() if l]
+    unfolded = re.sub(r'\r?\n[ \t]', '', text.lstrip('\ufeff'))
+    lines = [l for l in unfolded.splitlines() if l]
+    if lines != [l for l in re.split(r'\r?\n', unfolded) if l]:  # a lone CR, U+2028...: other readers see other lines
+        raise BuildError(f'{path}: lines must end with CRLF or LF, nothing else may break them')
     if not lines or lines[0] != 'BEGIN:VCALENDAR' or lines[-1] != 'END:VCALENDAR':
         raise BuildError(f'{path}: must start with BEGIN:VCALENDAR and end with END:VCALENDAR')
 
@@ -199,6 +203,10 @@ def read_calendar(path):
     for line in lines:
         name, _, value = line.partition(':')
         key = name.split(';', 1)[0].upper()
+        if len(_unescape(value)) > CAPS.get(key, 2000):  # first: the patterns below are slow on a very long value
+            raise BuildError(f'{path}: a {key} is longer than {CAPS.get(key, 2000)} characters')
+        if '@@' in value:
+            raise BuildError(f'{path}: a {key} holds "@@", which marks a blank in the page templates')
         # PlanWAT keeps no personal data of staff: a calendar that names who teaches is refused, at any level (the
         # whole file is published, its header and nested components included).
         if key in STAFF_PROPS or 'prowadzący:' in value.lower():
@@ -215,8 +223,6 @@ def read_calendar(path):
                 raise BuildError(f'{path}: BEGIN:{value} is not allowed {f"in {where}" if where else "here"} (docs/ICS-FORMAT.md)')
         elif key != 'END' and key not in PROPERTIES.get(where, ()) and not (where == 'VCALENDAR' and key.startswith('X-PLAN-')):
             raise BuildError(f'{path}: {key} is not allowed in {where} (docs/ICS-FORMAT.md lists what is)')
-        if len(_unescape(value)) > CAPS.get(key, 2000):
-            raise BuildError(f'{path}: a {key} is longer than {CAPS.get(key, 2000)} characters')
         if _LINK.search(value):
             raise BuildError(f'{path}: a {key} holds a link: calendars carry no links')
         if key == 'BEGIN':
@@ -330,6 +336,17 @@ def load_term(path):
     return group, Term(term_id, path, start, end, meta, dates, bad)
 
 
+def load_publishable(path):
+    """load_term, plus what the build later works out from the calendar: a file that passes cannot stop a build."""
+    group, term = load_term(path)
+    try:
+        with_type_titles(term.data())
+        calendar_lessons(term.data(), _tz(), term.end)
+    except (ValueError, OverflowError) as err:
+        raise BuildError(f'{path}: its dates or repeat rules cannot be worked out ({err})') from None
+    return group, term
+
+
 def _unfold(source):
     """A calendar's content lines, unfolded; `source` is a path or the bytes of the calendar."""
     text = (source if isinstance(source, bytes) else source.read_bytes()).decode('utf-8')
@@ -338,18 +355,20 @@ def _unfold(source):
 
 # Academic and military titles. A room part that is such a title followed by a capitalised name is a person.
 # 'dra'/'drem': dr declined, as in a note 'tylko podgrupa dra Kowalskiego'
-_TITLES = {'dr', 'dra', 'drem', 'hab', 'prof', 'inż', 'inz', 'mgr', 'lic', 'płk', 'ppłk', 'plk', 'pplk', 'mjr', 'kpt', 'por', 'ppor', 'gen', 'bryg', 'rez', 'ucz'}
+_TITLES = {'dr', 'dra', 'drem', 'hab', 'prof', 'inż', 'inz', 'mgr', 'lic', 'płk', 'ppłk', 'plk', 'pplk', 'mjr', 'kpt', 'por', 'ppor', 'gen', 'bryg', 'rez', 'ucz',
+           'chor', 'sierż', 'kmdr'}
 
 
 # A lecturer alias left in the room: initial(s) glued to a capitalised surname ('AKowalski'). Real rooms never have
 # two capitals followed by lowercase letters ('Teams', '314 S'); U+FFFD stands in for a letter lost to a code page.
-_ALIAS = re.compile('[A-ZĄĆĘŁŃÓŚŹŻ�]{1,2}[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż�]{3,}(?:-[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż�]+)?')
+_ALIAS = re.compile('[A-ZĄĆĘŁŃÓŚŹŻ�]{1,2}[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż�]{2,}(?:-[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż�]+)?')
 
 
 # A title (or a run of them) followed by a capitalised name, anywhere in a text: 'dr inż. Kowalski', and also
-# 'Podstawy toksykologii plk dr Wachna Piotr', a subject with its lecturer glued on.
-_TITLED = re.compile(r'(?<!\w)(?:(?i:' + '|'.join(sorted(_TITLES, key=len, reverse=True)) + r')[\s.()]+)+'
-                     r'(?=[A-ZĄĆĘŁŃÓŚŹŻ])')
+# 'Podstawy toksykologii plk dr Wachna Piotr', a subject with its lecturer glued on. 'arch.' or 'med.' counts only after
+# a title ('mgr inż. arch.'), since alone it opens a subject's name.
+_TITLED = re.compile(r'(?<!\w)(?:(?i:' + '|'.join(sorted(_TITLES, key=len, reverse=True)) + r')[\s.()]+'
+                     r'(?:(?i:dypl|arch|n|nauk|med)[\s.()]+)*)+(?=[A-ZĄĆĘŁŃÓŚŹŻ])')
 
 
 def names_person(part):
@@ -644,8 +663,12 @@ def _event_lessons(ev, tz, limit):
 
 
 # A room is a LOCATION part with a digit in it ("314 S", "0.24/ 135"); anything else ("-", "Teams", "Wyjazd")
-# cannot be told apart from a non-room and stays out of the free-rooms list.
+# cannot be told apart from a non-room and stays out of the free-rooms list. So do the other things with a digit that
+# planners write there: a group ("WEL25EX8S0", "S.WOJ22", "1pl/33kp"), a topic ("T4.2Ć"), an hour or "on-line2".
 ROOM_RE = re.compile(r'\d')
+_NOT_A_ROOM = re.compile(r'[A-Z]{3}\d\d[A-Z]{2}|^S\.WOJ|^T[-.]?\d+(?:\.\d+)?\s?[A-ZĆ]|^\d+(?i:pl|rblog)/|(?i:on-?line|godz\b)')
+# WCY joins the rooms of one class with a space: '134 K 133 K' is two rooms, as '204 65 205 65'; '2 55A' is one
+_JOINED_ROOMS = re.compile(r'(?<=\d [KSC]) (?=\d)|(?<=\d/\d\d) (?=\d+/\d\d)|(?<=\d{3} \d\d) (?=\d{3} (?:\d\d|[KSC])\b)')
 YEAR_RE = re.compile(r'^([A-Za-z]{3}\d{2})')
 EPOCH = dt.date(2000, 1, 1)  # day numbers in the data files count from here
 
@@ -659,18 +682,18 @@ def year_of(group):
 def split_rooms(location):
     """The rooms of a LOCATION, normalised: "1.16/ 16;1.17/16" -> ["1.16/16", "1.17/16"]."""
     rooms = []
-    for part in location.split(';'):
-        part = re.sub(r'\s*/\s*', '/', ' '.join(part.rsplit(',', 1)[-1].split()))
-        if ROOM_RE.search(part) and part not in rooms:
+    for part in _JOINED_ROOMS.sub(';', re.sub(r'\s*/\s*', '/', location)).split(';'):
+        part = ' '.join(part.rsplit(',', 1)[-1].split())
+        if ROOM_RE.search(part) and not _NOT_A_ROOM.search(part) and part not in rooms:
             rooms.append(part)
     return rooms
 
 
 def pick_term(terms, today):
-    """The term running today; between terms the next one; after the last term the latest one."""
+    """The term running today, one with lessons first; between terms the next one; after the last term the latest one."""
     running = [t for t in terms if t.start <= today <= t.end]
     if running:
-        return max(running, key=lambda t: t.start)
+        return max(running, key=lambda t: (bool(t.dates), t.start))
     upcoming = [t for t in terms if t.start > today]
     if upcoming:
         return min(upcoming, key=lambda t: t.start)

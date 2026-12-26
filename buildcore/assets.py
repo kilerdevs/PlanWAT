@@ -4,10 +4,11 @@ from pathlib import Path
 import base64
 import hashlib
 import re
+import textwrap
 
 from buildcore.common import ASSETS_DIR, BuildError, SRC
 
-__all__ = ['APP_CSP', 'AssetHub', 'FONTS', 'MAP_APP_CSP', 'MAP_CSP', '_sha', 'csp', 'externalize', 'finish', 'font_faces', 'inline_hashes', 'merge_csp', 'themed']
+__all__ = ['APP_CSP', 'AssetHub', 'FONTS', 'MAP_APP_CSP', 'MAP_CSP', '_sha', 'csp', 'externalize', 'finish', 'font_faces', 'included', 'inline_hashes', 'merge_csp', 'themed']
 
 # Inter, served from the site's own assets/ (src/fonts/, SIL OFL 1.1) in the two subsets Polish text needs. It sits
 # behind SF Pro in every font stack, so the unicode-range rules let a browser fetch only what it actually draws with it,
@@ -119,6 +120,16 @@ def csp(scripts, styles, connect, frame_ancestors=False, extra=None):
         # http://127.0.0.1 and break local previews; the header (always served over https) keeps it.
         parts.append('upgrade-insecure-requests')
     return '; '.join(parts)
+
+
+def included(page):
+    """The template with each line `@@INCLUDE <file under src/>@@` replaced by that file, indented like the line.
+    The parts share one scope and one cascade, so their order in the template is part of the code."""
+    page = re.sub(r'^( *)@@INCLUDE ([\w/.-]+)@@$', lambda m: textwrap.indent(
+        (SRC / m.group(2)).read_text(encoding='utf-8').rstrip('\n'), m.group(1)), page, flags=re.M)
+    if '@@INCLUDE' in page:
+        raise BuildError('an @@INCLUDE must stand alone on its line of the template, never inside an included file')
+    return page
 
 
 def themed(page):

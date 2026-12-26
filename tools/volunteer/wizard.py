@@ -55,10 +55,11 @@ def issue_url(upstream, fork, faculties, where=''):
 
 
 def read_env(path):
-    """(ordered lines, {key: value}) of an existing .env (missing file: nothing)."""
+    """(ordered lines, {key: value}) of an existing .env (missing file: nothing). One that is there but cannot be
+    read is an error: writing over it would drop the verified image digests."""
     try:
         lines = Path(path).read_text(encoding='utf-8').splitlines()
-    except OSError:
+    except FileNotFoundError:
         return [], {}
     values = {}
     for line in lines:
@@ -96,6 +97,7 @@ class Wizard:
     def __init__(self, args, out=None, ask=input, secret=getpass.getpass, sleep=time.sleep):
         self.args, self.out, self._ask, self._secret, self.sleep = args, out or sys.stdout, ask, secret, sleep
         self.interactive = args.interactive
+        self.known_token = None  # from .env: GitHub answers far more questions with it than without
 
     def say(self, text=''):
         print(text, file=self.out, flush=True)
@@ -124,8 +126,8 @@ class Wizard:
                 continue
             if self.args.skip_github_checks:
                 return login
-            status, _ = doctor.get_json(f'{registry.API}/users/{login}')
-            if status == 200 or status is None:  # None: GitHub unreachable; the next steps will say so
+            status, _ = doctor.get_json(f'{registry.API}/users/{login}', self.known_token)
+            if status != 404:  # unreachable, or its hourly limit of questions is used up: the next steps will say so
                 return login
             if not self.interactive:
                 raise SystemExit(f'setup: GitHub does not know {login}')
@@ -142,7 +144,10 @@ class Wizard:
             return fork
         upstream = self.args.upstream
         for attempt in range(120):
-            _, repo = doctor.get_json(f'{registry.API}/repos/{fork}')
+            status, repo = doctor.get_json(f'{registry.API}/repos/{fork}', self.known_token)
+            if status in (403, 429):
+                self.say(f'  GitHub na razie nie odpowiada na pytania z tego adresu (limit); przyjmuję {fork} bez sprawdzenia.')
+                return fork
             parent = ((repo or {}).get('parent') or {}).get('full_name', '') if isinstance(repo, dict) else ''
             if isinstance(repo, dict) and repo.get('fork') and parent.lower() == upstream.lower():
                 self.say(f'  ✓ fork {fork} jest gotowy')
@@ -208,6 +213,10 @@ class Wizard:
             mark = {'ok': '✓', 'blocked': '✗ blokuje (Incapsula)', 'down': '? nie odpowiada'}[verdict]
             self.say(f'    {name}: {mark}')
         reachable = [n for n, v in sorted(found.items()) if v == 'ok']
+        if not reachable:
+            self.say('  Z tego łącza nie widać żadnego wydziału, więc crawler nie miałby czego sprawdzać (tak bywa na serwerach')
+            self.say('  w chmurze). Uruchom go w domu albo przez inne łącze.')
+            return None
         if reachable and len(reachable) == len(found):
             return []  # every faculty: no restriction
         return reachable
@@ -230,12 +239,20 @@ class Wizard:
             label = {'trusted': 'zaufany', 'peer': 'równorzędny'}[me['trust']]
             self.say(f'  ✓ jesteś w rejestrze ({label}; wydziały: {", ".join(me["faculties"]) or "wszystkie"})')
             return
+        if faculties is None:
+            self.say('  Nie ma Cię jeszcze w rejestrze. Zgłoszenie wyślij, gdy crawler zobaczy choć jeden wydział.')
+            return
         self.say('  Nie ma Cię jeszcze w rejestrze. Wyślij zgłoszenie (jest wypełnione, sprawdź i kliknij Submit):')
         self.say(f'    {issue_url(self.args.upstream, fork, faculties)}')
         self.say('  Crawler może już działać: zacznie sprawdzać plany, gdy opiekun Cię dopisze.')
 
     def run(self, path):
-        _, current = read_env(path)
+        try:
+            _, current = read_env(path)
+        except OSError as err:
+            self.say(f'Nie mogę odczytać {path} ({err}). Przywróć go sobie (sudo chown "$USER" <plik>) i uruchom ponownie.')
+            return 1
+        self.known_token = current.get('PLANWAT_FORK_TOKEN') or None
         self.say('PlanWAT: konfiguracja crawlera wolontariusza\n')
         self.say('1/5 Konto')
         login = self.login(current.get('PLANWAT_LOGIN', ''))

@@ -32,8 +32,8 @@ tam, jak i na własnej domenie. Ścieżki bazowej potrzebuje tylko strona 404, k
 
 ### Podgląd dev
 
-Każde wdrożenie buduje też szczyt `dev` do `/dev/` (np. <https://kilerdevs.github.io/PlanWAT/dev/>), z linkiem „Wersja
-testowa (dev)” w stopce produkcyjnej strony głównej i „Wersja stabilna” wracającym. Push na `dev` odświeża podgląd, a
+Każde wdrożenie buduje też szczyt `dev` do `/dev/` (<https://kilerdevs.github.io/PlanWAT/dev/>), z linkiem „Wersja
+stabilna” w stopce. Gdy budowa `dev` się nie uda, produkcja wdraża się bez podglądu, a błąd widać w przebiegu. Push na `dev` odświeża podgląd, a
 produkcja zawsze powstaje z `master`, więc push na `dev` nigdy nie wypromuje niedokończonej treści do katalogu głównego.
 Codzienna przebudowa odświeża także wybór bieżącego semestru w podglądzie. Podgląd powstaje z `--noindex` (znacznik
 `noindex, nofollow` na każdej stronie i zamknięty `robots.txt`) i ma własny Service Worker pod `/dev/sw.js`, w który
@@ -46,8 +46,8 @@ znaczniki budowy `.planwat-site`.
 ### Wyszukiwarki
 
 Każda strona ma własny tytuł i opis pod frazy, których ludzie szukają („plan zajęć WAT”, „plan zajęć WCY26KY3S1”), kartę
-Open Graph do podglądu linków i dane strukturalne JSON-LD (`WebSite` na stronie głównej, okruszki `BreadcrumbList` na
-stronach grup). Produkcja budowana jest z `--site-url` (adres `base_url` z `actions/configure-pages`), więc strony dostają też
+Open Graph do podglądu linków i dane strukturalne JSON-LD (`WebSite` na stronie głównej, okruszki `BreadcrumbList` i
+zajęcia tygodnia jako `EventSeries` na stronach grup). Produkcja budowana jest z `--site-url` (adres `base_url` z `actions/configure-pages`), więc strony dostają też
 adres kanoniczny, a serwis `sitemap.xml` ze wszystkimi grupami i datą ostatniej zmiany planu. Budowa produkcyjna dostaje
 także `--og`: Playwright strzela wtedy dla każdej grupie własną kartę społecznościową (ciemny obraz 1200×630 z kodem
 grupy, wydziałem i semestrem; `buildcore/og.py`), więc link do planu wysłany w komunikatorze pokazuje grupę, a nie
@@ -67,6 +67,11 @@ Jednorazowo w [Google Search Console](https://search.google.com/search-console) 
 3. W [Bing Webmaster Tools](https://www.bing.com/webmasters) zaimportuj witrynę z Search Console (obejmuje też DuckDuckGo
    i Ecosia).
 
+### Bez JavaScriptu
+
+Każda strona grupy ma w `<noscript>` zwykłą listę zajęć tygodnia, na który strona się otwiera, i link do całego kalendarza
+(`buildcore/week.py`). Tydzień jest z dnia budowy; codzienna przebudowa go przesuwa.
+
 ### Mapa kampusu
 
 Mapa `/mapa/` niczego nie pobiera z innych serwerów: silnik, styl, kafelki, glify i ikony leżą w `src/map/`.
@@ -76,9 +81,10 @@ przeglądarkowe mapy i dopiero wtedy publikuje pliki na gałęzi `map`. Pages na
 na plany), ale tylko w drzewie, które oczekuje dokładnie tych kafelków i tej wersji silnika; inaczej zostaje mapa zapisana w
 repozytorium.
 
-Gałąź `map` ma zawsze jeden commit, zastępowany przy każdej aktualizacji: miesiąc kafelków to ok. 26 MB po kompresji, więc
-commitowane na `dev` co miesiąc powiększałyby historię repozytorium o tyle samo. Gdy zmienią się granice mapy
-(`src/campus.js`) albo wersja MapLibre, uruchom `node tools/map/coverage.js` i `python3 tools/map/vendor_map.py` i zacommituj
+Gałąź `map` ma zawsze jeden commit, zastępowany przy każdej aktualizacji: miesiąc kafelków to ok. 13 MB po kompresji, więc
+commitowane na `dev` co miesiąc powiększałyby historię repozytorium o tyle samo. Najdokładniejsze kafelki (zoom 14) są
+zapisane tylko dla kampusu i dwóch kafelków wokół (`hasTile` w `src/campus.js`), dalej mapa rysuje zoom 13. Gdy zmienią się
+granice mapy (`src/campus.js`) albo wersja MapLibre, uruchom `node tools/map/coverage.js` i `python3 tools/map/vendor_map.py` i zacommituj
 wynik razem z kodem.
 
 > [!NOTE]
@@ -128,7 +134,7 @@ docker compose up -d --build
 1. `python:3.15-alpine` uruchamia `build.py`, który zapisuje `site/` i wpisuje hashe CSP każdej strony (razem ze
    źródłami wspólnych plików `assets/`) do kopii [`deploy/nginx.conf`](../deploy/nginx.conf) (CSP w nagłówku, razem
    z `frame-ancestors`).
-2. `alpine:3.24` (przypięty digestem, po `apk upgrade`) z pakietem `nginx` Alpine, uruchomionym jako użytkownik `nginx`,
+2. `alpine:3.25` (przypięty digestem, po `apk upgrade`) z pakietem `nginx` Alpine, uruchomionym jako użytkownik `nginx`,
    serwuje wyłącznie te pliki. Pakiet Alpine dostaje wydania bezpieczeństwa nginx szybciej niż obrazy nginx.org.
 
 [`docker-compose.yml`](../docker-compose.yml) uruchamia go tylko do odczytu, jako użytkownik inny niż root, z odebranymi

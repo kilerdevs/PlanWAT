@@ -74,10 +74,15 @@ def check_registry(data):
         added = v.get('added')
         if added is not None and not (isinstance(added, str) and DATE_RE.match(added)):
             raise RegistryError(f'{login}: added must be a date (YYYY-MM-DD)')
+        account = v.get('id')
+        if account is not None and (not isinstance(account, int) or isinstance(account, bool) or account <= 0):
+            raise RegistryError(f'{login}: id must be the number of the GitHub account')
         entry = {'login': login, 'fork': f'{login}/{repo}', 'trust': trust,
                  'faculties': [f.lower() for f in faculties]}
         if added:
             entry['added'] = added
+        if account:
+            entry['id'] = account
         volunteers.append(entry)
     return {'quorum': quorum, 'window_hours': float(window),
             'min_version': data.get('min_version', '0.0.0'), 'volunteers': volunteers}

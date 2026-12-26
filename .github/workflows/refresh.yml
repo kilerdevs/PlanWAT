@@ -282,7 +282,10 @@ jobs:
           # and adds this pass to the history found there.
           for attempt in 1 2 3 4 5 6; do
             if [ "$attempt" -gt 1 ]; then
-              git fetch -q --depth 1 origin data
+              if ! git fetch -q --depth 1 origin data; then  # GitHub failing refuses the read too, not only the push
+                [ "$attempt" -eq 6 ] || sleep $((attempt * attempt * 3 + RANDOM % 5))
+                continue
+              fi
               git reset -q --hard FETCH_HEAD
             fi
             stack=()

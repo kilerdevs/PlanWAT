@@ -46,6 +46,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from contextlib import closing
 from pathlib import Path
@@ -56,13 +57,16 @@ sys.path.insert(0, str(ROOT / 'tools' / 'refresh'))
 sys.path.insert(0, str(HERE))
 import assign  # noqa: E402
 import core  # noqa: E402
+import registry as registry_reader  # noqa: E402
 
 FORMAT = 1
-MAX_FILE = 2 * 1024 * 1024
+MAX_FILE = 512 * 1024
+CHECK_SECONDS = 120  # checking one bundle's calendars; 837 of them take about 11 s
 MAX_MANIFEST = 1024 * 1024
 MAX_BUNDLE = 60 * 1024 * 1024
 MAX_FILES = 2000
 FETCH_TIMEOUT = 90
+TREE_SECONDS = 20
 FETCH_LIMIT = 80 * 1024 * 1024  # the largest file git may write while fetching one bundle (the pack)
 WORKERS = 4
 PROTOCOLS = ('https',)  # transports a fork URL may use (the tests add 'file')
@@ -111,9 +115,9 @@ def iso(moment):
 def parse_time(text):
     try:
         moment = dt.datetime.fromisoformat(str(text))
-    except ValueError:
+        return moment.astimezone(dt.timezone.utc).replace(tzinfo=None) if moment.tzinfo else moment
+    except (ValueError, OverflowError):
         return None
-    return moment.astimezone(dt.timezone.utc).replace(tzinfo=None) if moment.tzinfo else moment
 
 
 def empty_state():
@@ -217,12 +221,12 @@ def fetch_bundle(url, scratch, limit=None):
             mode, kind, sha, size = meta.split()
             # Blobs only: a symlink (120000) or a submodule (160000) is refused outright.
             if kind != 'blob' or mode not in ('100644', '100755'):
-                raise BundleError(f'{path}: not a plain file (mode {mode})', commit)
+                raise BundleError(f'{path!r}: not a plain file (mode {mode})', commit)
             if path != 'manifest.json' and not CAL_RE.match(path):
-                raise BundleError(f'{path}: not a manifest or a calendar path', commit)
+                raise BundleError(f'{path!r}: not a manifest or a calendar path', commit)
             size = int(size)
             if size > (MAX_MANIFEST if path == 'manifest.json' else MAX_FILE):
-                raise BundleError(f'{path}: too big ({size} bytes)', commit)
+                raise BundleError(f'{path!r}: too big ({size} bytes)', commit)
             total += size
             entries.append((path, sha))
             if len(entries) > MAX_FILES + 1:
@@ -238,6 +242,8 @@ def tree_lines(repo, commit):
     tree of millions of entries is never held whole."""
     cmd = ['git', '-C', str(repo), 'ls-tree', '-r', '-l', '--full-tree', '-z', commit]
     proc = subprocess.Popen(cmd, env=git_env(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    clock = threading.Timer(TREE_SECONDS, proc.kill)
+    clock.start()
     try:
         rest = b''
         while chunk := proc.stdout.read(65536):
@@ -248,15 +254,32 @@ def tree_lines(repo, commit):
                 if line:
                     yield line.decode('utf-8', errors='replace')
         if proc.wait(timeout=FETCH_TIMEOUT):
-            raise subprocess.CalledProcessError(proc.returncode, cmd)
+            raise BundleError('its tree cannot be listed (too deep?)', commit)
     finally:
+        clock.cancel()
         if proc.poll() is None:
             proc.kill()
             proc.wait()
         proc.stdout.close()
 
 
-def gather(url, seen, may_fetch=True):
+def account_changed(volunteer):
+    """Why `volunteer`'s login is not the account the registry was signed for ('' when it is, or no ID is on record):
+    GitHub gives the name of a renamed or deleted account to whoever asks for it next."""
+    if not volunteer.get('id'):
+        return ''
+    status, body = registry_reader.api_get(registry_reader.http_get, f'{registry_reader.API}/users/{volunteer["login"]}',
+                                           os.environ.get('GH_TOKEN'))
+    if status == 404:
+        return f'GitHub no longer knows {volunteer["login"]}'
+    if status != 200:
+        raise RemoteError(f'GitHub answered {status} for the account {volunteer["login"]}')
+    if json.loads(body).get('id') != volunteer['id']:
+        return f'{volunteer["login"]} is another GitHub account than the one in the registry'
+    return ''
+
+
+def gather(url, seen, may_fetch=True, volunteer=None):
     """What one fork offers, fetched off the main thread: (kind, commit, files or reason, bytes fetched). kind is
     'none' (no branch), 'same' (nothing new since the last read or refusal), 'later' (new, but the fork used up
     today's fetches), 'refused', 'error' (transient) or 'ok'. It never raises: one odd fork must not stop the pass."""
@@ -274,6 +297,9 @@ def gather(url, seen, may_fetch=True):
         return 'later', head, f'already fetched {FETCHES_PER_DAY} bundles today', 0
     scratch = Path(tempfile.mkdtemp(prefix='planwat-collect-'))
     try:
+        why = account_changed(volunteer or {})
+        if why:
+            raise BundleError(why, head)
         got = fetch_bundle(url, scratch / 'repo.git')
         if got is None:
             return 'error', head, 'the fetch failed', disk_use(scratch)
@@ -293,12 +319,13 @@ def disk_use(folder):
 
 # --- checking ------------------------------------------------------------------------------------------------
 
-def check_manifest(volunteer, files, registry, seen, now, terms):
+def check_manifest(volunteer, files, registry, seen, now, terms):  # noqa: C901
     """The manifest of a bundle, after every whole-bundle check; BundleError otherwise."""
     if 'manifest.json' not in files:
         raise BundleError('no manifest.json')
     try:
         manifest = json.loads(files['manifest.json'].decode('utf-8'))
+        json.dumps(manifest, ensure_ascii=False).encode('utf-8')  # a lone surrogate could never be saved in the state
     except (UnicodeDecodeError, ValueError, RecursionError):
         raise BundleError('manifest.json is not JSON')
     if not isinstance(manifest, dict) or manifest.get('format') != FORMAT:
@@ -320,6 +347,7 @@ def check_manifest(volunteer, files, registry, seen, now, terms):
         raise BundleError(f'bad end time {manifest.get("ended")!r}')
     if now - ended > dt.timedelta(hours=registry['window_hours']):
         raise BundleError(f'stale: ended {iso(ended)}')
+    terms = terms | allowed_terms(ended.date())  # the last bundle of a semester is read on the first day of the next
     before = parse_time(seen.get('ended'))
     if before and ended < before - SKEW:
         raise BundleError(f'ends {iso(ended)}, before the previous bundle ({iso(before)})')
@@ -385,7 +413,7 @@ def vote_time(entry, manifest, seen, now):
     (started..ended, never in the future) and not before the volunteer's previous bundle ended."""
     ended = min(parse_time(manifest['ended']), now)
     floor = [t for t in (parse_time(manifest.get('started')), parse_time(seen.get('ended'))) if t]
-    at = max(parse_time(entry.get('at')) or ended, *floor)
+    at = max([parse_time(entry.get('at')) or ended, *floor])
     return iso(min(at, ended))
 
 
@@ -452,7 +480,9 @@ def winner(ballots, trust, quorum):
         trusted = [v for v in voters if trust.get(v.lower()) == 'trusted']
         peers = [v for v in voters if trust.get(v.lower()) == 'peer']
         if trusted or len(peers) >= quorum:
-            latest = max(voters.values())
+            # A ballot is as new as the time that carries it: its newest trusted vote, else the quorum-th newest peer
+            # vote. One more voter can then never make an older plan look newer.
+            latest = max(voters[v] for v in trusted) if trusted else sorted(voters[v] for v in peers)[-quorum]
             if best is None or latest > best[1]:
                 best = (plan, latest)
     return best[0] if best else None
@@ -483,10 +513,10 @@ def last_seen(state, home, key):
     plan accepted last. A vote older than that describes a page that has since been looked at again."""
     code, tid = KEY_RE.match(key).groups()
     marks = [state['groups'].get(key, {}).get('observed')]
-    entry = home.get(code)
-    if isinstance(entry, dict) and entry.get('term') == tid:
-        moment = parse_time(entry.get('checked'))
-        marks.append(iso(moment) if moment else None)
+    for entry in (home.get(code), home.get(key)):  # the coming semester is kept under CODE@term
+        if isinstance(entry, dict) and entry.get('term') == tid:
+            moment = parse_time(entry.get('checked'))
+            marks.append(iso(moment) if moment else None)
     marks = [m for m in marks if isinstance(m, str)]
     return max(marks) if marks else ''
 
@@ -518,7 +548,7 @@ def count(state, login, now, field):
     day[('votes', 'rejected', 'accepted').index(field)] += 1
 
 
-def tally(state, registry, data, offered, now, dry_run=False):
+def tally(state, registry, data, offered, now, dry_run=False):  # noqa: C901
     """Accept what the votes carry; returns (changed keys, newly benched logins)."""
     # A benched volunteer's votes stop counting everywhere, not only for the bundles it can no longer send.
     drop_votes(state, state['benched'])
@@ -601,6 +631,7 @@ def note_bundle(state, login, manifest, commit, now, votes, rejected, reasons):
     record.pop('refused', None)
     record.update(read=iso(now), ended=manifest['ended'], version=manifest['version'],
                   last={'votes': votes, 'rejected': rejected, 'reasons': reasons[:3]})
+    record.pop('token_expires', None)  # the new token may have no expiry
     if manifest.get('token_expires'):
         record['token_expires'] = manifest['token_expires']
     blocked = record.setdefault('blocked', {})
@@ -659,7 +690,7 @@ def collect(registry, data, now, url_of, dry_run=False, registry_sha=None):
                 found = [('later', None, 'this pass used up its budget', 0)] * len(batch)
             else:
                 found = list(pool.map(lambda v: gather(url_of(v), state['seen'].get(v['login'], {}),
-                                                       may_fetch(state['seen'].get(v['login'], {}), now)), batch))
+                                                       may_fetch(state['seen'].get(v['login'], {}), now), v), batch))
                 spent += sum(size for *_, size in found)
             for volunteer, (kind, commit, payload, _) in zip(batch, found):
                 read_bundle(state, registry, data, now, run, volunteer, kind, commit, payload)
@@ -681,7 +712,7 @@ def collect(registry, data, now, url_of, dry_run=False, registry_sha=None):
             'by': by, 'rows': rows}
 
 
-def read_bundle(state, registry, data, now, run, volunteer, kind, commit, payload):
+def read_bundle(state, registry, data, now, run, volunteer, kind, commit, payload):  # noqa: C901
     """Check what gather() brought from one fork and cast its votes; the outcome goes into `run`."""
     login = volunteer['login']
     row = {'login': login, 'trust': volunteer['trust'], 'result': kind, 'votes': 0, 'rejected': 0, 'why': ''}
@@ -715,7 +746,11 @@ def read_bundle(state, registry, data, now, run, volunteer, kind, commit, payloa
     files = payload
     votes = rejected = 0
     reasons = []
+    clock = time.monotonic()
     for key, entry in manifest['groups'].items():
+        if time.monotonic() - clock > CHECK_SECONDS:
+            reasons.append('the bundle takes too long to check; the rest of it was left out')
+            break
         code, tid = KEY_RE.match(key).groups()
         at = vote_time(entry, manifest, seen, now)
         if entry.get('status') == 'unchanged':
@@ -769,6 +804,8 @@ def revert(state_path, data, login, since, now):
     priors = {e['prior']: prior_blob(data, e['prior']) for e in hits if e.get('prior')}
     for entry in sorted(hits, key=lambda e: e['at'], reverse=True):
         code, tid = KEY_RE.match(entry['key']).groups()
+        if published_plan(data, code, tid) != entry['plan']:
+            continue  # somebody else has published a newer plan since
         path = Path(data) / 'timetables' / tid / f'{code}.ics'
         if entry.get('prior'):
             path.unlink(missing_ok=True)  # a symlink is replaced, never written through
@@ -809,7 +846,7 @@ def summary_table(summary, now, dry_run):
         token = row['token_expires'][:10]
         if token and token <= soon:
             token = f'⚠️ wygasa {token}'
-        why = str(row['why']).replace('|', '\\|')[:120]
+        why = re.sub(r'([\\|\[\]<>`*#])', r'\\\1', ' '.join(str(row['why']).split())[:120])
         lines.append(f'| {row["login"]} ({row["trust"]}) | {RESULTS.get(row["result"], row["result"])} | '
                      f'{row["votes"]} | {row["rejected"]} | {row["accepted"]} | {", ".join(row["blocked"]) or "–"} | '
                      f'{token or "–"} | {why or "–"} |')

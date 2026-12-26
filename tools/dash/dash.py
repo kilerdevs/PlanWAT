@@ -190,6 +190,7 @@ class Collector:
         self.last_n = {}      # (key, runner, nonce) -> the newest telemetry event already stored
         self.runs = []
         self.jobs = {}        # run id -> [job]
+        self.read_at = None   # when the stack was read last
         self.errors = {}
         self.refs = {}        # ref -> sha already read
 
@@ -255,7 +256,8 @@ class Collector:
                 prev = dict(self.live.get(key, {}))
                 self.live.setdefault(key, {})[name] = doc
                 for slot, runner, kind, msg in diff_events(prev, {name: doc}):
-                    self.db.execute('INSERT INTO events VALUES (?,?,?,?,?,?)', (key, now, runner, slot, kind, msg))
+                    if name in prev or not self._told(key, runner, slot, kind, msg):
+                        self.db.execute('INSERT INTO events VALUES (?,?,?,?,?,?)', (key, now, runner, slot, kind, msg))
                 if name.startswith('r/'):
                     self._runner(key, name[2:], doc, now)
             # a pass whose refs went (swept): what was seen of it is its record
@@ -269,9 +271,15 @@ class Collector:
                                 (key, int(key.split('-')[1]), int(key.split('-')[0]), now, now, None, 'seen'))
                 self.db.execute('UPDATE passes SET last=?, view=? WHERE key=?',
                                 (now, json.dumps(self.pass_view(key, now)), key))
+            self.read_at = now
             self.db.commit()
             self.version += 1
             self.cond.notify_all()
+
+    def _told(self, key, runner, slot, kind, msg, t=None):
+        """Whether an event is on record already: a restarted dashboard reads a running pass from its start."""
+        return self.db.execute('SELECT 1 FROM events WHERE key=? AND runner IS ? AND slot IS ? AND kind=? AND msg=? '
+                               'AND t=ifnull(?, t)', (key, runner, slot, kind, msg, t)).fetchone() is not None
 
     def _runner(self, key, runner, doc, now):
         beat = doc.get('beat')
@@ -289,9 +297,10 @@ class Collector:
         mark = (key, runner, doc.get('nonce'))
         newest = self.last_n.get(mark, 0)
         for e in tel.get('events') or ():
-            if e.get('n', 0) > newest:
+            what = (e.get('fac'), e.get('kind', 'log'), e.get('msg', ''))
+            if e.get('n', 0) > newest and not (newest == 0 and self._told(key, runner, *what, t=e.get('t', now))):
                 self.db.execute('INSERT INTO events VALUES (?,?,?,?,?,?)',
-                                (key, e.get('t', now), runner, e.get('fac'), e.get('kind', 'log'), e.get('msg', '')))
+                                (key, e.get('t', now), runner, *what))
         self.last_n[mark] = max([newest] + [e.get('n', 0) for e in tel.get('events') or ()])
 
     def _sample(self, key, now):
@@ -317,7 +326,10 @@ class Collector:
         return now - int(key.split('-')[0]) < 3 * 3600
 
     def _finish(self, key, now):
-        self.db.execute("UPDATE passes SET source='live', view=? WHERE key=?", (json.dumps(self.pass_view(key, now)), key))
+        # After a sleep or an outage the last view may be hours older than the pass's end: its archive tells it instead.
+        if self.read_at is None or now - self.read_at <= 6 * POLL:
+            self.db.execute("UPDATE passes SET source='live', view=? WHERE key=?",
+                            (json.dumps(self.pass_view(key, now)), key))
         del self.live[key]
         for k in [k for k in self.seen if k[0] == key]:
             self.seen.pop(k, None)
@@ -377,7 +389,8 @@ class Collector:
             run = {k: r.get(k) for k in ('id', 'status', 'conclusion', 'event', 'head_branch', 'created_at',
                                          'updated_at', 'run_started_at', 'html_url', 'display_title')}
             runs.append(run)
-            if r.get('status') != 'completed' or r['id'] not in self.jobs:
+            known = self.jobs.get(r['id'])  # read once more after the run ends: its last jobs ended with it
+            if r.get('status') != 'completed' or known is None or any(j['status'] != 'completed' for j in known):
                 jobs = self.gh(f'repos/{self.gh_repo}/actions/runs/{r["id"]}/jobs?per_page=50').get('jobs') or ()
                 self.jobs[r['id']] = [{k: j.get(k) for k in ('name', 'status', 'conclusion', 'created_at',
                                                             'started_at', 'completed_at', 'runner_name')}

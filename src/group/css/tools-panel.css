@@ -1,0 +1,137 @@
+/* ================= tools: one panel opened from the view bar ================= */
+/* a side panel from 768px up, a bottom sheet on phones; the same element, logic and tabs at every width */
+.hero-main { min-width: 0; }
+.hero.tools-open { z-index: 35; transition: none; }
+.toolsbtn { display: inline-flex; margin-top: 0; border: 0; cursor: pointer; }
+.tools {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  width: min(380px, 100%);
+  margin: 0;
+  padding: calc(env(safe-area-inset-top) + var(--sp-4)) var(--sp-5) var(--sp-6);
+  align-content: start;
+  gap: var(--sp-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  box-shadow: -1px 0 0 var(--line), -24px 0 80px rgba(0, 0, 0, 0.3);
+  animation: none;
+  transform: translateX(100%);
+  visibility: hidden;
+}
+/* Only a panel the visitor has opened or closed slides. Firefox can resolve a page's first style before
+   the media queries apply (arriving by a link from the front page), and a transition on .tools itself then
+   played the closing slide on load: the open panel flashed and slid away. */
+.tools.toggled { transition: transform var(--dur-base) var(--ease-in), visibility 0s linear var(--dur-base); }
+.tools.open { transform: none; visibility: visible; transition: transform 420ms var(--ease-sheet); }
+.tools-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.tools-head h2 { font-size: var(--fs-20); font-weight: 600; letter-spacing: -0.02em; }
+.tools-head .round { width: 36px; height: 36px; }
+.toolpanel {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-card);
+  background: var(--s2);
+  box-shadow: var(--edge), 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.toolpanel[hidden] { display: none; }
+.tools .dl {
+  min-height: 48px;
+  margin-top: 0;
+  padding: 12px var(--sp-4);
+  gap: var(--sp-3);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: var(--fs-15);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tools .dl:hover, .tools .dl:active { transform: none; background: var(--s3); }
+.toolpanel > * + * { border-top: 1px solid var(--line); }
+/* the QR dialog: the code on a white card (it scans against white on any theme), the group and its address under it */
+.qr-card {
+  display: grid;
+  justify-items: center;
+  max-width: 296px;
+  margin: var(--sp-4) auto 0;
+  padding: var(--sp-2) var(--sp-2) var(--sp-4);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);  /* the edge of a white card on the light theme's white sheet */
+  color: #1d1d1f;
+  text-align: center;
+}
+.qr-card img, .qr-card svg { display: block; width: 100%; height: auto; }
+.qr-card svg + b { margin-top: 0; }
+.qr-card b { margin-top: calc(-1 * var(--sp-2)); font-size: var(--fs-20); font-weight: 700; letter-spacing: 0.01em; }
+.qr-card span { margin-top: 2px; padding: 0 var(--sp-3); font-size: var(--fs-13); color: #6e6e73; }
+.scrim {
+  display: block;
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  background: var(--scrim);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
+}
+.scrim.open { opacity: 1; visibility: visible; transition: opacity var(--dur-base) var(--ease-out); }
+/* sideways scrollers fade the half-cut last element, so it reads as "swipe for more" */
+.fade-end[data-more="1"] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
+@media (max-width: 767px) {
+  .tools {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-height: 85vh;
+    max-height: 85dvh;
+    padding: var(--sp-6) var(--sp-4) calc(env(safe-area-inset-bottom) + var(--sp-5));
+    border-radius: 24px 24px 0 0;
+    background: var(--s1);
+    box-shadow: var(--edge), 0 -24px 80px rgba(0, 0, 0, 0.6);
+    transform: translateY(100%);
+  }
+  .tools-head::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    margin-left: -18px;
+    border-radius: 3px;
+    background: var(--s4);
+  }
+}
+#favBtn[aria-pressed="true"] .i { fill: currentColor; color: var(--t1); }
+.termswitch { display: inline-flex; gap: 2px; padding: 3px; margin-top: 10px; border-radius: 999px; background: var(--s3); }
+.termswitch a { padding: 6px 14px; border-radius: 999px; color: var(--t2); font-size: 13px; font-weight: 600; text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-base) var(--spring); }
+.termswitch a:active { transform: scale(0.97); }
+.termswitch a[aria-current] { background: var(--t1); color: var(--bg); }
+.termswitch a:focus-visible { outline: 2px solid var(--t1); outline-offset: 2px; }
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin-top: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--s2);
+  box-shadow: var(--edge), 0 0 0 1px var(--line-2);
+  font-size: var(--fs-13);
+  color: var(--t1);
+}
+.notice[hidden] { display: none; }
+.notice > .i { color: var(--t2); }
+.notice-text { flex: 1 1 200px; }
+.notice-actions { display: flex; gap: var(--sp-2); }

@@ -251,6 +251,7 @@
       if (!first || lessons[0].date < first) first = lessons[0].date;
       if (!last || lessons[lessons.length - 1].date > last) last = lessons[lessons.length - 1].date;
     }
+    if (meta.semesterEnd) meta.semesterEnd = last;  /* some calendars end before their last exams */
     var weeks = [], byMonday = {};
     if (first && last) {
       for (var d = mondayOf(fromIso(first)), end = mondayOf(fromIso(last)); d <= end; d = addDays(d, 7)) {
@@ -266,6 +267,18 @@
       (w.days[key] = w.days[key] || []).push(l);
     });
     return { meta: meta, subjectColors: colors, weeks: weeks };
+  }
+
+  var CAMPUS_CLOCK = null;
+  /* the time on campus as a local Date: a phone set to another time zone still shows the right class as on now */
+  function now() {
+    var d = new Date(), p = {};
+    try {
+      CAMPUS_CLOCK = CAMPUS_CLOCK || new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Warsaw', hourCycle: 'h23', year: 'numeric',
+        month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+      CAMPUS_CLOCK.formatToParts(d).forEach(function (x) { p[x.type] = Number(x.value); });
+      return new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    } catch { return d; }
   }
 
   /* Which week to show first: the week holding today (or the next one when today
@@ -339,7 +352,7 @@
   /* every subject of the calendar, [{ name, count, color, types: [{ type, count }] }] sorted by name, with the number
      of its calendar entries in all and per class type */
   function subjectsOf(parsed) {
-    var by = {};
+    var by = Object.create(null);
     (parsed.events || []).forEach(function (ev) {
       var name = text(ev, 'SUMMARY');
       if (!name || name === '-' || name === '–' || text(ev, 'STATUS').toUpperCase() === 'CANCELLED') return;
@@ -358,7 +371,7 @@
   }
   /* hidden: a subject's name hides all of it, a [name, type] pair only its classes of that type */
   function hiddenTest(hidden) {
-    var whole = {}, part = {};
+    var whole = Object.create(null), part = Object.create(null);
     hidden.forEach(function (h) {
       if (typeof h === 'string') whole[h] = true;
       else if (Array.isArray(h) && h.length === 2) part[h[0] + '\u0000' + h[1]] = true;
@@ -376,7 +389,7 @@
   /* a saved choice, kept to what this calendar still has (subjectsOf); one that would hide everything is dropped */
   function hiddenFor(saved, subjects) {
     if (!Array.isArray(saved)) return [];
-    var types = {};
+    var types = Object.create(null);  /* a name may be "constructor" */
     subjects.forEach(function (sub) { types[sub.name] = sub.types.map(function (t) { return t.type; }); });
     var kept = saved.filter(function (h) {
       if (typeof h === 'string') return !!types[h];
@@ -635,7 +648,7 @@
     return lines.join('\r\n') + '\r\n';
   }
 
-  var PlanICS = { decode: decode, parse: parse, toPlan: toPlan, toIcs: toIcs, initialWeekIndex: initialWeekIndex,
+  var PlanICS = { decode: decode, parse: parse, toPlan: toPlan, toIcs: toIcs, initialWeekIndex: initialWeekIndex, now: now,
     subjectsOf: subjectsOf, withoutSubjects: withoutSubjects, filterText: filterText,
     lessonKey: lessonKey, fingerprint: fingerprint, pairMoves: pairMoves, planChanges: planChanges,
     hiddenFor: hiddenFor, hiddenTypes: hiddenTypes, hidesAll: hidesAll, typedTitle: typedTitle, plainTitle: plainTitle,

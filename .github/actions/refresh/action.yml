@@ -250,7 +250,10 @@ runs:
         if [ "$OWNED_KNOWN" = true ]; then owned=(--owned "$OWNED"); else owned=(--faculty "$FACULTY"); fi
         git ls-files -z -m -o --exclude-standard -- . ':!refresh-state.json' | tar --null -T - -cf "$RUNNER_TEMP/publish.tar"
         for attempt in 1 2 3 4 5 6; do
-          git fetch -q --depth 1 origin data
+          if ! git fetch -q --depth 1 origin data; then  # GitHub failing refuses the read too, not only the push
+            [ "$attempt" -eq 6 ] || sleep $((attempt * attempt * 3 + RANDOM % 5))
+            continue
+          fi
           git reset -q --hard FETCH_HEAD
           tar -xf "$RUNNER_TEMP/publish.tar"
           "$PLANWAT_PY" "$fleet" merge --base "$RUNNER_TEMP/state-base.json" --mine "$RUNNER_TEMP/state-mine.json" \

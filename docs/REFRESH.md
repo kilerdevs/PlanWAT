@@ -497,9 +497,11 @@ Wydziały publikują plany nadchodzącego semestru przed jego startem. W sierpni
 (semestr letni) każdy przebieg odświeża więc najpierw trwający semestr, a potem nadchodzący, do jego własnego katalogu
 `timetables/<semestr>/` (`core.upcoming_reference`). Nadchodzący semestr jest śledzony w `refresh-state.json` pod kluczem
 `<GRUPA>@<semestr>`, więc daty „sprawdzono” i „zmieniono” trwającego semestru pozostają nietknięte. To, czego jeszcze nie
-opublikowano, po prostu nie istnieje i nigdy nie sprawia, że przebieg jest niepełny. Kalendarz jest przyjmowany tylko wtedy,
-gdy większość jego zajęć mieści się w oknie semestru (`core.term_window`), więc wydział, który wciąż pokazuje plan sprzed roku,
-nie zostanie zapisany pod nowym semestrem.
+opublikowano, po prostu nie istnieje i nigdy nie sprawia, że przebieg jest niepełny. Strona liczy się
+do nadchodzącego semestru dopiero, gdy ma zajęcia w miesiącu, który należy tylko do niego (letni: marzec–sierpień, zimowy:
+październik–styczeń; `core.other_semester`), więc wydział, który wciąż pokazuje trwający semestr z sesją w lutym albo plan
+sprzed roku, nie zostanie zapisany pod nowym semestrem. Tak samo w drugą stronę: gdy strona przeszła już na następny semestr,
+kalendarz trwającego zostaje bez zmian.
 
 Budowa publikuje każdy znaleziony semestr: strona grupy pokazuje trwający (lub następny) semestr, a gdy grupa ma jeszcze
 jeden, przełącznik Zima / Lato (`?t=<semestr>`, kalendarz `plan-<semestr>.ics`).

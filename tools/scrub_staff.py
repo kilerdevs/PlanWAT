@@ -172,7 +172,7 @@ def verify(path, before, after):
         # load_term wants the file under a valid term folder.
         probe = Path(tmp) / 't' / ((group.group(1).strip() if group else 'probe') + '.ics')
         probe.parent.mkdir()
-        probe.write_text(after, encoding='utf-8')
+        probe.write_bytes(after.encode('utf-8'))  # write_text would double the \r on Windows
         try:
             build.load_term(probe)
         except build.BuildError as err:

@@ -26,11 +26,6 @@ on:
 permissions:
   contents: read
 
-# One deployment at a time, and never cancel one halfway.
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   # Almost every refresh pass pushes the data branch: even when no calendar changed it records
   # the checks it made, and the group pages show the last check ("Sprawdzono", to the minute).
@@ -117,6 +112,11 @@ jobs:
     # rebuild -- missing one real update is worse than a spare build -- but a cancelled run
     # stays cancelled.
     if: ${{ !cancelled() && needs.gate.outputs.rebuild != 'false' }}
+    # One build at a time, then one deployment at a time, never cancelled halfway. Not for the whole workflow: GitHub
+    # keeps one waiting run per group, so a run whose gate then skips would push a waiting rebuild out of the queue.
+    concurrency:
+      group: pages-build
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     # the card pass (--og) shoots one screenshot per group; a few hundred groups take minutes
     timeout-minutes: 20
@@ -151,7 +151,7 @@ jobs:
           find data -type l -print -delete | sed 's/^/::warning::symlink dropped: /'
       - name: Scrub staff names from the refreshed timetables
         if: steps.data.outcome == 'success'
-        run: python3 devsrc/tools/scrub_staff.py --apply data
+        run: python3 prod/tools/scrub_staff.py --apply data
       # A build.py that knows --overlay lays the calendars over its tree itself, one checked file at a time: a file it
       # would refuse is skipped (listed on /stan/) instead of failing every rebuild. An older one gets the plain copy.
       - name: Overlay the refreshed timetables
@@ -215,6 +215,8 @@ jobs:
       - id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Build the production site
+        env:
+          DATA: ${{ steps.data.outcome }}
         # base_url (absolute) gives the pages canonical URLs and social cards, and the site a sitemap.xml.
         # This workflow comes from the pushed branch but production is master's build.py, which may not
         # know --site-url yet (a push to dev before the release that adds it): pass it only when it does.
@@ -234,24 +236,31 @@ jobs:
             og=(--og)
           fi
           history=()
-          if [ -e data/.git ] && python prod/build.py --help | grep -q -- --history; then
+          if [ "$DATA" = success ] && python prod/build.py --help | grep -q -- --history; then
             history=(--history data)
           fi
           python prod/build.py --out site --base-path "${{ steps.pages.outputs.base_path }}" "${site_url[@]}" "${overlay[@]}" "${og[@]}" "${history[@]}"
+      # Production deploys even when dev is broken: the preview is then missing until dev builds again.
       - name: Build the dev preview
+        env:
+          DATA: ${{ steps.data.outcome }}
         run: |
           overlay=()
           if [ -d data/timetables ]; then overlay=(--overlay data/timetables); fi
           history=()
-          if [ -e data/.git ] && python devsrc/build.py --help | grep -q -- --history; then
+          if [ "$DATA" = success ] && python devsrc/build.py --help | grep -q -- --history; then
             history=(--history data)
           fi
           # its own absolute address: the "Kod QR" tool and the canonical links need one (noindex keeps it out of search)
-          python devsrc/build.py --out site/dev --base-path "${{ steps.pages.outputs.base_path }}/dev" \
-            --site-url "${{ steps.pages.outputs.base_url }}/dev" --noindex "${overlay[@]}" "${history[@]}"
+          if ! python devsrc/build.py --out site/dev --base-path "${{ steps.pages.outputs.base_path }}/dev" \
+            --site-url "${{ steps.pages.outputs.base_url }}/dev" --noindex "${overlay[@]}" "${history[@]}"; then
+            echo '::error title=dev preview::dev does not build; production is deployed without /dev/'
+            rm -rf site/dev
+          fi
       # Cross-link the two front pages. Plain anchors only: no inline script or
       # style changes, so the hash-pinned CSPs stay valid.
       - name: Link production and preview
+        if: hashFiles('site/dev/index.html') != ''
         run: |
           python3 - <<'EOF'
           from pathlib import Path
@@ -280,6 +289,9 @@ jobs:
 
   deploy:
     needs: build
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     permissions:
       pages: write

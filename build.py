@@ -40,6 +40,7 @@ import re
 import shutil
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 import profiles  # noqa: F401  (re-exported: the old build.py exposed it, buildcore.data uses it)
@@ -52,6 +53,7 @@ from buildcore.ical import *  # noqa: F401,F403
 from buildcore.data import *  # noqa: F401,F403
 from buildcore.assets import *  # noqa: F401,F403
 from buildcore.render import *  # noqa: F401,F403
+from buildcore.week import *  # noqa: F401,F403
 from buildcore.status import *  # noqa: F401,F403
 from buildcore.seo import *  # noqa: F401,F403
 from buildcore.qr import *  # noqa: F401,F403
@@ -94,7 +96,7 @@ def overlay(src, timetables):
         try:
             if path.stem.lower() in reserved_names():
                 raise BuildError(f'{path}: group code "{path.stem}" is reserved for the site\'s own pages')
-            load_term(path)
+            load_publishable(path)
         except (BuildError, OSError) as err:
             why = str(err).removeprefix(f'{path}: ')
             skipped.append({'group': path.stem, 'term': path.parent.name, 'why': why, 'kept': target.is_file()})
@@ -106,8 +108,8 @@ def overlay(src, timetables):
     return skipped
 
 
-def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None, noindex=False, site_url='',
-          runs_path=None, skipped=(), og=False, only=(), history=None):
+def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None, noindex=False,  # noqa: C901
+          site_url='', runs_path=None, skipped=(), og=False, only=(), history=None):
     files = sorted(Path(timetables).glob('*/*.ics'))
     if not files:
         raise BuildError(f'no calendars found in {timetables}/<term>/<GROUP>.ics')
@@ -133,7 +135,7 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
     else:
         history_feeds = None
 
-    group_tpl = (SRC / 'group.html').read_text(encoding='utf-8')
+    group_tpl = included((SRC / 'group.html').read_text(encoding='utf-8'))
     ics_js = (SRC / 'ics.js').read_text(encoding='utf-8')
     insights_js = (SRC / 'insights.js').read_text(encoding='utf-8')
     qr_js = (SRC / 'qr.js').read_text(encoding='utf-8')
@@ -146,6 +148,7 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
             raise BuildError(f'src/{name} must not contain "@@"')
 
     refreshed = load_refresh_state(state_path or ROOT / 'refresh-state.json')
+    shown = published_state(refreshed, current)
     runs_path = runs_path or Path(state_path or ROOT / 'refresh-state.json').with_name(RUNS_FILE)
     runs, coverage = load_runs(runs_path), load_coverage(runs_path)
     site_url = site_url.rstrip('/')
@@ -174,7 +177,7 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
         shot = (out / group / 'og.png').is_file()
         og_card = (f'{group}/og.png', CARD_W, CARD_H, f'Plan zajęć grupy {group} — {SITE_NAME}') if shot else ()
         write(f'{group}/index.html', render_group(group_tpl, '\n'.join((ics_js, insights_js, campus_js, qr_js, transfer_js)), term,
-                                                  refreshed.get(group), by_group[group], assets=assets, site_url=site_url,
+                                                  today, shown.get(group), by_group[group], assets=assets, site_url=site_url,
                                                   og=og_card, history=history_feeds is not None))
         if history_feeds is not None:
             (out / group / HISTORY_FILE).write_text(
@@ -195,15 +198,15 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
     write(f'{MAP_DIR}/index.html', render_map((SRC / 'mapa.html').read_text(encoding='utf-8'), ics_js, campus_js, places_js, assets=assets, site_url=site_url))
     write(f'{PRIVACY_DIR}/index.html', render_privacy((SRC / 'prywatnosc.html').read_text(encoding='utf-8'), site_url, assets))
     write(f'{STATUS_DIR}/index.html', render_status((SRC / 'stan.html').read_text(encoding='utf-8'), runs, site_url, assets,
-                                                    current, refreshed, coverage,
+                                                    current, shown, coverage,
                                                     list(skipped) + crawl_skipped(refreshed, current)))
     (out / 'robots.txt').write_text(robots_txt(base_path, noindex, site_url), encoding='utf-8')
     if site_url and not noindex:
-        (out / 'sitemap.xml').write_text(sitemap_xml(site_url, current, refreshed), encoding='utf-8')
+        (out / 'sitemap.xml').write_text(sitemap_xml(site_url, current, shown), encoding='utf-8')
     (out / '.well-known').mkdir()
     (out / '.well-known' / 'security.txt').write_text(security_txt(today), encoding='utf-8')
     write('404.html', render_404((SRC / '404.html').read_text(encoding='utf-8'), base_path, assets))
-    for rel, data in build_data(current, refreshed).items():
+    for rel, data in {**build_data(current, refreshed), 'build.json': build_info(len(current))}.items():
         target = out / DATA_DIR / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
@@ -215,6 +218,20 @@ def build(timetables, out, today, base_path='', nginx_conf=None, state_path=None
     if nginx_conf:
         update_nginx(Path(nginx_conf), all_scripts, all_styles)
     return {group: term.term_id for group, term in current.items()}
+
+
+def build_info(groups):
+    """data/build.json, which the README's badges read: the release, the number of unit tests and of group pages.
+    The Docker build has neither package.json nor tests/, so its copy leaves those out."""
+    info = {'groups': groups}
+    package = ROOT / 'package.json'
+    if package.is_file():
+        info['version'] = json.loads(package.read_text(encoding='utf-8'))['version']
+    tests = sum(len(re.findall(r'^(?:    def test_|test\()', path.read_text(encoding='utf-8'), re.M))
+                for pattern in ('test_*.py', '*.test.js') for path in (ROOT / 'tests').glob(pattern))
+    if tests:
+        info['tests'] = tests
+    return info
 
 
 def _today_in_warsaw():
@@ -235,8 +252,8 @@ def build_once(args):
     except BuildError as err:
         print(f'build failed: {err}', file=sys.stderr)
         return None
-    for group, term_id in sorted(picked.items()):
-        print(f'{group}: {term_id}')
+    for term_id, n in sorted(Counter(picked.values()).items()):
+        print(f'{term_id}: {n} group(s)')
     print(f'built {len(picked)} group page(s) into {args.out}')
     return picked
 

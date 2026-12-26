@@ -428,7 +428,7 @@
     fac.appendChild(document.createTextNode(p.cat.label));
     selection.appendChild(fac);
     selection.appendChild(el('h1', null, p.name));
-    var state = P.openState(p, new Date());
+    var state = P.openState(p, window.PlanICS.now());
     var wheel = P.wheelchairLabel(p);
     var meta = el('p', 'place-meta');
     if (p.hours || HOURS_RELEVANT[p.cat.id]) meta.appendChild(el('span', 'state state-' + state.state, state.label));
@@ -497,7 +497,7 @@
       var t = el('span');
       t.appendChild(el('b', null, p.name));
       var info = p.cat.label;
-      if (p.hours) info += ' · ' + P.openState(p, new Date()).label;
+      if (p.hours) info += ' · ' + P.openState(p, window.PlanICS.now()).label;
       t.appendChild(el('small', null, info));
       btn.appendChild(t);
       btn.addEventListener('click', function () {
@@ -579,7 +579,7 @@
   }
   function updatePlaceNote() {
     if (!filterNote) return;
-    var now = new Date(), noHours = 0, noWheel = 0;
+    var now = window.PlanICS.now(), noHours = 0, noWheel = 0;
     P.PLACES.forEach(function (p) {
       if (!placesOn[p.cat.id]) return;
       if (openOnly && P.openState(p, now).state === 'unknown') noHours++;
@@ -592,7 +592,7 @@
     filterNote.hidden = !lines.length;
   }
   function applyPlaces() {
-    var now = new Date();
+    var now = window.PlanICS.now();
     if (map && map.getSource && map.getSource('places')) map.getSource('places').setData(placeFeatures(now));
     P.CATEGORIES.forEach(function (c) {
       placeRows[c.id].setAttribute('aria-pressed', String(placesOn[c.id]));
@@ -732,13 +732,16 @@
   }
 
   function loadDay() {
-    return fetch('../' + encodeURIComponent(group) + '/plan.ics', { credentials: 'same-origin' })
+    var term = /^[\w.-]{1,40}$/.test(params.get('t') || '') ? params.get('t') : '', other = term && ':plan-' + term + '.ics';
+    var get = function (file) { return fetch('../' + encodeURIComponent(group) + '/' + file, { credentials: 'same-origin' }); };
+    /* a link to the coming semester outlives its own file: that semester becomes plan.ics when it starts */
+    return (term ? get('plan-' + term + '.ics').then(function (r) { if (!r.ok) other = ''; return r.ok ? r : get('plan.ics'); }) : get('plan.ics'))
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
       .then(function (buf) {
         var parsed = PlanICS.parse(PlanICS.decode(buf));
         /* the classes hidden in the group's "Moje przedmioty" (same site, same storage) stay hidden here too */
         var saved = null;
-        try { saved = JSON.parse(window.localStorage.getItem('planwat:hide:' + group)); } catch (e) { /* private mode */ }
+        try { saved = JSON.parse(window.localStorage.getItem('planwat:hide:' + group + other)); } catch (e) { /* private mode */ }
         var hidden = PlanICS.hiddenFor(saved, PlanICS.subjectsOf(parsed));
         renderDay(C.dayStops(PlanICS.toPlan(PlanICS.withoutSubjects(parsed, hidden)), date), hidden.length > 0);
       })
@@ -867,7 +870,7 @@
     return x.getImageData(0, 0, cv.width, cv.height);
   }
   function addPlaces() {
-    map.addSource('places', { type: 'geojson', data: placeFeatures(new Date()) });
+    map.addSource('places', { type: 'geojson', data: placeFeatures(window.PlanICS.now()) });
     map.addLayer({
       id: 'place-ring', type: 'circle', source: 'places', filter: ['==', ['get', 'id'], -1],
       paint: { 'circle-radius': 20, 'circle-color': 'rgba(10, 132, 255, 0.18)', 'circle-stroke-color': '#0a84ff', 'circle-stroke-width': 2.5, 'circle-pitch-alignment': 'viewport' }
@@ -905,6 +908,8 @@
 
   function startMap() {
     if (typeof maplibregl === 'undefined') throw new Error('no map engine');  // the Map constructor throws without WebGL
+    /* a tile the site does not store (campus.js hasTile) fails here, without a request: MapLibre then draws the level above */
+    maplibregl.addProtocol('far', function () { return Promise.reject(new Error('not stored')); });
     map = new maplibregl.Map({
       container: 'map',
       style: STYLE,
@@ -916,7 +921,11 @@
       attributionControl: { compact: true },
       // style.json names its files relative to this page; MapLibre fetches tiles in a blob: worker, where a relative
       // address has no base, so every request is made absolute here first
-      transformRequest: function (url) { return { url: new URL(url, location.href).href }; },
+      transformRequest: function (url, type) {
+        var tile = type === 'Tile' && /(\d+)\/(\d+)\/(\d+)\.pbf$/.exec(url);
+        if (tile && !C.hasTile(+tile[1], +tile[2], +tile[3])) return { url: 'far://' + tile[0] };
+        return { url: new URL(url, location.href).href };
+      },
       antialias: !phone.matches,
       cooperativeGestures: false
     });

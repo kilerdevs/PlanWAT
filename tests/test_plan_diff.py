@@ -182,8 +182,8 @@ class CliTest(unittest.TestCase):
         log = self.run_diff(base, head)
         self.assertIn('+2 −0 1 moved', log)
 
-        comment = (self.out / f'{GROUP}.md').read_text(encoding='utf-8')
-        self.assertTrue(comment.startswith(f'<!-- planwat-plan-diff:{GROUP} -->'))
+        comment = (self.out / f'{GROUP}@{TERM}.md').read_text(encoding='utf-8')
+        self.assertTrue(comment.startswith(f'<!-- planwat-plan-diff:{GROUP}@{TERM} -->'))
         self.assertIn(f'## {GROUP} · {TERM}', comment)
         self.assertIn('Zajęcia: 3 → 5 (+2)', comment)
         self.assertIn('### Dodano (2)', comment)
@@ -209,14 +209,27 @@ class CliTest(unittest.TestCase):
                             'timetables/2026-27-zima/BBB26X1S1.ics': None}, 'head')
 
         self.run_diff(base, head)
-        added = (self.out / 'AAA26X1S1.md').read_text(encoding='utf-8')
+        added = (self.out / f'AAA26X1S1@{TERM}.md').read_text(encoding='utf-8')
         self.assertIn('Nowa grupa w repozytorium: 1 zajęcie, od 05.10 do 05.10.', added)
-        gone = (self.out / 'BBB26X1S1.md').read_text(encoding='utf-8')
+        gone = (self.out / f'BBB26X1S1@{TERM}.md').read_text(encoding='utf-8')
         self.assertIn('Plik usunięty — ostatnia wersja miała 1 zajęcie.', gone)
         summary = (self.out / 'summary.md').read_text(encoding='utf-8')
         self.assertIn('nowa', summary)
         self.assertIn('usunięta', summary)
         self.assertIn('2 grupy', summary)
+
+    def test_two_terms_of_one_group_are_two_plans(self):
+        self.git('init', '-q')
+        lesson = ('2026-10-05', '08:00', '09:35', 'Matematyka', 'Wykład', '101')
+        winter = {f'timetables/{TERM}/{GROUP}.ics': ics(GROUP, [lesson])}
+        base = self.commit(winter, 'base')
+        head = self.commit({f'timetables/{TERM}/{GROUP}.ics': ics(GROUP, []), f'timetables/2026-27-lato/{GROUP}.ics':
+                            ics(GROUP, [('2027-03-02', '08:00', '09:35', 'Matematyka', 'Wykład', '101')])}, 'head')
+        self.run_diff(base, head)
+        self.assertIn('Zajęcia: 1 → 0', (self.out / f'{GROUP}@{TERM}.md').read_text(encoding='utf-8'))
+        self.assertIn('Nowa grupa', (self.out / f'{GROUP}@2026-27-lato.md').read_text(encoding='utf-8'))
+        summary = (self.out / 'summary.md').read_text(encoding='utf-8')
+        self.assertNotIn('przeniesiono', summary)
 
     def test_the_cap_keeps_the_largest_groups_and_names_the_rest(self):
         self.git('init', '-q')
@@ -227,8 +240,8 @@ class CliTest(unittest.TestCase):
         head = self.commit({'timetables/2026-27-zima/AAA26X1S1.ics': big,
                             'timetables/2026-27-zima/BBB26X1S1.ics': small}, 'head')
         self.run_diff(base, head, ('--max', '1'))
-        self.assertTrue((self.out / 'AAA26X1S1.md').is_file())
-        self.assertFalse((self.out / 'BBB26X1S1.md').exists())
+        self.assertTrue((self.out / f'AAA26X1S1@{TERM}.md').is_file())
+        self.assertFalse((self.out / f'BBB26X1S1@{TERM}.md').exists())
         summary = (self.out / 'summary.md').read_text(encoding='utf-8')
         self.assertIn('BBB26X1S1', summary)  # the summary still names it
         self.assertIn('pozostałe', summary)
@@ -241,7 +254,7 @@ class CliTest(unittest.TestCase):
         head = self.commit({'timetables/2026-27-zima/WCY26KY3S1.ics': later}, 'head')
         self.run_diff(base, head)
         # no lesson changed: the group gets no comment of its own, the summary says it all
-        self.assertFalse((self.out / f'{GROUP}.md').exists())
+        self.assertFalse((self.out / f'{GROUP}@{TERM}.md').exists())
         summary = (self.out / 'summary.md').read_text(encoding='utf-8')
         self.assertIn('Żadna zmiana nie dotyka zajęć', summary)
 

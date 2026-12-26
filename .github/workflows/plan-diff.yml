@@ -37,7 +37,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           python3 tools/plan_diff.py --base "$BASE" --head "$HEAD" --out plan-diff
-          cat plan-diff/summary.md
+          if [ -f plan-diff/summary.md ]; then cat plan-diff/summary.md; fi
       # A pull request from a fork gets a read-only token: it cannot comment, so it only gets the diff in the log.
       - name: Comment each group on the pull request
         if: github.event.pull_request.head.repo.full_name == github.repository
@@ -58,4 +58,14 @@ jobs:
               gh pr comment "$PR" --body-file "$f" > /dev/null
             fi
             echo "posted $f (comment ${id:-new})"
+          done
+          # A group an earlier push changed and this one no longer does: its comment would keep saying otherwise.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[]
+              | select((.body | startswith("<!-- planwat-plan-diff:")) and .user.login == "github-actions[bot]")
+              | "\(.id) \(.body | split("\n")[0])"' |
+          while read -r id marker; do
+            if ! head -qn 1 /dev/null plan-diff/*.md | grep -qxF -- "$marker"; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$id"
+              echo "deleted comment $id, out of date"
+            fi
           done

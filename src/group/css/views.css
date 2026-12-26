@@ -1,0 +1,146 @@
+/* ================= view switch ================= */
+.viewbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding-bottom: var(--sp-2); }
+/* phones: Narzędzia is a round icon button beside the view switch (its name is still read aloud) */
+@media (max-width: 767px) {
+  .toolsbtn { flex: none; justify-content: center; width: 40px; height: 40px; min-height: 40px; padding: 0; }
+  .toolslabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.seg {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-ctl);
+  background: var(--s2);
+  box-shadow: var(--edge);
+}
+.seg button {
+  min-width: 88px;
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--t2);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-base) var(--spring), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+.seg button[aria-pressed="true"] { background: var(--s4); color: var(--t1); }
+body[data-view="list"] #nav, body[data-view="month"] #nav,
+body[data-view="list"] #weekBody, body[data-view="month"] #weekBody,
+body[data-view="list"] .todaypill, body[data-view="month"] .todaypill { display: none; }
+
+/* ================= gaps between classes ================= */
+.gap {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px var(--sp-4) 6px calc(var(--sp-4) + 52px + 14px + 4px + 14px);
+  background: var(--s1);
+  color: var(--t3);
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
+}
+.gap .i { color: var(--t3); }
+.gap a { color: var(--t2); text-decoration: underline; text-underline-offset: 2px; }
+.gap a:hover { color: var(--t1); }
+.gap.tight, .gap.tight .i { color: var(--warn); } /* the walk is longer than the break */
+
+/* ================= list view ================= */
+.agenda { padding-top: var(--sp-2); padding-bottom: var(--sp-6); }
+.agenda > * { max-width: 720px; }
+.agenda[hidden], .month[hidden] { display: none; }
+.past-toggle { margin: var(--sp-2) 0 0; }
+.agenda .day:first-child { margin-top: var(--sp-3); }
+
+/* ================= month view ================= */
+.month { padding-top: var(--sp-2); padding-bottom: var(--sp-6); }
+.month-head { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-3); }
+.month-head h2 { font-size: var(--fs-20); font-weight: 600; letter-spacing: -0.02em; }
+.month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.mh { padding: 4px 0; text-align: center; font-size: var(--fs-12); color: var(--t3); }
+.mday {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 64px;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--s2);
+  color: var(--t1);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: var(--edge);
+  transition: background-color var(--dur-fast), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+.mday:disabled { background: transparent; box-shadow: none; color: var(--t4); cursor: default; }
+.mday.is-past { --t1: var(--past-1); }
+/* a highlighted subject: days without it step back, as lessons do in the week and the list */
+.mday.is-dim .mdots, .mday.is-dim .mcount { opacity: 0.22; }
+.mday.is-today { box-shadow: var(--edge), 0 0 0 1px var(--accent-line); }
+.mday .mnum { font-size: var(--fs-13); font-weight: 600; }
+.mday.is-today .mnum { color: var(--accent-text); }
+.mdots { display: flex; flex-wrap: wrap; gap: 3px; }
+.mdots span { width: 6px; height: 6px; border-radius: 50%; background: var(--c, var(--t3)); }
+.mcount { font-size: var(--fs-12); color: var(--t2); }
+/* Narrow cells hide the word only visually: it stays part of the cell's name for screen readers. */
+.mword { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 768px) { .mword { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; } }
+.month .legend-tip { margin-top: var(--sp-3); }
+.month[data-dir="next"] { --vt-x: 32px; }
+.month[data-dir="prev"] { --vt-x: -32px; }
+.month-grid.is-entering { animation: week-in 420ms var(--ease-out); }
+.month-head h2.is-entering { animation: vt-label-in 360ms var(--ease-out); }
+@media (min-width: 768px) { .mday { min-height: 88px; padding: 10px; } .mdots span { width: 8px; height: 8px; } }
+
+/* ================= subject progress ================= */
+.subjects { list-style: none; margin: 0; padding: var(--sp-3) 0 var(--sp-5); display: grid; gap: var(--sp-2); }
+.subj-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--s2);
+  box-shadow: var(--edge);
+}
+.subj-row .sw { width: 10px; height: 10px; border-radius: 50%; background: var(--sw); }
+.subj-name { font-size: var(--fs-15); font-weight: 600; overflow-wrap: anywhere; }
+.subj-meta + .subj-meta { color: var(--t3); }
+.subj-meta { grid-column: 2 / -1; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
+.ptypes { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--sp-2); margin-top: var(--sp-1); }
+.ptype {
+  display: grid; gap: 6px; padding: 8px 10px; border: 0; border-radius: 12px;
+  background: var(--s3); color: var(--t1); font: inherit; text-align: left; cursor: pointer;
+  transition: background-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.ptype[aria-expanded="true"] { background: var(--s4); box-shadow: inset 0 0 0 1px var(--line-2); }
+.ptype-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
+.ptype-name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ptype-n { flex: none; color: var(--t2); }
+.ptype .track, .ptype .track .fill { display: block; }
+.meet-panel { grid-column: 2 / -1; padding-top: var(--sp-2); }
+.meet-panel[hidden] { display: none; }
+.meet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-13); color: var(--t3); }
+.meet-list { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--sp-2) 0 0; padding: 0; list-style: none; }
+.meet {
+  display: inline-flex; align-items: baseline; gap: 6px; min-height: 30px; padding: 5px 10px; border: 0;
+  border-radius: var(--r-pill); background: transparent; box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--t3); font: inherit; font-size: var(--fs-12); font-variant-numeric: tabular-nums;
+}
+.meet b { color: var(--t2); font-weight: 600; }
+.meet.is-done { background: var(--s3); box-shadow: none; color: var(--t2); }
+.meet.is-done b { color: var(--t1); }
+button.meet { cursor: pointer; transition: background-color var(--dur-fast); }
+@media (hover: hover) and (pointer: fine) { .ptype:hover, button.meet:hover { background: var(--s4); } }
+.subj-row .track .fill { background: var(--t2); transition: none; }
+.subj-n { font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }

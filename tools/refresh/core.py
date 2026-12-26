@@ -25,7 +25,7 @@ VOLUNTEER_STATE_FILE = 'volunteer-state.json'
 # and each project runner keep these in a file of their own (--faculty-state): every line meets its own walls.
 LINE_KEYS = ('faculties', 'blocks', 'pacing')
 # Lines that change on every run without the plan changing.
-VOLATILE = ('X-PLAN-GENERATED', 'DTSTAMP', 'X-PLAN-UPDATED')
+VOLATILE = re.compile(r'X-PLAN-(?:GENERATED|UPDATED):[0-9]{8}|DTSTAMP:[0-9]{8}T[0-9]{6}Z')
 
 
 class Blocked(Exception):
@@ -288,7 +288,10 @@ def sha256(data):
 
 
 def _stable(ics):
-    return [l for l in ics.replace('\r\n', '\n').split('\n') if not l.startswith(VOLATILE)]
+    # Only a line that is nothing but its date is left out, and never one a folded line follows: anything else hidden
+    # there would be published without being part of the plan the volunteers agree on.
+    lines = ics.replace('\r\n', '\n').split('\n')
+    return [l for l, after in zip(lines, lines[1:] + ['']) if not VOLATILE.fullmatch(l) or after[:1] in (' ', '\t')]
 
 
 def plan_hash(ics):
@@ -322,11 +325,11 @@ def validate(ics, code, tid, previous=None, max_loss=0.4):
         path.parent.mkdir()
         path.write_bytes(ics.encode('utf-8'))
         try:
-            build.load_term(path)
+            build.load_publishable(path)
         except build.BuildError as err:
             return False, str(err).replace(str(path), f'{tid}/{code}.ics')
     first, last = term_window(tid)
-    starts = re.findall(r'BEGIN:VEVENT.*?DTSTART[^:\r\n]*:(\d{8})', ics, re.S)
+    starts = re.findall(r'^DTSTART[^:\r\n]*:(\d{8})', ics.partition('BEGIN:VEVENT')[2], re.M)
     inside = sum(first <= d <= last for d in starts)
     if starts and inside * 2 < len(starts):
         return False, f'most lessons fall outside the term ({min(starts)}..{max(starts)}): the faculty shows another semester'
@@ -340,6 +343,17 @@ def validate(ics, code, tid, previous=None, max_loss=0.4):
 def clip_to_term(ics, tid):
     """The calendar text without lessons dated outside the term's window (see build.clip_to_term)."""
     return build.clip_to_term(ics.encode('utf-8'), tid).decode('utf-8')
+
+
+def other_semester(ics, tid, ahead=False):
+    """True when a converted page shows another semester than `tid`: it has no lesson in the months only this term has
+    (February and September belong to both), and it either already shows a later term or, for the coming term, simply
+    has none yet. Asked before clip_to_term, which would leave a few February exams, or nothing, to be filed."""
+    _, last = term_window(tid)
+    year = int(tid[:4])
+    own = (f'{year}1001', f'{year + 1}0131') if tid.endswith('zima') else (f'{year + 1}0301', f'{year + 1}0831')
+    starts = re.findall(r'^DTSTART[^:\r\n]*:(\d{8})', ics.partition('BEGIN:VEVENT')[2], re.M)
+    return not any(own[0] <= d <= own[1] for d in starts) and (ahead or any(d > last for d in starts))
 
 
 def to_crlf(text):
@@ -417,6 +431,15 @@ class State:
     @property
     def faculties(self):
         return self.data['faculties']
+
+    def hand_over(self, tid):
+        """`tid` is the running semester now: what was kept under CODE@tid while it was the coming one becomes the
+        group's own entry (its check, its change, its page), or is dropped when no plan of it was filed."""
+        for key in [k for k in self.groups if k.endswith('@' + tid)]:
+            entry, code = self.groups.pop(key), key.partition('@')[0]
+            if (isinstance(entry, dict) and entry.get('term') == tid and entry.get('checked')
+                    and (self.groups.get(code) or {}).get('term') != tid):
+                self.groups[code] = entry
 
     def fresh(self, code, now, hours, tid=None, floor=None):
         """True when the group was checked recently enough to skip. False when the checked

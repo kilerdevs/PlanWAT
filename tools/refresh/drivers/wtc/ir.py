@@ -34,7 +34,7 @@ def rows_of(words, tol=2.5):
     return rows
 
 
-def extract(path, base_year):
+def extract(path, base_year):  # noqa: C901
     """(bands, blocks) of one Plansoft PDF. Months IX-XII fall in `base_year`,
     I-II in the next one; a band is kept only when its dates step by 7 days
     and the first one matches the band's weekday."""
@@ -107,4 +107,9 @@ def extract(path, base_year):
                 if ok:
                     bands.append({'page': pi, 'day': daytoks[0][4],
                                   'y': r[0][1], 'dates': dates})
+    # a weekday cut by a page break: its rows on the next page keep the dates printed on the page before
+    for page, day in sorted({(bl['page'], bl['day']) for bl in blocks} - {(b['page'], b['day']) for b in bands}):
+        before = [b for b in bands if b['day'] == day and b['page'] < page]
+        if before:
+            bands.append(dict(before[-1], page=page, y=0))
     return bands, blocks

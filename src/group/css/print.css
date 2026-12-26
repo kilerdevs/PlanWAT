@@ -1,0 +1,79 @@
+/* ---------- print / "Zapisz jako PDF": the shown week as a plain A4 sheet ---------- */
+@page { size: A4; margin: 0; } /* no margin box, so the browser prints no URL/date header; the body pads instead */
+@media print {
+  .week { min-height: 0; }
+  :root:root:root {
+    --hl: 0, 0, 0; --bg: #fff; --s1: #fff; --s2: #fff; --s2-hover: #fff; --s3: #f2f2f2; --s4: #e5e5e5;
+    --t1: #111; --t2: #444; --t3: #555; --past-1: #111; --past-2: #444; --line: #ddd; --accent-text: #0a5ec0;
+    color-scheme: light;
+  }
+  html, body { background: #fff !important; }
+  /* clone: a list of many pages keeps its margins on every one of them */
+  body { padding: 10mm 14mm 8mm; -webkit-box-decoration-break: clone; box-decoration-break: clone; font-size: 9.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  *, *::before, *::after { animation: none !important; transition: none !important; box-shadow: none !important; text-shadow: none !important; }
+  .rv, .enter, .hero-intro { transform: none !important; opacity: 1 !important; }
+
+  /* what a sheet of paper does not need */
+  .page::before, .backlink, .semprog-top, .semprog .track, .tools, .notice, .viewbar, .live, .skel, .hint, .themeswitch, .toast, .todaypill,
+  .bar .round, .weekbtn .i, .month-head .round, #progress, .legend-tip, .gap, .daymap, .count, .today-pill, .colbg,
+  .st, .dur, .tick, .room .i, .room svg, .bar::before, .legend, .footwrap, .past-toggle, .rel { display: none !important; }
+  .wrap { max-width: none; padding-left: 0; padding-right: 0; margin: 0; }
+
+  /* header: group, term and facts on three quiet lines */
+  .hero { display: block; margin: 0 0 4mm; padding: 0; }
+  .title { font-size: 20pt; line-height: 1.1; letter-spacing: -0.02em; margin: 0; }
+  .sub { font-size: 10pt; color: #444; margin: 1mm 0 0; }
+  .facts { display: flex; flex-wrap: wrap; gap: 0 6mm; margin: 2mm 0 0; font-size: 8.5pt; color: #555; }
+  .facts > div { display: flex; gap: 1.5mm; }
+  .facts > div::before { content: none !important; }
+  .facts dt { color: #777; }
+  .facts dd { margin: 0; }
+  .semprog { margin: 2mm 0 0; }
+  .semdates { margin: 0; font-size: 8.5pt; color: #555; }
+  .semdates dt { position: static; display: inline; width: auto; height: auto; overflow: visible; clip: auto; margin-right: 1.5mm; color: #777; }
+  .semdates dd { display: inline; }
+
+  /* the shown week as the sheet's heading */
+  .bar, .bar-inner { position: static; height: auto; min-height: 0; padding: 0; margin: 0 0 1mm; background: none; }
+  .bar-inner { margin: 0; }
+  #weekBody { margin-top: 0; padding-top: 0; }
+  .bar-inner { display: block; padding: 0 0 2mm; }
+  .navcenter { display: flex; align-items: baseline; gap: 4mm; }
+  .weekbtn { display: inline-flex; gap: 1.2mm; margin: 0; width: auto; min-width: 0; height: auto; overflow: visible; padding: 0; background: none; border: 0; font-size: 13pt; font-weight: 700; color: #111; }
+  .weekmeta { font-size: 9pt; color: #555; }
+
+  /* days: heading with a rule, then dense rows; a day never splits from its heading */
+  /* the view on the screen is the one that prints */
+  body:not([data-view="list"], [data-view="month"]) .week { display: block; }
+  .week, .agenda, .month { margin: 0; padding: 0; gap: 0; }
+  .agenda > * { max-width: none; }
+  .month { break-inside: avoid; }
+  .month-grid { gap: 0; }
+  .mday { min-height: 24mm; border: 0.5pt solid #ddd; border-radius: 0; }
+  .day { display: block; margin: 0 0 2.6mm; padding: 0; break-inside: avoid; opacity: 1 !important; }
+  .dayhead { display: flex; align-items: baseline; gap: 2mm; padding: 0 0 1mm; margin: 0; border-bottom: 1.1pt solid #111; break-after: avoid; }
+  .dow { font-size: 11.5pt; font-weight: 700; letter-spacing: 0; }
+  .date { font-size: 9.5pt; color: #444; }
+  .empty-day { margin-left: auto; font-size: 8.5pt; color: #777; }
+  .day.is-empty { margin-top: 0; }
+  .group { padding: 0; margin: 0; background: none !important; border-radius: 0; }
+  .lesson, .lesson.is-now, .lesson.is-done, .lesson.flash {
+    display: grid; grid-template-columns: 23mm 1.1mm minmax(0, 1fr); column-gap: 2.5mm; align-items: baseline;
+    padding: 1.1mm 0; margin: 0; border-radius: 0; background: none !important; border-bottom: 0.5pt solid #ddd; break-inside: avoid;
+  }
+  .group > .lesson:last-child { border-bottom: 0; }
+  .time { display: flex; flex-direction: row; align-items: baseline; gap: 0; padding: 0; white-space: nowrap; }
+  .time b { font-size: 10pt; font-weight: 700; color: #111; }
+  .time .end { font-size: 9pt; color: #555; }
+  .time .end::before { content: '\2013'; }
+  .cap, .day.is-past .cap, .lesson.is-done .cap { align-self: stretch; width: 1.1mm; min-height: 0; border-radius: 0.6mm; opacity: 1 !important; background: var(--c) !important; }
+  .cap::after { display: none; }
+  .info { display: grid; grid-template-columns: minmax(0, 1fr) 38mm 32mm; column-gap: 3mm; align-items: baseline; padding: 0; }
+  .subj { grid-column: 1; padding: 0; margin: 0; border: 0; background: none; font: inherit; font-size: 10.5pt; font-weight: 600; text-align: left; color: #111; cursor: default; }
+  .type { grid-column: 2; grid-row: 1; margin: 0; font-size: 8.5pt; color: #555; }
+  .meta { grid-column: 3; grid-row: 1; justify-content: flex-end; margin: 0; font-size: 9.5pt; font-weight: 600; text-align: right; }
+  .room a, .room { color: #111; text-decoration: none; border: 0; }
+
+  /* a quiet colophon, so a printed sheet says where it came from */
+  .page::after { content: 'Nieoficjalny plan zajęć · PlanWAT · zmiany i terminy dodatkowe sprawdzaj w e-dziekanacie'; display: block; margin-top: 2mm; padding-top: 1.5mm; border-top: 0.5pt solid #ccc; font-size: 7.5pt; color: #777; }
+}

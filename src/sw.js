@@ -29,11 +29,19 @@ function save(req, res) {
 }
 
 function saved(req, loose) {
-  return caches.open(CACHE).then(function (c) { return c.match(req, { ignoreSearch: !!loose }); });
+  return caches.open(CACHE).then(function (c) {
+    /* a page's own entry first: older versions saved some under an address with a query, and those are never refreshed */
+    return (loose ? c.match(req.url.split(/[?#]/)[0]) : Promise.resolve())
+      .then(function (hit) { return hit || c.match(req, { ignoreSearch: !!loose }); });
+  });
 }
 
 function networkFirst(req, loose) {
-  var network = fetch(req).then(function (res) { save(req, res); return res; });
+  var network = fetch(req).then(function (res) {
+    save(req, res);
+    /* a server in trouble is no better than no network */
+    return res.status < 500 ? res : saved(req, loose).then(function (hit) { return hit || res; });
+  });
   network.catch(function () {}); /* handled below; keeps a late failure from being reported as unhandled */
   var slow = new Promise(function (resolve) { setTimeout(resolve, TIMEOUT); })
     .then(function () { return saved(req, loose); })
@@ -123,7 +131,8 @@ self.addEventListener('message', function (e) {
     try {
       var url = new URL(u, self.location);
       if (url.origin !== self.location.origin || url.href.indexOf(SCOPE) !== 0) return;
-      if (urls.indexOf(url.href) < 0) urls.push(url.href);
+      var clean = url.href.split(/[?#]/)[0];  /* one entry per page, as in save() */
+      if (urls.indexOf(clean) < 0) urls.push(clean);
     } catch (err) { /* not a URL worth saving */ }
   });
   caches.open(CACHE).then(function (c) {

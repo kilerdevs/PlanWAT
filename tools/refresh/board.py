@@ -123,7 +123,9 @@ class GitStore:
             try:
                 text = self._git('cat-file', 'blob', f'{sha}:doc.json')
                 doc = json.loads(text) if len(text) <= MAX_DOC else None
-            except (StoreError, ValueError):
+            except StoreError:
+                continue  # git failed here, not the doc: remembered as empty, the next swap would wipe the slot
+            except ValueError:
                 doc = None
             self.cache[name] = (sha, doc if isinstance(doc, dict) else None)
 

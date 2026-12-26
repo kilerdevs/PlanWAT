@@ -10,7 +10,7 @@ from buildcore.assets import finish
 from buildcore.common import FACULTIES, MONTHS_SHORT, REPO_URL, SITE_NAME, STATUS_DIR, _ago, _day_label, _local, _tz, count, faculty_of, plural, plural_grup, plural_wydzialy
 from buildcore.seo import seo_head
 
-__all__ = ['CHANGE_DAYS', 'CHEVRON', 'COVERAGE_COLORS', 'COVERAGE_DAYS', 'FRESH_BUCKETS', 'FRESH_NONE', 'FRESH_NOPLAN', 'GRAPH_LEGEND', 'LIST_LEN', 'RUN_CAUSES', 'RUN_EVENTS', 'RUN_RESULTS', 'SERVER_TONE', 'STATUS_DESCRIPTION', 'STATUS_TITLE', 'TONE_RANK', '_bar_rects', '_changes_label', '_coverage_chart', '_fac_node', '_facs', '_faculties_done', '_group_list', '_state_groups', '_status_faculties', '_status_graph', '_status_link', '_status_parts', '_status_section', '_status_servers', '_strs', '_swatch', '_valid_run', 'count_up', 'count_up_rules', 'crawl_skipped', 'faculty_notes', 'latest_label', 'load_coverage', 'load_refresh_state', 'load_runs', 'minutes_label', 'plan_stats', 'render_coverage', 'render_plan_stats', 'render_skipped', 'render_status', 'render_status_runs', 'run_event', 'run_explanation', 'run_minutes', 'run_result_label', 'run_servers', 'run_tone', 'run_when', 'runner_role', 'runner_share', 'runner_state', 'share_parts', 'utc_moment']
+__all__ = ['CHANGE_DAYS', 'CHEVRON', 'COVERAGE_COLORS', 'COVERAGE_DAYS', 'FRESH_BUCKETS', 'FRESH_NONE', 'FRESH_NOPLAN', 'GRAPH_LEGEND', 'LIST_LEN', 'RUN_CAUSES', 'RUN_EVENTS', 'RUN_RESULTS', 'SERVER_TONE', 'STATUS_DESCRIPTION', 'STATUS_TITLE', 'TONE_RANK', '_bar_rects', '_changes_label', '_coverage_chart', '_fac_node', '_facs', '_faculties_done', '_group_list', '_state_groups', '_status_faculties', '_status_graph', '_status_link', '_status_parts', '_status_section', '_status_servers', '_strs', '_swatch', '_valid_run', 'count_up', 'count_up_rules', 'crawl_skipped', 'faculty_notes', 'latest_label', 'load_coverage', 'load_refresh_state', 'load_runs', 'minutes_label', 'plan_stats', 'published_state', 'render_coverage', 'render_plan_stats', 'render_skipped', 'render_status', 'render_status_runs', 'run_event', 'run_explanation', 'run_minutes', 'run_result_label', 'run_servers', 'run_tone', 'run_when', 'runner_role', 'runner_share', 'runner_state', 'share_parts', 'utc_moment']
 
 
 def _state_groups(path):
@@ -41,6 +41,19 @@ def load_refresh_state(path):
                 entry[field] = theirs
         groups[target] = entry
     return groups
+
+
+def published_state(refreshed, current):
+    """{group: its refresh entry for the term the site shows}. The coming semester is refreshed side by side under
+    GROUP@term, and a group's page moves to it before the crawler makes it the group's own entry."""
+    out = {}
+    for group, term in current.items():
+        own = refreshed.get(group)
+        if isinstance(own, dict) and own.get('term') not in (None, term.term_id):
+            own = None
+        ahead = refreshed.get(f'{group}@{term.term_id}')
+        out[group] = own or (ahead if isinstance(ahead, dict) else {})
+    return out
 
 
 STATUS_TITLE = f'Odświeżanie planów · {SITE_NAME}'
@@ -756,19 +769,20 @@ def crawl_skipped(refreshed, current):
     """The groups the crawler kept on an older calendar (tools/refresh marks them in refresh-state.json): a new one it
     refused, or a page the faculty took down. In the shape overlay() reports, for render_skipped."""
     out = []
-    for group, entry in sorted(refreshed.items()):
+    for key, entry in sorted(refreshed.items()):
         if not isinstance(entry, dict):
             continue
+        group, _, ahead = str(key).partition('@')
         term = getattr(current.get(group), 'term_id', None)
         for mark, why in (('rejected', None), ('gone', 'wydział już nie publikuje tej grupy (strona zwraca 404)')):
             m = entry.get(mark)
             if not isinstance(m, dict):
                 continue
-            if group in current and m.get('term') not in (None, term):
+            if group in current and (m.get('term') or ahead or term) != term:
                 continue  # a mark from another term than the one published
             if group not in current and mark == 'gone':
                 continue  # never published: nothing kept, nothing to tell
-            out.append({'group': group, 'term': str(m.get('term') or term or ''),
+            out.append({'group': group, 'term': str(m.get('term') or ahead or term or ''),
                         'why': why or str(m.get('why') or ''), 'kept': group in current})
     return out
 

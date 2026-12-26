@@ -223,6 +223,35 @@ def split_cells(row):
     return TD_RE.findall(row)
 
 
+SPAN_RE = re.compile(r'\b(col|row)span\s*=\s*"?(\d+)', re.I)
+
+
+def unmerge(rows):
+    """Rows of cells with every merged cell repeated in each column and row it covers, as a browser lays the table out:
+    WEL and WML merge a class that repeats in the next weeks (colspan) or lesson blocks (rowspan) into one cell. The
+    weekday label holds its column but is not repeated: a lesson row starts with its slot."""
+    held = {}  # column -> [rows still covered, the cell or None]
+    for row in rows:
+        out, cells, col = [], iter(row), 0
+        while True:
+            if held.get(col, (0,))[0]:
+                held[col][0] -= 1
+                if held[col][1]:
+                    out.append(held[col][1])
+                col += 1
+                continue
+            cell = next(cells, None)
+            if cell is None:
+                break
+            span = {k.lower(): min(int(n), 60) for k, n in SPAN_RE.findall(cell[0])}
+            below = None if DAY_RE.match(clean_text(cell[1])) else cell
+            for _ in range(span.get("col", 1)):
+                out.append(cell)
+                held[col] = [span.get("row", 1) - 1, below]
+                col += 1
+        yield out
+
+
 SETTLEMENT_RE = re.compile(
     r"^([A-Za-z\u0100-\u017f\ufffd./]+)\s+(\d+)\s*$")
 MULTI_SETTLEMENT_RE = re.compile(
@@ -257,18 +286,19 @@ SUBJECT_HEAD_RE = _SubjectHead()
 DATE_RE = re.compile(r"^(\d\d?)\s+([XVI]+)$")
 SLOT_RE = re.compile(r"^(\d+)\s*-\s*(\d+)$")
 DAY_RE = re.compile(r"^(pon|wt|(\ufffd|\u015b)r|czw|pt|sob|niedz)\.$", re.I)
+TOPIC_RE = re.compile(r"^T-?\d+(\.\d+)?\s?[A-Z\u0106]")
 UPDATE_RE = re.compile(r"Data aktualizacji:\s*(\d+)\.(\d+)\.(\d+)")
 SHORT_SHAPE_RE = re.compile(r"^[A-Za-z\u0100-\u017f\ufffd. ]+$")
 
 
 def repair_type(typ):
     """A damaged/non-ASCII char in the (type) position can only be 'ć'."""
-    if typ and not typ.isascii():
+    if typ == "\ufffd":
         return "\u0107"
     return typ
 
 
-def parse_page(path):
+def parse_page(path):  # noqa: C901
     with open(path, "rb") as f:
         raw = f.read()
     try:
@@ -286,7 +316,7 @@ def parse_page(path):
     date_blocks = []   # (day, [date-or-None x N])
     week_rows = []     # (block_index, slot, [cell-html x N])
     legends = []       # (short, full-or-None) in document order
-    split = [split_cells(r) for r in rows]
+    split = list(unmerge(map(split_cells, rows)))
     # The IOE site prints a transposed grid: every row starts with the
     # weekday and the lesson rows carry the time slot in the second cell
     # ([day, slot, spacer, week cells..., legend, full]), while each
@@ -331,10 +361,10 @@ def parse_page(path):
                          "row skipped")
                     continue
                 week_rows.append((bi, "%s-%s" % mslot.groups(),
-                                  [c for _, c in cells[3:mi]]))
+                                  [c for _, c in cells[2:mi]]))
                 continue
             dates = []
-            for _, c in cells[3:mi]:
+            for _, c in cells[2:mi]:
                 m = DATE_RE.match(clean_text(c))
                 if m and m.group(2) in ROMAN_MONTH:
                     dates.append((int(m.group(1)), ROMAN_MONTH[m.group(2)]))
@@ -426,20 +456,20 @@ def looks_like_person(full):
 # Academic and military titles only. The wider TITLE_WORDS also holds words like "st" and "wat",
 # which open real room names ("ST.nr 1(PWC2)"), so they cannot decide whether a room is a person.
 ROOM_TITLES = {"dr", "dra", "drem", "hab", "prof", "inż", "inz", "mgr", "lic", "płk", "ppłk", "mjr", "kpt", "por",
-               "ppor", "gen", "bryg", "rez", "ucz"}
+               "ppor", "gen", "bryg", "rez", "ucz", "plk", "pplk", "chor", "sierż", "kmdr"}
 
 
 # A lecturer alias the converter failed to split off the room: initial(s) glued to a capitalised surname
 # ('AKowalski'). A real room never has two capitals followed by a run of lowercase letters ('Teams', '314 S',
 # 'ST.nr 1(PWC2)'); U+FFFD stands in for a letter lost to the page's code page.
 _UP, _LOW = 'A-ZĄĆĘŁŃÓŚŹŻ', 'a-ząćęłńóśźż'
-ALIAS_RE = re.compile(rf'[{_UP}�]{{1,2}}[{_UP}][{_LOW}�]{{3,}}(?:-[{_UP}][{_LOW}�]+)?')
+ALIAS_RE = re.compile(rf'[{_UP}�]{{1,2}}[{_UP}][{_LOW}�]{{2,}}(?:-[{_UP}][{_LOW}�]+)?')
 
 
 def names_person(part):
     """True for 'dr inż. Kowalski Jan' (leading title(s) followed by a capitalised name) and for a bare
     lecturer alias such as 'AKowalski'."""
-    if ALIAS_RE.fullmatch(part.strip()):
+    if ALIAS_RE.fullmatch(part.strip()) or NOTE_TITLED.search(part):
         return True
     toks = [t for t in re.split(r"[\s.()]+", part.strip()) if t]
     i = 0
@@ -459,8 +489,8 @@ def public_room(room):
 
 
 # A title (or a run of them) followed by a capitalised name anywhere in a note: the same rule as build.py's _TITLED.
-NOTE_TITLED = re.compile(r"(?<!\w)(?:(?i:" + "|".join(sorted(ROOM_TITLES, key=len, reverse=True)) + r")[\s.()]+)+"
-                         rf"(?=[{_UP}])")
+NOTE_TITLED = re.compile(r"(?<!\w)(?:(?i:" + "|".join(sorted(ROOM_TITLES, key=len, reverse=True)) + r")[\s.()]+"
+                         r"(?:(?i:dypl|arch|n|nauk|med)[\s.()]+)*)+" rf"(?=[{_UP}])")
 
 
 def public_note(note):
@@ -545,7 +575,7 @@ def looks_like_groups(text):
                for tok in text.split(";") if tok.strip())
 
 
-def learn_shorts(week_rows, subj_type_lect, resolve):
+def learn_shorts(week_rows, subj_type_lect, resolve):  # noqa: C901
     """(subject, type) cells carry lecturer short(s) -> map short to names.
 
     Lecturer slot is segs[2] in WLO 4-seg cells [SUBJ, groups, short,
@@ -616,7 +646,38 @@ def match_alias(slot_text, alias):
     return out
 
 
-def parse_lessons(date_blocks, week_rows, subjects, subj_type_lect,
+def column_years(dates, base_year):
+    """The year of each week column: a grid opening in August or later starts in base_year, any other (a summer plan)
+    in the next one, and the year turns where the months start over."""
+    years, year, last = [], None, 0
+    for date in dates:
+        if date:
+            month = date[1]
+            year = base_year + (month < 8) if year is None else year + (month < last)
+            last = month
+        years.append(year)
+    return years
+
+
+def grid_year(date_blocks, guess):
+    """The academic year in which the grid's dates fall on their weekdays. The footer's date alone misleads: a winter
+    plan printed in August, or last year's summer plan touched up in September, would move by a whole year."""
+    names = ("pon", "wt", "śr", "czw", "pt", "sob", "niedz")
+
+    def fits(base_year):
+        n = 0
+        for day, dates in date_blocks:
+            name = day.lower().rstrip(".").replace("\ufffd", "ś")
+            for date, year in zip(dates if name in names else (), column_years(dates, base_year)):
+                try:
+                    n += bool(date) and datetime.date(year, date[1], date[0]).weekday() == names.index(name)
+                except ValueError:
+                    pass
+        return n
+    return max((guess, guess - 1, guess + 1), key=fits)
+
+
+def parse_lessons(date_blocks, week_rows, subjects, subj_type_lect,  # noqa: C901
                   short_map, group, base_year, resolve, lect_alias=None,
                   ioe=False):
     lessons = []
@@ -630,12 +691,13 @@ def parse_lessons(date_blocks, week_rows, subjects, subj_type_lect,
             warn("week row outside any day block; skipped")
             continue
         dates = date_blocks[bi][1]
+        years = column_years(dates, base_year)
         for wi, c in enumerate(cells):
             if wi >= len(dates) or dates[wi] is None:
                 continue
             d, m = dates[wi]
             try:
-                dt = datetime.date(base_year + (0 if m >= 10 else 1), m, d)
+                dt = datetime.date(years[wi], m, d)
             except ValueError:
                 warn("bad date %d.%d; skipped" % (d, m))
                 continue
@@ -664,6 +726,10 @@ def parse_lessons(date_blocks, week_rows, subjects, subj_type_lect,
                         continue
                     lect_slot, room = segs[2], segs[3]
                     notes = segs[4:]
+                    if len(segs) == 4 and TOPIC_RE.match(room):  # ... / room or lecturer / topic
+                        notes, room = [room], ""
+                        if re.search(r"\d", lect_slot):
+                            lect_slot, room = None, lect_slot
                     positional = True
                 elif len(segs) >= 4:
                     # WIM cell: SUBJ(type) / room / lecturer(s) / note
@@ -746,11 +812,9 @@ def parse_lessons(date_blocks, week_rows, subjects, subj_type_lect,
                     typ = repair_type(segs[1].strip()) if len(segs) > 1 else ""
                     if not subj or not typ:
                         continue
-                    room = segs[-1] if len(segs) >= 3 else ""
-                    if len(segs) > 3 and segs[2] in short_map:
-                        lects_pre = list(short_map[segs[2]])
-                    else:
-                        lects_pre = None
+                    room = segs[2] if len(segs) >= 3 else ""
+                    notes = segs[3:]  # the topic code or a planner's note
+                    lects_pre = None
                     groups = []
                     wel = True
             if not subj or (not typ and not ioe):
@@ -930,8 +994,9 @@ def main(argv):
     faculty = (args.faculty or ("wel" if stem.startswith("WEL")
                                 else "wlo")).lower()
     group = args.grupa or stem
-    gfilter = group if re.match(r"^[A-Z0-9]+$", group) else None
-    if gfilter is None:
+    # its own page holds only its classes, also those listed under a joint military group
+    gfilter = group if group != stem and re.match(r"^[A-Z0-9]+$", group) else None
+    if not re.match(r"^[A-Z0-9]+$", group):
         warn("page %r is not a group page; including all lessons" % stem)
     date_blocks, week_rows, legends, updated = parse_page(args.input)
     subjects, subj_type_lect = build_tables(legends)
@@ -975,6 +1040,8 @@ def main(argv):
         warn("no update footer; assuming winter term of current year")
         now = datetime.date.today()
         base_year = now.year if now.month >= 9 else now.year - 1
+    if not args.year:
+        base_year = grid_year(date_blocks, base_year)
     lessons = parse_lessons(date_blocks, week_rows, subjects,
                             subj_type_lect, short_map, gfilter, base_year,
                             resolve, lect_alias, ioe=(faculty == "ioe"))

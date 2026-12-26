@@ -5,6 +5,7 @@ Forks are local bare repositories, so the whole fetch -> check -> vote -> file p
 import datetime as dt
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -288,10 +289,9 @@ class Harness(unittest.TestCase):
 
     def push_files(self, login, files, symlink=None):
         tree = Path(tempfile.mkdtemp(dir=self.tmp))
-        bundle.write_tree(tree, json.loads(files.pop('manifest.json')), {})
         for rel, raw in files.items():
             (tree / rel).parent.mkdir(parents=True, exist_ok=True)
-            (tree / rel).write_bytes(raw)
+            (tree / rel).write_bytes(raw.encode() if isinstance(raw, str) else raw)
         if symlink:
             os.symlink('/etc/passwd', tree / symlink)
         bundle.push(tree, f'{login}/PlanWAT', login, '', self.remote(login))
@@ -385,8 +385,12 @@ class BundleTest(Harness):
         self.assertIn('no answer in 300 s', err)
 
     def test_a_volatile_line_does_not_change_the_plan(self):
-        moved = SOURCE.replace('X-PLAN-GENERATED:', 'X-PLAN-GENERATED:1', 1)
+        moved = re.sub(r'X-PLAN-GENERATED:\d{8}', 'X-PLAN-GENERATED:20270101', SOURCE)
+        self.assertNotEqual(moved, SOURCE)
         self.assertEqual(core.plan_hash(moved), core.plan_hash(SOURCE))
+        # anything else such a line carries, and a line folded onto it, is part of the plan
+        for text in (moved.replace(':20270101', ':20270101x'), moved.replace(':20270101', ':20270101\r\n x')):
+            self.assertNotEqual(core.plan_hash(text), core.plan_hash(SOURCE))
         self.assertNotEqual(core.plan_hash(changed_plan()), core.plan_hash(SOURCE))
 
 
@@ -519,6 +523,22 @@ class StaleVoteTest(Harness):
         self.assertEqual(list(state['votes'][f'{CODE}@{TID}'].values())[0]['voters'], {'erin': '2026-10-20T12:20:00'})
 
 
+    def test_a_late_vote_does_not_make_an_older_plan_the_newest(self):
+        reg = registry(*self.PEERS, {'login': 'erin', 'trust': 'peer'})
+        at = lambda minutes: NOW + dt.timedelta(minutes=minutes)  # noqa: E731
+        self.offer('dave', ics=changed_plan('old'), ended=at(0))
+        self.offer('bob', ended=at(30))
+        self.offer('carol', ended=at(35))
+        self.offer('erin', ics=changed_plan('old'), ended=at(59))
+        self.collect(reg, at(60))
+        self.assertEqual(self.published(), changed_plan())
+        self.assertEqual(self.state()['strikes'], {})
+
+    def test_the_home_runners_check_of_the_coming_semester_counts_too(self):
+        home = {f'{CODE}@{TID}': {'term': TID, 'checked': '2026-08-20T12:30:00'}}
+        self.assertEqual(collect.last_seen(collect.empty_state(), home, f'{CODE}@{TID}'), '2026-08-20T12:30:00')
+
+
 class HealthTest(Harness):
     def test_a_refused_bundle_is_remembered_and_its_author_told_why(self):
         reg = registry({'login': 'bob', 'trust': 'peer'})
@@ -545,6 +565,7 @@ class HealthTest(Harness):
         self.offer('alice', ended=NOW + dt.timedelta(minutes=5), faculties={'wcy': {'blocked': False}})
         self.collect(reg, NOW + dt.timedelta(minutes=6))
         self.assertEqual(self.state()['volunteers']['alice']['blocked'], {})
+        self.assertNotIn('token_expires', self.state()['volunteers']['alice'])  # the new token has no expiry
 
     def test_a_fork_serving_a_huge_pack_is_cut_off(self):
         reg = registry({'login': 'bob', 'trust': 'peer'})
@@ -591,6 +612,31 @@ class RefusalTest(Harness):
         self.offer('alice', ended=NOW + dt.timedelta(hours=1))
         self.assertIn('end time', self.refused())
 
+    def test_the_last_bundle_of_a_semester_is_read_on_the_first_day_of_the_next(self):
+        ended = dt.datetime(2027, 2, 28, 23, 50)
+        self.offer('alice', ended=ended)
+        self.assertEqual(self.collect(self.reg, dt.datetime(2027, 3, 1, 0, 10))['refused'], {})
+        self.assertEqual(self.published(), changed_plan())
+
+    def test_times_and_text_that_cannot_be_kept_do_not_end_the_pass(self):
+        plan = core.plan_hash(changed_plan())
+        for n, odd in enumerate(({'started': None}, {'token_expires': '2027-01-01\ud800'}, {'groups': {
+                f'{CODE}@{TID}': {'status': 'changed', 'plan': plan, 'at': '0001-01-01T00:00:00+14:00'}}})):
+            with self.subTest(n):
+                (self.data / REL).write_bytes(SOURCE.encode('utf-8'))
+                self.offer('alice', ended=NOW + dt.timedelta(minutes=n), **odd)
+                summary = self.collect(self.reg, NOW + dt.timedelta(minutes=n))
+                self.assertEqual(len(summary['read']) + len(summary['refused']), 1)
+
+    def test_a_login_that_is_another_account_now_does_not_vote(self):
+        reg = registry({'login': 'alice', 'trust': 'trusted', 'id': 7})
+        for status, body, kind in ((200, b'{"id": 8}', 'refused'), (404, b'', 'refused'), (500, b'', 'error'),
+                                   (200, b'{"id": 7}', 'ok')):
+            self.offer('alice')
+            with mock.patch.object(collect.registry_reader, 'http_get', lambda *a, **k: (status, body)):
+                self.assertEqual(self.collect(reg)['rows'][0]['result'], kind)
+        self.assertEqual(self.published(), changed_plan())
+
     def test_a_term_that_is_not_running(self):
         body = {'groups': {f'{CODE}@2030-31-zima': {'status': 'unchanged', 'plan': '0' * 64, 'at': NOW.isoformat()}}}
         self.offer('alice', status='unchanged', **body)
@@ -602,7 +648,7 @@ class RefusalTest(Harness):
                                                    'ended': NOW.isoformat(), 'groups': {}})}
         self.push_files('alice', dict(tree_files), symlink='timetables')
         self.assertIn('not a plain file', self.refused())
-        self.push_files('alice', {**tree_files, 'run.sh': b'echo hi'})
+        self.push_files('alice', {**tree_files, 'run.sh': b'echo hi'})  # its name is quoted wherever it is told
         self.assertIn('not a manifest or a calendar', self.refused())
 
     def test_a_calendar_the_manifest_does_not_mention(self):
@@ -634,6 +680,19 @@ class RefusalTest(Harness):
                                                        'at': NOW.isoformat()}})
         self.assertEqual(self.collect(self.reg)['changed'], [])
         self.assertEqual(self.published(), SOURCE)
+
+
+class RevertTest(Harness):
+    def test_a_revert_leaves_the_newer_plan_somebody_else_published(self):
+        reg = registry({'login': 'alice', 'trust': 'trusted'}, {'login': 'zoe', 'trust': 'trusted'})
+        self.offer('alice')
+        self.collect(reg)
+        later = NOW + dt.timedelta(hours=1)
+        self.offer('zoe', ics=changed_plan('newest'), ended=later)
+        self.collect(reg, later)
+        self.assertEqual(collect.revert(self.data / core.VOLUNTEER_STATE_FILE, self.data, 'alice',
+                                        '2026-10-20T00:00:00', later), [])
+        self.assertEqual(self.published(), changed_plan('newest'))
 
 
 class CoordinatorHardeningTest(Harness):
@@ -1065,6 +1124,34 @@ class RunnerTest(unittest.TestCase):
             self.assertFalse(synced[-1][3])
             self.assertNotIn('--resume-since', calls[0][0])
 
+    def test_a_pass_cut_off_while_pushing_only_pushes(self):
+        calls, _ = self.crawl()
+        window = assign.window_of(core.now_utc())
+        (self.tmp / 'outcomes.json').write_text(json.dumps({'window': window, 'groups': {}}))
+        self.status.set(state='crawling', window=window)
+        with mock.patch.object(runner.registry, 'fetch_verified', side_effect=runner.registry.Unavailable('no network yet')):
+            runner.run_pass(self.cfg, self.status)  # right after the restart: the window must not be forgotten
+        self.assertEqual(self.status.data['state'], 'waiting')
+        runner.run_pass(self.cfg, self.status)
+        self.assertEqual([Path(cmd[1]).name for cmd, _ in calls], ['bundle.py'])
+        self.assertEqual((self.status.data['state'], self.status.data['cut_off']), ('done', None))
+
+    def test_a_resumed_pass_finds_again_what_it_had_not_reported(self):
+        data = self.tmp / 'data'
+        folder = data / 'timetables' / TID
+        folder.mkdir(parents=True)
+        for code in ('AAA', 'BBB'):
+            (folder / f'{code}.ics').write_text('old')
+        git('init', '-q', cwd=data)
+        who = ('-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false')
+        git(*who, 'add', '-A', cwd=data)
+        git(*who, 'commit', '-qm', '1', cwd=data)
+        for code in ('AAA', 'BBB', 'CCC'):
+            (folder / f'{code}.ics').write_text('new')
+        (self.tmp / 'outcomes.json.partial').write_text(json.dumps({f'AAA@{TID}': {'status': 'changed'}}))
+        runner.sync_data(self.tmp, 'x/y', 1, True)
+        self.assertEqual({p.stem: p.read_text() for p in folder.iterdir()}, {'AAA': 'new', 'BBB': 'old'})
+
     def test_a_status_that_cannot_be_written_does_not_end_the_loop(self):
         self.addCleanup(signal.signal, signal.SIGTERM, signal.getsignal(signal.SIGTERM))
         self.addCleanup(signal.signal, signal.SIGINT, signal.getsignal(signal.SIGINT))
@@ -1189,6 +1276,31 @@ class WizardTest(unittest.TestCase):
         with mock.patch.object(wizard.registry, 'fetch_verified', lambda *a, **k: (reg, b'', 'b' * 40, 'kilerdevs')):
             wizard.Wizard(args, out=out).registry_entry('alice', 'alice/PlanWAT', [])
         self.assertIn('rejestr zna Twój fork jako alice/Other', out.getvalue())
+
+    def test_an_env_that_cannot_be_read_is_never_written_over(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        env = tmp / '.env'
+        env.write_text('PLANWAT_CRAWLER_IMAGE=ghcr.io/x@sha256:abc\n')
+        out = io.StringIO()
+        with mock.patch('sys.stdout', out), mock.patch.object(wizard.Path, 'read_text', side_effect=PermissionError(13, 'no')):
+            code = wizard.main(['--env', str(env), '--login', 'alice', '--token', 'github_pat_x', '--faculties', '',
+                                '--auto-update', 'off', '--skip-github-checks', '--non-interactive'])
+        self.assertEqual((code, env.read_text()), (1, 'PLANWAT_CRAWLER_IMAGE=ghcr.io/x@sha256:abc\n'))
+        self.assertIn('Nie mogę odczytać', out.getvalue())
+
+    def test_githubs_hourly_limit_is_not_a_missing_account_or_fork(self):
+        args = mock.Mock(skip_github_checks=False, upstream='kilerdevs/PlanWAT', login='alice', fork='alice/PlanWAT',
+                         interactive=False, faculties=None)
+        out = io.StringIO()
+        with mock.patch.object(wizard.doctor, 'get_json', lambda *a: (403, None)):
+            setup = wizard.Wizard(args, out=out)
+            self.assertEqual((setup.login(''), setup.fork('alice', '')), ('alice', 'alice/PlanWAT'))
+        with mock.patch.object(wizard.doctor, 'probe_faculties', lambda: {'wcy': 'blocked'}), \
+                mock.patch.object(wizard.registry, 'fetch_verified', lambda *a: (registry(), b'', 'b' * 40, 'x')):
+            setup.registry_entry('alice', 'alice/PlanWAT', setup.faculties())
+        self.assertIn('nie widać żadnego wydziału', out.getvalue())
+        self.assertNotIn('issues/new', out.getvalue())
 
     def test_the_links_are_prefilled(self):
         self.assertIn('target_name=alice', wizard.token_url('alice', 'alice/PlanWAT'))
@@ -1409,6 +1521,16 @@ class ManageTest(unittest.TestCase):
             self.assertIn('nie udało się potwierdzić', repo.verified('c' * 40, tries=3, sleep=slept.append))
         self.assertEqual(len(slept), 2)
         self.assertEqual(self.repo.verified('c' * 40), '')  # unsigned test repositories are not asked about
+
+    def test_the_registry_keeps_the_number_of_each_account(self):
+        repo = manage.Repo(self.work, sign=False, verify=True)
+        reg = assign.check_registry(self.registry({'login': 'alice'}, {'login': 'bob', 'id': 5}))
+        repo.fill_ids(reg, lambda url: (200, b'{"id": 7}'))
+        self.assertEqual([v['id'] for v in assign.check_registry(reg)['volunteers']], [7, 5])
+        with self.assertRaisesRegex(manage.SaveError, 'nie zna konta carol'):
+            repo.fill_ids(assign.check_registry(self.registry({'login': 'carol'})), lambda url: (404, b''))
+        with self.assertRaises(assign.RegistryError):
+            assign.check_registry(self.registry({'login': 'alice', 'id': '7'}))
 
     def test_restoring_without_gh_is_an_answer_not_a_crash(self):
         with mock.patch.object(manage.shutil, 'which', lambda name: None):

@@ -4,6 +4,7 @@
 // horizon well past them. Rather than guess a margin, this asks MapLibre itself: on a copy of the live map's transform it
 // walks zoom, pitch, bearing and centre over the whole allowed range at screen sizes from a small phone to 5K, and
 // collects the tiles each view covers, plus the three parent levels the source cache may fetch while children load.
+// Zoom 14 is then cut to the campus and its surroundings (hasTile in src/campus.js): farther out the map draws zoom 13.
 //
 //   npm run build && node tools/map/coverage.js && python3 tools/map/vendor_map.py
 //
@@ -12,6 +13,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('@playwright/test');
+const { hasTile } = require('../../src/campus.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const PORT = 4199;
@@ -63,7 +65,7 @@ const SIZES = [[320, 568], [360, 640], [390, 844], [430, 932], [768, 1024], [102
         }
         return [...found];
       });
-      tiles.forEach((tile) => all.add(tile));
+      tiles.filter((tile) => hasTile(...tile.split('/').map(Number))).forEach((tile) => all.add(tile));
       console.log(`${width}x${height}: ${tiles.length} tiles, ${all.size} in all`);
     }
     const sorted = [...all].sort((a, b) => {

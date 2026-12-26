@@ -40,8 +40,10 @@ permissions:
 env:
   REGISTRY_EDITORS: kilerdevs
 
+# The owner's revert or unbench gets a group of its own: GitHub keeps one waiting run per group, so the next
+# scheduled pass would otherwise cancel a command that waits for this one.
 concurrency:
-  group: collect
+  group: ${{ (inputs.revert || inputs.unbench) && format('collect-{0}', github.run_id) || 'collect' }}
   cancel-in-progress: false
 
 jobs:
@@ -95,6 +97,7 @@ jobs:
       - id: run
         if: steps.registry.outputs.found == 'true'
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # only to ask whose account a login is
           LIVE: ${{ vars.PLANWAT_COLLECT_LIVE }}
           REVERT: ${{ inputs.revert }}
           SINCE: ${{ inputs.since }}
@@ -118,9 +121,12 @@ jobs:
         env:
           WHY: ${{ inputs.revert && format('Revert volunteer {0}', inputs.revert) || 'Timetables from volunteers' }}
           WHO: ${{ steps.run.outputs.volunteers }}
+          COMMAND: ${{ inputs.revert || inputs.unbench }}
         run: |
           git config user.name 'planwat-collect'
           git config user.email 'planwat-collect@users.noreply.github.com'
+          # Two versions of one calendar are never merged line by line into a plan nobody published.
+          echo '*.ics -merge' >> .git/info/attributes
           git add -A
           if git diff --cached --quiet; then
             echo 'nothing to publish'
@@ -139,6 +145,10 @@ jobs:
             git rebase --abort 2>/dev/null || true
             sleep $((attempt * 5))
           done
+          if [ -n "$COMMAND" ]; then
+            echo '::error::the data branch kept moving, so the revert or unbench was NOT published; run it again'
+            exit 1
+          fi
           echo '::warning::the data branch moved under this pass; trying again on the next one'
           echo 'pushed=false' >> "$GITHUB_OUTPUT"
       # Only a live pass benches anybody (a dry run writes no bench, so it would report the same login every time).

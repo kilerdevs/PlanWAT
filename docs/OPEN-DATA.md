@@ -23,6 +23,7 @@ korzystać ktokolwiek; dokument opisuje ich kształt tak, żeby dało się ich u
 | `rooms-subjects.json` | przedmiot i rodzaj każdego zajęcia z `rooms.json` | „Plan sali” |
 | `profiles.json` | profil tygodnia każdej grupy (cechy, pozycja na mapie, archetypy) | „Mapa planów” |
 | `year/<ROK>.json` | wszystkie zajęcia grup jednego roku (np. `year/WCY22.json`) | „Odrabianie” |
+| `build.json` | wersja strony, liczba grup i testów jednostkowych: `{"groups": 341, "version": "2.3.1", "tests": 955}` (w obrazie Docker tylko `groups`) | odznaki w README |
 
 ### `groups.json`
 

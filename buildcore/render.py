@@ -7,6 +7,7 @@ import re
 from buildcore.assets import APP_CSP, MAP_APP_CSP, MAP_CSP, finish, merge_csp
 from buildcore.common import FACULTIES, MAP_DIR, PRIVACY_DIR, SITE_NAME, _date, _stamp, faculty_of, plural_grup
 from buildcore.seo import _json_ld, group_seo, index_seo, seo_head
+from buildcore.week import schedule_ld, week_html, week_of
 
 __all__ = ['INTAKE_RE', 'MAP_DESCRIPTION', 'MAP_TITLE', 'PRIVACY_DESCRIPTION', 'PRIVACY_TITLE', 'STAR_SVG', 'plural_wydzial', 'render_404', 'render_group', 'render_index', 'render_map', 'render_privacy', 'term_label', 'term_switch']
 
@@ -29,8 +30,10 @@ def term_switch(term, terms):
     return '<nav class="termswitch" id="termSwitch" aria-label="Semestr">' + ''.join(links) + '</nav>'
 
 
-def render_group(template, ics_js, term, refreshed=None, terms=(), assets=None, site_url='', og=(), history=False):
+def render_group(template, ics_js, term, today, refreshed=None, terms=(), assets=None, site_url='', og=(), history=False):
     m = term.meta
+    monday, lessons = week_of(term, today)
+    schedule = schedule_ld(term, lessons, f'{site_url}/{m["group"]}/' if site_url else '')
     e = lambda v: html.escape(v, quote=True)  # noqa: E731
     title, description = group_seo(term)
     crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
@@ -43,7 +46,7 @@ def render_group(template, ics_js, term, refreshed=None, terms=(), assets=None, 
     updated = _stamp(refreshed.get('changed') or refreshed.get('checked')) or (_date(m['generated']) if m['generated'] else '')
     checked = _stamp(refreshed.get('checked'), with_time=True)
     values = {
-        '@@SEO@@': seo_head(site_url, f'{m["group"]}/', title, description, [crumbs], og),
+        '@@SEO@@': seo_head(site_url, f'{m["group"]}/', title, description, [crumbs, schedule], og),
         '@@TITLE@@': e(title),
         '@@GROUP@@': e(m['group']),
         '@@TERM_ID@@': e(term.term_id),
@@ -59,6 +62,7 @@ def render_group(template, ics_js, term, refreshed=None, terms=(), assets=None, 
         '@@HIDE_CHECKED@@': '' if checked else ' hidden',
         '@@QR@@': '' if site_url else ' hidden',
         '@@HISTORY@@': '' if history else ' hidden',
+        '@@WEEK@@': week_html(monday, lessons),
     }
     page = template.replace('@@ICS_JS@@', ics_js)  # first: the scripts' own text is never substituted into
     for key, value in values.items():

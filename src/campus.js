@@ -122,6 +122,19 @@
 
   var BOUNDS = [[20.855, 52.232], [20.95, 52.272]];  // [[west, south], [east, north]]
 
+  /* The most detailed map tiles (zoom 14, most of the map's bytes) are stored for the campus and two tiles around it.
+     Beyond that they are only ever seen far off, towards the horizon, where the level above draws the same.
+     Used by the map page and by tools/map/coverage.js, which lists the tiles to store. */
+  var DETAIL_ZOOM = 14, DETAIL_MARGIN = 2;
+  function hasTile(z, x, y) {
+    if (z < DETAIL_ZOOM) return true;
+    var n = Math.pow(2, DETAIL_ZOOM), west = BOUNDS[0][0], south = BOUNDS[0][1], east = BOUNDS[1][0], north = BOUNDS[1][1];
+    function col(lon) { return Math.floor((lon + 180) / 360 * n); }
+    function row(lat) { return Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n); }
+    return x >= col(west) - DETAIL_MARGIN && x <= col(east) + DETAIL_MARGIN &&
+      y >= row(north) - DETAIL_MARGIN && y <= row(south) + DETAIL_MARGIN;
+  }
+
   var byFaculty = {};
   FACULTIES.forEach(function (f) { byFaculty[f.code] = f; });
   var BUILDINGS = ROWS.map(function (r, i) {
@@ -133,13 +146,15 @@
   /* Studium Wychowania Fizycznego (SWF) at the Ośrodek Szkoleniowo-Sportowy, where physical education is held; the
      calendars carry no room for it, so the plan shows "SWF". It has no building code, hence the link code "OSS". */
   var OSS_RE = /^swf$|studium wychowania fizycznego|o[śs]rodek szkoleniowo/i;
+  /* the military dormitories (AW 1–7) have no building number: "AW 1" is not a room of building 1 */
+  var AW_RE = /^AW ?([1-7])\b/i;
   function ossBuilding() {
     for (var i = 0; i < BUILDINGS.length; i++) if (!BUILDINGS[i].code && OSS_RE.test(BUILDINGS[i].name)) return BUILDINGS[i];
     return null;
   }
-  /* what ?b= takes for a building: its code, "OSS" for the sports centre, null for a place with neither */
+  /* what ?b= takes for a building: its code, "OSS" for the sports centre, "AW1" for a dormitory, null for a place with none */
   function linkCode(b) {
-    return b ? (b.code || (b === ossBuilding() ? 'OSS' : null)) : null;
+    return b ? (b.code || (b === ossBuilding() ? 'OSS' : AW_RE.test(b.name) ? b.name.replace(' ', '') : null)) : null;
   }
 
   /* a building by its code; "55A" falls back to "55" */
@@ -147,6 +162,8 @@
     if (!code) return null;
     var c = String(code).trim().toUpperCase();
     if (c === 'OSS') return ossBuilding();
+    var aw = AW_RE.exec(c);
+    if (aw) return BUILDINGS.filter(function (b) { return b.name === 'AW ' + aw[1]; })[0];
     var hit = function (k) { for (var i = 0; i < BUILDINGS.length; i++) if (BUILDINGS[i].code === k) return BUILDINGS[i]; return null; };
     return hit(c) || hit(c.replace(/[A-Z]+$/, '')) || null;
   }
@@ -157,6 +174,8 @@
   function roomBuilding(room) {
     if (OSS_RE.test(String(room || ''))) return 'OSS';
     var seg = String(room || '').split(';')[0].trim();
+    var aw = AW_RE.exec(seg);
+    if (aw) return 'AW' + aw[1];
     var tokens = seg.split(/\s+/);
     var token;
     var slash = tokens[0].indexOf('/');
@@ -232,7 +251,7 @@
   }
 
   var Campus = {
-    FACULTIES: FACULTIES, BUILDINGS: BUILDINGS, BOUNDS: BOUNDS,
+    FACULTIES: FACULTIES, BUILDINGS: BUILDINGS, BOUNDS: BOUNDS, hasTile: hasTile,
     findBuilding: findBuilding, roomBuilding: roomBuilding, linkCode: linkCode, search: search, dayStops: dayStops,
     directionsUrl: directionsUrl, inkOn: inkOn, walkMinutes: walkMinutes, transfer: transfer
   };

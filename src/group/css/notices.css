@@ -1,0 +1,33 @@
+/* ================= notifications: one stack above the plan ================= */
+/* the page's notices and a load error, in one card style, most important first; toasts come out of the same place (just under the bar) */
+.notices { display: grid; gap: var(--sp-2); }
+.notices:has(> .notice:not([hidden])) { padding-block: var(--sp-2) var(--sp-3); }
+.notices .notice { margin-top: 0; }
+.notices .session-banner {
+  display: flex;
+  justify-items: normal;
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--s2);
+  box-shadow: var(--edge), 0 0 0 1px var(--line-2);
+  color: var(--t1);
+  font-size: var(--fs-13);
+  text-align: left;
+}
+.notices .session-banner .i { flex: none; width: 20px; height: 20px; color: var(--warn); }
+.notices .session-banner span { max-width: none; }
+.link {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--s3);
+  color: var(--t1);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dur-fast), transform var(--dur-base) var(--spring), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+.link:active { transform: scale(0.97); }

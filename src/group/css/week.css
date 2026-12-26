@@ -1,0 +1,316 @@
+/* ================= sticky week bar ================= */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin-top: calc(-1 * env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  pointer-events: none;
+}
+:root[data-vt] .bar { view-transition-name: bar; }
+:root[data-vt] .bar.stuck::before { background: var(--glass-solid); }
+:root[data-vt] .todaypill { view-transition-name: todaypill; }
+/* the view switch and Narzędzia ride on their own layer above the stuck week bar, or its solid fill hides them mid-switch */
+:root[data-vt] .viewbar { view-transition-name: viewbar; }
+.bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--glass);
+  border-bottom: 1px solid var(--line);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.bar.stuck::before { opacity: 1; -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.bar-inner {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 68px;
+  padding-block: var(--sp-2);
+  pointer-events: auto;
+}
+.navcenter { min-width: 0; text-align: center; }
+.weekbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  font-size: var(--fs-17);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dur-fast), transform var(--dur-base) var(--spring), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+.weeklabel { display: inline-block; white-space: nowrap; view-transition-name: weeklabel; }
+.weekbtn .i { width: 16px; height: 16px; stroke-width: 2; color: var(--t3); transition: transform var(--dur-base) var(--spring); }
+.weekbtn[aria-expanded="true"] .i { transform: rotate(180deg); }
+.weekbtn:active { transform: scale(0.97); }
+.weekmeta {
+  font-size: var(--fs-13);
+  color: var(--t2);
+  font-variant-numeric: tabular-nums;
+  view-transition-name: weekmeta;
+}
+
+.round {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--s2);
+  color: var(--t1);
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: var(--edge);
+  transition: background-color var(--dur-fast), transform var(--dur-base) var(--spring), opacity var(--dur-base), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+.round:not(:disabled):active { transform: scale(0.94); }
+.round:disabled { opacity: 0.32; cursor: default; }
+.round-sm { width: 32px; height: 32px; background: var(--s3); }
+.round-sm::before { content: ''; position: absolute; inset: -6px; }
+.round-sm .i { width: 16px; height: 16px; stroke-width: 2; color: var(--t2); }
+
+/* ================= week ================= */
+.week {
+  padding-top: var(--sp-2);
+  padding-bottom: var(--sp-6);
+  touch-action: pan-y;
+  view-transition-name: week;
+  /* at least a screen tall, so the bar can stay stuck over a short (empty) week: switching to one never jumps the page */
+  min-height: 100dvh;
+}
+.week.is-leaving { opacity: 0; transform: translateX(calc(var(--vt-x, 0px) * -1)); transition: opacity var(--dur-fast) var(--ease-in), transform var(--dur-fast) var(--ease-in); }
+.week.is-entering { animation: week-in 420ms var(--ease-out); }
+.week[data-dir="next"] { --vt-x: 32px; }
+.week[data-dir="prev"] { --vt-x: -32px; }
+@keyframes week-in { from { opacity: 0; transform: translateX(var(--vt-x, 0px)); } }
+
+/* loading skeleton (visible only until the script renders). It takes its space at once but fades in only after
+   200 ms, so a plan or file that arrives quickly (cache, fast network) never flashes it. */
+.skel { animation: skel-in var(--dur-fast) ease 200ms both; }
+@keyframes skel-in { from { opacity: 0; } }
+.skel-col + .skel-col { display: none; }
+.skel span {
+  position: relative;
+  display: block;
+  height: 84px;
+  margin-top: var(--sp-2);
+  border-radius: var(--r-card);
+  background: var(--s1);
+  overflow: hidden;
+}
+.skel span:first-child { height: 28px; width: 40%; margin: var(--sp-5) 0 var(--sp-3); border-radius: 8px; }
+.skel span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(var(--hl), 0.05), transparent);
+  transform: translateX(-100%);
+  animation: shimmer 1.6s var(--ease-out) infinite;
+}
+@keyframes shimmer { to { transform: translateX(100%); } }
+/* the same placeholder inside the tool sheets, shaped like what replaces it */
+.skel-rows { margin-top: var(--sp-2); border-radius: var(--r-card); background: var(--s3); overflow: hidden; }
+.skel-rows span, .skel-rows span:first-child { height: 40px; width: auto; margin: 0; border-radius: 0; background: none; }
+.skel-rows span + span { border-top: 1px solid var(--line); }
+.skel-rows span::before {
+  content: '';
+  position: absolute;
+  top: 15px; left: var(--sp-4);
+  width: 55%; height: 10px;
+  border-radius: 5px;
+  background: rgba(var(--hl), 0.08);
+}
+.skel-rows span:nth-child(even)::before { width: 40%; }
+.skel-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--sp-2); margin-top: var(--sp-4); }
+.skel-cards span, .skel-cards span:first-child { height: 76px; width: auto; margin: 0; border-radius: var(--r-card); background: var(--s3); }
+.skel-hero span { height: 40px; margin-top: var(--sp-2); background: var(--s3); }
+.skel-hero span:first-child { height: 96px; width: auto; margin: var(--sp-2) 0 var(--sp-3); border-radius: var(--r-card); }
+
+.day { margin-top: var(--sp-6); }
+.day:first-child, .session-banner + .day { margin-top: var(--sp-3); }
+.colbg { display: none; }
+.dayhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--sp-2);
+  padding: 0 var(--sp-1) var(--sp-3);
+}
+.dow { font-size: var(--fs-20); font-weight: 600; letter-spacing: -0.02em; }
+.date { font-size: var(--fs-15); color: var(--t2); font-variant-numeric: tabular-nums; }
+.count { margin-left: auto; font-size: var(--fs-13); color: var(--t3); }
+.today-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  margin-left: auto;
+  padding: 2px 10px 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+.dsub + .today-pill { margin-left: 0; }
+.dsub { display: contents; }
+.empty-day { margin-left: auto; font-size: var(--fs-15); color: var(--t3); }
+.day.is-empty { margin-top: var(--sp-5); }
+.day.is-empty .dayhead { padding-bottom: 0; }
+
+/* past days and finished classes recede through the text tokens, keeping AA contrast */
+.day.is-past, .lesson.is-done { --t1: var(--past-1); --t2: var(--past-2); }
+.dayhead, .lesson { color: var(--t1); }
+.day.is-past .cap, .lesson.is-done .cap { opacity: 0.45; }
+
+/* inset grouped list (phone and tablet) */
+.group {
+  border-radius: var(--r-group);
+  background: var(--s2);
+  box-shadow: var(--edge);
+  overflow: hidden;
+}
+.day.is-today .group { box-shadow: var(--edge), 0 0 0 1px var(--accent-line); }
+
+.lesson {
+  --c: var(--accent);
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px 4px minmax(0, 1fr);
+  column-gap: 14px;
+  padding: 14px var(--sp-4);
+  transition: opacity var(--dur-base) var(--ease-out), background-color var(--dur-base), transform var(--dur-base) var(--spring), box-shadow var(--dur-base);
+}
+.lesson + .lesson::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: calc(var(--sp-4) + 52px + 14px + 4px + 14px);
+  height: 1px;
+  background: var(--line);
+}
+.time { font-variant-numeric: tabular-nums; line-height: 1.3; padding-top: 1px; }
+.time b { display: block; font-size: var(--fs-15); font-weight: 600; color: var(--t1); }
+.time .end { display: block; font-size: var(--fs-13); color: var(--t2); }
+.time .dur { display: block; margin-top: 6px; font-size: var(--fs-12); color: var(--t3); }
+.tick { display: none; margin-top: 6px; color: var(--t3); }
+.tick path { stroke-dasharray: 24; stroke-dashoffset: 0; }
+.lesson.is-done .tick { display: block; }
+.lesson.just-done .tick path { animation: draw var(--dur-slow) var(--ease-out) both; }
+@keyframes draw { from { stroke-dashoffset: 24; } }
+
+.info { min-width: 0; }
+.st { display: none; }
+.is-now .st, .is-next .st {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--sp-1);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+.is-now .st { color: var(--accent-text); }
+.is-next .st { color: var(--t2); }
+.st .dot, .st .st-clock { display: none; }
+.is-now .st .dot { display: block; }
+.is-next .st .st-clock { display: block; }
+.subj {
+  display: block;
+  font-size: var(--fs-17);
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+}
+button.subj {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lesson[data-catchup] { cursor: pointer; }
+@media (hover: hover) { .lesson[data-catchup]:hover .subj { text-decoration: underline; text-decoration-color: var(--t3); text-underline-offset: 3px; } }
+.type { margin-top: 2px; font-size: var(--fs-13); color: var(--t2); }
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) 14px;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-13);
+  color: var(--t3);
+  overflow-wrap: anywhere;
+}
+.meta > span { display: inline-flex; align-items: flex-start; gap: 5px; min-width: 0; }
+.meta .i { margin-top: 2px; color: var(--t3); }
+.meta .tag { align-self: flex-start; }
+@media print { .meta .tag { display: none; } }
+.meta .room { color: var(--t1); font-weight: 500; font-variant-numeric: tabular-nums; }
+.room a { color: inherit; text-decoration: underline; text-decoration-color: var(--t4); text-underline-offset: 3px; border-radius: 4px; transition: text-decoration-color var(--dur-fast), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out); }
+.room a:hover { text-decoration-color: var(--t2); }
+.daymap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: center;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--s2);
+  color: var(--t2);
+  font-size: var(--fs-13);
+  text-decoration: none;
+  transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-base) var(--spring), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+.daymap:active { transform: scale(0.97); }
+.daymap:hover { color: var(--t1); background: var(--s3); }
+@media print { .daymap { display: none; } }
+
+.lesson.is-now { background: color-mix(in srgb, var(--accent) 9%, var(--s2)); }
+.lesson.flash { animation: flash 1.4s var(--ease-out); }
+@keyframes flash { 0%, 25% { background-color: var(--accent-flash); } }
+
+/* subject highlight from the legend */
+.week.has-focus .lesson.is-dim, .agenda.has-focus .lesson.is-dim, .has-focus .gap { opacity: 0.22; }
+
+/* ---------- empty week / error ---------- */
+.session-banner {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+  padding: var(--sp-6) var(--sp-5);
+  border-radius: var(--r-group);
+  background: var(--s1);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--t2);
+  font-size: var(--fs-15);
+  text-align: center;
+  text-wrap: pretty;
+}
+.session-banner .i { width: 32px; height: 32px; color: var(--t3); }
+.session-banner b { color: var(--t1); font-weight: 600; }
+.session-banner span { max-width: 42ch; }
+
+.week-empty { margin: var(--sp-2) 0 0; font-size: var(--fs-13); color: var(--t2); }
+.day-note { padding: 1px 8px; border-radius: var(--r-pill); background: var(--s3); color: var(--t2); font-size: var(--fs-12); font-weight: 600; }

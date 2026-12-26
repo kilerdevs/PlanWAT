@@ -130,7 +130,7 @@ class Report:
             print(f'     → {fix}', file=self.out)
 
 
-def run(cfg, report, offline=False, probe=True, now=None, installing=False):
+def run(cfg, report, offline=False, probe=True, now=None, installing=False):  # noqa: C901
     now = now or core.now_utc()
     login, fork, token, upstream = cfg['login'], cfg['fork'], cfg['token'], cfg['upstream']
     if not login:

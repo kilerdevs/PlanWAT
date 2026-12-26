@@ -1,0 +1,138 @@
+/* ================= floating "current week" pill ================= */
+.todaypill {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 48px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--glass-2);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  color: var(--t1);
+  font-size: var(--fs-15);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: inset 0 1px 0 rgba(var(--hl), 0.1), 0 0 0 1px rgba(var(--hl), 0.1), 0 16px 40px -12px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, calc(100% + 40px)) scale(0.9);
+  transition: transform var(--dur-slow) var(--spring), opacity var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-slow), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+.todaypill .i { color: var(--accent-text); }
+.todaypill.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: transform var(--dur-slow) var(--spring), opacity var(--dur-base) var(--ease-out), visibility 0s, outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+.todaypill.show:active { transform: translate(-50%, 0) scale(0.97); }
+
+/* ================= week picker sheet ================= */
+dialog.sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 560px;
+  max-height: min(80vh, 720px);
+  max-height: min(80dvh, 720px);
+  margin: 0 auto;
+  padding: 0 0 env(safe-area-inset-bottom);
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--s2);
+  color: var(--t1);
+  box-shadow: var(--edge), 0 -24px 80px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  transform: translateY(var(--drag, 0px));
+  transition: transform 420ms var(--spring);
+}
+dialog.sheet[open] { display: flex; flex-direction: column; }
+dialog.sheet.dragging { transition: none; }
+dialog.sheet::backdrop {
+  background: var(--scrim);
+  animation: fade-in var(--dur-base) var(--ease-out);
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+dialog.sheet.closing::backdrop { opacity: 0; }
+@keyframes fade-in { from { opacity: 0; } }
+.sheet-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 24px var(--sp-4) var(--sp-3) var(--sp-5);
+  touch-action: none;
+  cursor: grab;
+}
+.grab {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 5px;
+  margin-left: -18px;
+  border-radius: 3px;
+  background: var(--s4);
+}
+.sheet-head h2 { font-size: var(--fs-20); font-weight: 600; letter-spacing: -0.02em; }
+.sheet-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-1) var(--sp-2) var(--sp-4);
+}
+.opt {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 60px;
+  padding: 10px var(--sp-4);
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast), outline-color var(--dur-fast), outline-offset var(--dur-base) var(--ease-out);
+}
+.opt:active { background: var(--s3); }
+.opt-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.opt-label { font-size: var(--fs-17); font-weight: 600; letter-spacing: -0.012em; font-variant-numeric: tabular-nums; }
+.opt-meta { margin-top: 2px; font-size: var(--fs-13); color: var(--t2); font-variant-numeric: tabular-nums; }
+.opt.is-empty .opt-label { color: var(--t2); }
+.opt-cur { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-13); font-weight: 500; color: var(--accent-text); }
+.opt-cur .dot::after { animation: none; }
+.opt-check { visibility: hidden; color: var(--accent); stroke-width: 2.25; }
+.opt-check path { stroke-dasharray: 24; stroke-dashoffset: 0; }
+.opt[aria-selected="true"] .opt-check { visibility: visible; }
+.opt[aria-selected="true"] .opt-check path { animation: draw 500ms 180ms var(--ease-out) both; }
+.sheet-foot {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+.sheet-foot button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  flex: 1;
+  min-height: 44px;
+  padding: 10px var(--sp-4);
+  border-radius: 14px;
+  background: var(--s3);
+  font-size: var(--fs-15);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast);
+}
+.sheet-foot button:active { background: var(--s4); }

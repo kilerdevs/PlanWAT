@@ -109,6 +109,41 @@ class Collecting(unittest.TestCase):
         self.assertEqual(hist['passes'][0]['source'], 'live')
         self.assertEqual(hist['passes'][0]['util'], {'northflank1': {'crawling': 2}})
 
+    def test_a_pass_that_ended_while_the_dashboard_slept_is_told_by_its_archive(self):
+        archive = {'refs/planwat/archive/1761000000-42': {'s/wlo': slot('closed', chunks=[
+            {'id': 0, 'codes': ['a'] * 131, 'state': 'done', 'done_by': 'northflank2'}])}}
+        self.c.ingest({P + 's/wlo': WLO}, {P + 's/wlo'})
+        self.now[0] += 3600
+        self.c.ingest(archive, set(archive))
+        done, = self.c.history(days=60)['passes']
+        self.assertEqual((done['source'], done['done'], done['open']), ('archive', 131, 0))
+
+    def test_a_restart_in_the_middle_of_a_pass_repeats_no_event(self):
+        docs = {P + 's/wlo': WLO, P + 'r/northflank1': self.runner_doc(1, 5, ['[wlo] one'])}
+        self.c.ingest(docs, set(docs))
+        before = self.c.state()['events']
+        again = dash.Collector(':memory:', self.tmp / 'c3', KEY, clock=lambda: self.now[0])
+        again.db = self.c.db
+        self.now[0] += 60
+        again.ingest(docs, set(docs))
+        self.assertEqual(again.state()['events'], before)
+
+    def test_a_runs_jobs_are_read_once_more_after_it_ends(self):
+        state, calls = ['in_progress'], []
+
+        def gh(path):
+            calls.append(path)
+            if path.endswith('/jobs?per_page=50'):
+                return {'jobs': [{'name': 'report', 'status': state[0]}]}
+            return {'workflow_runs': [{'id': 42, 'status': state[0], 'created_at': '2025-10-20T22:40:00Z'}]}
+        self.c.gh = gh
+        self.c.read_runs()
+        state[0] = 'completed'
+        self.c.read_runs()
+        self.assertEqual(self.c.runs[0]['jobs'][0]['status'], 'completed')
+        self.c.read_runs()
+        self.assertEqual(sum('/jobs' in c for c in calls), 2)
+
     def test_a_pass_left_on_the_stack_after_its_run_ended_is_not_live(self):
         self.c.ingest({P + 's/wlo': WLO}, {P + 's/wlo'})
         self.c.runs = [{'id': 42, 'status': 'completed'}]

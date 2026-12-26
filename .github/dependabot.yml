@@ -6,7 +6,7 @@ updates:
   # risk like any other dependency. Dependabot understands SHA-pinned
   # references and proposes the pinned form of the new version.
   - package-ecosystem: github-actions
-    directory: /
+    directories: [/, /.github/actions/refresh]
     target-branch: dev
     schedule:
       interval: weekly
@@ -25,9 +25,10 @@ updates:
         update-types: [minor, patch]
 
   # Base images of the self-hosted deployment (python builder, nginx runtime),
-  # pinned by digest: the Grype gate holds the built image to their patches.
+  # pinned by digest: the Grype gate holds the built image to their patches. Also those of the runners, the egress
+  # with its Tor client, and the volunteer crawler.
   - package-ecosystem: docker
-    directory: /
+    directories: [/, /deploy/runner, /tools/egress, /tools/volunteer]
     target-branch: dev
     schedule:
       interval: weekly

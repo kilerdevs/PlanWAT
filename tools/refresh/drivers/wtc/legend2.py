@@ -185,7 +185,7 @@ def split_name_teachers(lines):
     return ' '.join(name), clean, notes, dropped
 
 
-def legend_subs(path, base_year):
+def legend_subs(path, base_year):  # noqa: C901
     """Full legend: abbr -> {name, teachers[(surname, first)], notes, ...}.
 
     Teacher chunks with 3+ tokens spill their tail into the next entry

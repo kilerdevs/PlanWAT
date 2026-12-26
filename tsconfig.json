@@ -3,8 +3,8 @@
 // tests are CommonJS, so no module system is imposed. sw.js is left out: a service worker lives in
 // its own scope (self.registration, caches, clients) that neither lib.dom nor @types/node describes,
 // and it is 69 lines whose types would mostly describe the platform, not PlanWAT.
-// group.html's inline scripts are not covered either — tsc does not read HTML; extracting them into
-// checked modules is a possible future step, not a prerequisite.
+// The group page's scripts (src/group/) are not covered either: build.py joins them into one function, and
+// checking them is a possible future step, not a prerequisite.
 {
   "compilerOptions": {
     "target": "es2022",
