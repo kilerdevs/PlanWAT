@@ -2,7 +2,7 @@
 # Base images are digest-pinned: a moving tag must not change what ships. Dependabot proposes bumps.
 
 # Stage 1: build the static site from the timetables and pin its CSP hashes into nginx.conf.
-FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS build
+FROM python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b AS build
 WORKDIR /src
 COPY build.py profiles.py ./
 COPY buildcore/ buildcore/
