@@ -56,7 +56,8 @@ dotyczyła — a to wycofuje wyjście z ostatniego tunelu do tego hosta. Bez teg
   i brak znanych stron blokad (WAF potrafi oddać duże 200), więc fałszywe „żywe” nie trafia do puli. Wynik Round 2 jest
   zapisywany per wydział (to są wyjścia oznaczone dla wydziału, z czasem strony i licznikiem udanych i nieudanych prób);
   pudło na wydziale nie odświeża werdyktu „żywe” proxy (wcześniej odświeżało i martwe proxy wyglądały wiecznie świeżo).
-  Z jednej listy tekstowej zostaje najwyżej 20 000 wpisów (`LIST_CAP`), losowanych od nowa przy każdym pobraniu: listy
+  Z jednej listy zostaje najwyżej 20 000 wpisów (`LIST_CAP`), losowanych od nowa przy każdym pobraniu, a czytane jest z niej
+  najwyżej 8 MB (`LIST_BYTES`), po trzy listy naraz: listy
   ErcinDedeoglu (w listopadzie 65 tys. wpisów) skoczyły 19.12.2026 do ok. 600 tys. i zwiadowi brakowało pamięci na oracle i northflanku.
   Kandydaci są brani z całych list, nie z ich początku: polskie pierwsze, reszta losowo, ale z wagą według tego, ile
   kandydatów danej listy okazało się żywych (pomiar na oracle 13.11.2026: monosans 15%, proxifly 2%, ErcinDedeoglu 1% przy
@@ -207,10 +208,11 @@ Zwiad (`EGRESS_SCOUT=on`, `pool.scout_once`) szuka przez cały czas, w cyklach:
    który ma już `EGRESS_SCOUT_KEEP` (12) wyjść, dostaje do testu tylko proxy szybsze niż najwolniejsze z jego 12 najszybszych
    — zwiad szuka więc ciągle szybszych wyjść, a wydziały nie są zasypywane. Proxy, którego wydział nie przepuścił, nie jest na
    nim próbowane przez 12 h (ściany są trwałe). Najwyżej 400 testów stron na cykl.
-4. Ponownie sprawdza 12 najszybszych wyjść każdego wydziału, gdy ich werdykt jest starszy niż 20 minut; nieudana próba zdejmuje
-   oznaczenie, więc port polowania nie wyda martwego wyjścia.
+4. Ponownie sprawdza 12 najszybszych wyjść każdego wydziału i do 12 pozostałych (najdawniej sprawdzone pierwsze), gdy ich
+   werdykt jest starszy niż 20 minut; nieudana próba zdejmuje oznaczenie. Wyjście niesprawdzone od 40 minut jest wydawane
+   dopiero, gdy brakuje świeżych. Bez zwiadu robi to samo zwykłe odświeżanie puli.
 5. Czeka `EGRESS_SCOUT_PAUSE` (60 s); gdy na listach nie ma już nikogo nowego, a testy się skończyły, śpi do odświeżenia list
-   (najwyżej 10 minut, żeby wyjścia wydziałów pozostały sprawdzone). `POST /api/refresh` budzi go od razu.
+   (najwyżej 10 minut, żeby wyjścia wydziałów pozostały sprawdzone). Wcześniej budzi go tylko `POST /api/refresh`.
 
 Wszystkie sondy stron wydziałów w egressie (zwiad, polowanie, sprawdzanie cudzych wyjść, zwykłe odświeżanie) przechodzą przez
 jedną bramkę `EGRESS_FACULTY_PROBES` (4 naraz), a zwiad dodatkowo odstępuje 2 s między dwiema sondami jednego wydziału i

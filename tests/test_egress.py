@@ -658,7 +658,6 @@ class WalkTest(unittest.TestCase):
             server.chain_connect = orig
 
     def test_open_falls_back_after_all_fail(self):
-        import socket as _sock
         tmp = Path(tempfile.mkdtemp()) / 'pool.json'
         p = pool.ProxyPool(tmp, R2_WLO)
         p.entries = {
@@ -666,9 +665,9 @@ class WalkTest(unittest.TestCase):
                            'hosts': {self.HOST: {'ok': True, 'ms': 10}}},
         }
         orig_chain = server.chain_connect
-        orig_create = _sock.create_connection
+        orig_public = server.connect_public
         server.chain_connect = lambda *a, **k: (_ for _ in ()).throw(OSError('down'))
-        _sock.create_connection = lambda *a, **k: object()
+        server.connect_public = lambda *a, **k: object()
         try:
             handler = server.ProxyHandler.__new__(server.ProxyHandler)
             from types import SimpleNamespace
@@ -680,7 +679,7 @@ class WalkTest(unittest.TestCase):
             self.assertIsInstance(ms, int)
         finally:
             server.chain_connect = orig_chain
-            _sock.create_connection = orig_create
+            server.connect_public = orig_public
 
     def test_connect_only_marks_success_once_bytes_flow(self):
         tmp = Path(tempfile.mkdtemp()) / 'pool.json'
@@ -741,21 +740,23 @@ class WalkTest(unittest.TestCase):
             _sock.create_connection = orig_create
 
     def test_direct_fallback_still_works_for_other_hosts(self):
-        import socket as _sock
-        tmp = Path(tempfile.mkdtemp()) / 'pool.json'
-        p = pool.ProxyPool(tmp, R2_WLO)
-        orig_create = _sock.create_connection
+        from types import SimpleNamespace
+        p = pool.ProxyPool(Path(tempfile.mkdtemp()) / 'pool.json', R2_WLO)
         sentinel = object()
-        _sock.create_connection = lambda *a, **k: sentinel
-        try:
-            handler = server.ProxyHandler.__new__(server.ProxyHandler)
-            from types import SimpleNamespace
-            handler.server = SimpleNamespace(pool=p, fallbacks={},
-                                             fallbacks_lock=threading.Lock())
+        remembered = []
+        handler = server.ProxyHandler.__new__(server.ProxyHandler)
+        handler.server = SimpleNamespace(pool=p, fallbacks={}, fallbacks_lock=threading.Lock(),
+                                         remember_tunnel=lambda h, v: remembered.append((h, v)))
+        with unittest.mock.patch.object(server.socket, 'create_connection', lambda *a, **k: sentinel), \
+                unittest.mock.patch.object(server.socket, 'getaddrinfo',
+                                           lambda *a, **k: [(2, 1, 6, '', (self.address, 443))]):
+            self.address = '8.8.8.8'
             self.assertEqual(handler._fallback(self.HOST, 443)[:2], (sentinel, 'direct-fallback'))
+            self.assertEqual(remembered, [(self.HOST, 'direct-fallback')])  # so a block here blames no exit
             self.assertEqual(handler.server.fallbacks[self.HOST], 1)
-        finally:
-            _sock.create_connection = orig_create
+            self.address = '10.0.0.5'
+            with self.assertRaises(server.BadTarget):
+                handler._fallback(self.HOST, 443)
 
 
 class RelayTest(unittest.TestCase):
@@ -819,6 +820,29 @@ class RelayTest(unittest.TestCase):
             remote.close()
             if t.is_alive():
                 t.join(timeout=2)
+
+    def test_a_receiver_that_stalls_gets_everything_all_the_same(self):
+        import socket as _sock
+        client, proxy_side = _sock.socketpair()
+        upstream, remote = _sock.socketpair()
+        for s in (client, proxy_side, upstream, remote):
+            s.setsockopt(_sock.SOL_SOCKET, _sock.SO_SNDBUF, 4096)
+        result, size = [], 1 << 20
+        t = threading.Thread(target=lambda: result.append(server.relay(proxy_side, upstream, cap=20)), daemon=True)
+        t.start()
+
+        def send():
+            remote.sendall(b'x' * size)
+            remote.close()
+        threading.Thread(target=send, daemon=True).start()
+        time.sleep(1.5)  # longer than the poll for more bytes
+        client.settimeout(10)
+        got = 0
+        while chunk := client.recv(65536):
+            got += len(chunk)
+        client.close()
+        t.join(timeout=10)
+        self.assertEqual((got, result[0][1]), (size, size))
 
     def test_idle_tunnel_is_dropped_before_the_hard_cap(self):
         import socket as _sock
@@ -2111,6 +2135,25 @@ class GuiAuth(unittest.TestCase):
             finally:
                 gui.shutdown()
 
+    def test_another_site_cannot_post_to_a_page_without_a_token(self):
+        import urllib.error
+        import urllib.request
+        p = pool.ProxyPool(Path(tempfile.mkdtemp()) / 'pool.json', R2)
+        with TokenEnv(''):
+            gui, base = start_gui(p)
+            try:
+                def post(**headers):
+                    req = urllib.request.Request(base + '/api/progress', data=b'{}', headers=headers)
+                    try:
+                        with urllib.request.urlopen(req, timeout=5) as r:
+                            return r.status
+                    except urllib.error.HTTPError as err:
+                        return err.code
+                self.assertEqual(post(**{'Sec-Fetch-Site': 'cross-site'}), 403)
+                self.assertNotEqual(post(), 403)  # the crawler, no browser
+            finally:
+                gui.shutdown()
+
     def test_browser_login_sets_a_cookie_that_opens_reads_but_not_the_api(self):
         import http.client
         import json
@@ -2277,6 +2320,15 @@ class PoolHunt(unittest.TestCase):
         self.assertEqual(tried[-1], 'http://8.8.40.1:8080')  # stopped once it had what it wanted
         self.assertEqual(p.verified('wml.wat.edu.pl')[0]['url'], 'http://8.8.40.1:8080')
         self.assertEqual(p.pick_many('wml.wat.edu.pl', 3, verified_only=True), ['http://8.8.40.1:8080'])
+
+    def test_a_stock_of_dead_exits_leaves_time_to_try_new_ones(self):
+        good = 'http://8.8.7.1:8080'
+        p = self.make(self.alive(10), lambda u, h: u == good)
+        for i in range(40):
+            p.entries[f'http://9.9.{i}.1:8080'] = {'status': 'ok', 'latency_ms': 9000, 'last_checked': time.time(), 'hosts': {
+                'wml.wat.edu.pl': {'ok': True, 'ms': 10, 'checked': time.time() - 3600}}}
+        out = p.hunt(['wml.wat.edu.pl'], want=1, workers=1, budget_s=300, clock=lambda: 8.0 * len(self.probes))
+        self.assertEqual(out['wml.wat.edu.pl']['exits'], [good])
 
     def test_tor_ports_are_tried_before_their_first_round_1(self):
         tor = 'socks5://127.0.0.1:9050'
@@ -2569,6 +2621,83 @@ class PoolScout(unittest.TestCase):
         self.assertEqual(len(p._unseen(p._lists(self.fetcher), 10)), 10)  # ...until DEAD_RETRY_S has passed
         p.save_dead()
         self.assertEqual(len(pool.ProxyPool(p.path, R2_ALL).dead), 0)  # expired ones are not kept on disk
+
+    def test_every_exit_is_rechecked_in_time_and_stale_ones_only_stand_in(self):
+        now, host = time.time(), 'wml.wat.edu.pl'
+        p = self.make({f'http://8.8.{i}.1:80': self.entry(100, wml={'ok': True, 'ms': 10 + i, 'checked': now - 7200 - i})
+                       for i in range(20)})
+        p.hunt_on = True
+        seen = set()
+        for _ in range(4):
+            jobs = p._reverify_jobs([host], 4)
+            self.assertLessEqual(len(jobs), 8)
+            seen |= {u for u, _ in jobs}
+            p._run_faculty(jobs, 2, gap=False)  # nobody gets through: withdrawn
+        self.assertEqual((len(seen), p.exits(host)), (20, []))
+        for i, age in enumerate((0, 7200, 7200, 0)):
+            p.entries[f'http://8.8.{i}.1:80']['hosts'][host] = {'ok': True, 'ms': 10, 'checked': now - age}
+        first = {p.pick_many(host, 1, verified_only=True)[0] for _ in range(6)}
+        self.assertEqual(first, {'http://8.8.0.1:80', 'http://8.8.3.1:80'})
+        self.assertEqual(len(p.pick_many(host, 9, verified_only=True)), 4)
+
+    def test_a_refresh_without_the_scout_drops_dead_entries_and_never_repeats_itself(self):
+        p = self.make({f'http://8.8.{i}.1:80': self.entry(100, age=7200) for i in range(5)}, alive=lambda u: None)
+        p.active_hosts = ['wml.wat.edu.pl']
+        p.refresh(fetcher=self.fetcher, workers=2)
+        self.assertEqual(p.entries, {})
+        p = self.make({f'http://8.8.{i}.1:80': self.entry(100, age=7200) for i in range(5)}, listed='9.9.9.9:80')
+        p.active_hosts = ['wml.wat.edu.pl']
+        for _ in range(3):
+            p.refresh(fetcher=self.fetcher, workers=2)
+        self.assertEqual(len(self.probes), 6)  # each refused once, and left alone for HOST_RETRY_S
+
+    def test_the_scouts_pause_ends_early_only_for_a_manual_refresh(self):
+        class Stop(BaseException):
+            pass
+        p = self.make()
+        cycles = []
+
+        def scout_once(**config):
+            cycles.append(time.monotonic())
+            if len(cycles) == 3:
+                raise Stop
+            p.heal_event.set()  # a verdict on a thinly covered host
+            if len(cycles) == 2:
+                p.force_refresh = True
+            return dict.fromkeys(('cycle', 'took_s', 'screened', 'alive_new', 'tests', 'passed', 'kept', 'reverified',
+                                  'exits', 'unseen'), 0)
+        p.scout_once, p.scout_wait, p.retarget = scout_once, lambda pause: 0.5, lambda targets: []
+        with self.assertRaises(Stop):
+            server.scout(p, {})
+        self.assertGreaterEqual(cycles[1] - cycles[0], 0.45)
+        self.assertLess(cycles[2] - cycles[1], 0.4)
+
+    def test_a_download_stops_at_its_byte_cap(self):
+        class Endless:
+            status_code, closed = 200, False
+
+            def iter_content(self):
+                while True:
+                    yield b'8.8.8.8:80\n9.9'
+
+            def close(self):
+                Endless.closed = True
+        fake = unittest.mock.Mock()
+        fake.requests.get.return_value = Endless()
+        with unittest.mock.patch.dict(sys.modules, {'curl_cffi': fake}), \
+                unittest.mock.patch.object(pool, 'LIST_BYTES', 1000):
+            text = pool._direct_get('https://example.test/list')
+        self.assertLess(len(text), 1100)
+        self.assertTrue(text.endswith('\n') and Endless.closed)
+
+    def test_every_kind_of_list_is_sampled(self):
+        import json
+        ips = [f'8.8.{i // 250}.{i % 250 + 1}:80' for i in range(500)]
+        with unittest.mock.patch.object(pool, 'LIST_CAP', 100):
+            for kind, text in (('spys', '\n'.join(f'{ip} PL-H-S +' for ip in ips)),
+                               ('proxifly', json.dumps([{'proxy': f'http://{ip}'} for ip in ips])),
+                               ('proxyscrape', json.dumps({'proxies': [{'proxy': f'http://{ip}'} for ip in ips]}))):
+                self.assertEqual(len(pool.normalize_list(text, kind)), 100, kind)
 
     def test_a_list_that_explodes_is_sampled_not_kept_whole(self):
         listed = '\n'.join(f'8.8.{i // 250}.{i % 250 + 1}:80' for i in range(500))

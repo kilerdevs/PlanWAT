@@ -190,6 +190,25 @@ test('redirects are followed manually and must stay on the allowlist', async () 
   }
 });
 
+test('a redirect never leaves HTTPS', async () => {
+  const handler = (await worker()).default;
+  const to = (location) => new Response(null, { status: 301, headers: { Location: location } });
+  const stub = stubFetch((url) => {
+    if (url.endsWith('/plany')) return to('http://wtc.wat.edu.pl/plany/');
+    if (url.endsWith('/port')) return to('http://wtc.wat.edu.pl:8080/');
+    return new Response('done', { status: 200 });
+  });
+  try {
+    const followed = await handler.fetch(relayRequest('https://wtc.wat.edu.pl/plany'), ENV);
+    assert.equal(await followed.text(), 'done');
+    assert.equal(stub.calls[1].url, 'https://wtc.wat.edu.pl/plany/');
+    assert.equal((await handler.fetch(relayRequest('https://wtc.wat.edu.pl/port'), ENV)).status, 502);
+    assert.equal(stub.calls.length, 3);
+  } finally {
+    stub.restore();
+  }
+});
+
 test('a same-URL redirect that sets a cookie is retried with it', async () => {
   const handler = (await worker()).default;
   const stub = stubFetch(() => {

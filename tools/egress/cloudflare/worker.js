@@ -122,10 +122,13 @@ function targetFrom(request) {
   } catch {
     return null;
   }
-  if (target.protocol !== 'https:' || target.username || target.password) return null;
-  if (target.port && target.port !== '443') return null;
+  return secure(target) ? target : null;
+}
+
+function secure(target) {
   target.hash = '';
-  return target;
+  return target.protocol === 'https:' && !target.username && !target.password
+    && (!target.port || target.port === '443');
 }
 
 function upstreamHeaders(request) {
@@ -262,7 +265,9 @@ async function fetchAllowed(
     } catch {
       throw new RelayError(502, 'bad redirect');
     }
-    next.hash = '';
+    // A server that redirects to its plain-HTTP address is asked over HTTPS all the same.
+    if (next.protocol === 'http:' && !next.port) next.protocol = 'https:';
+    if (!secure(next)) throw new RelayError(502, 'bad redirect');
     // A same-URL redirect is Incapsula's cookie handshake when it set a cookie, and a loop
     // when it did not.
     if (learned && next.href === target.href) seen.delete(target.href);

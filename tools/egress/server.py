@@ -39,6 +39,7 @@ import json
 import os
 import re
 import secrets
+import selectors
 import socket
 import struct
 import threading
@@ -400,39 +401,32 @@ def relay(a, b, cap=RELAY_CAP_S, idle=TUNNEL_IDLE):  # noqa: C901
     done = threading.Event()
     for s in (a, b):
         try:
-            s.settimeout(1.0)
+            s.settimeout(idle)  # for sendall: a receiver may stall as long as a quiet tunnel may
         except OSError:
             pass
 
     def _copy(src, dst, idx):
+        # One direction ending must not tear down the other (HTTP responses flow only after the request body has
+        # been sent in full).
         try:
-            while not done.is_set() and time.monotonic() < deadline:
-                try:
+            with selectors.DefaultSelector() as ready:
+                ready.register(src, selectors.EVENT_READ)
+                while not done.is_set() and time.monotonic() < deadline:
+                    if not ready.select(1.0):
+                        with activity_lock:
+                            quiet = time.monotonic() - activity[0]
+                        if quiet >= idle:
+                            break
+                        continue
                     chunk = src.recv(BUF)
-                except socket.timeout:
-                    with activity_lock:
-                        quiet = time.monotonic() - activity[0]
-                    if quiet >= idle:
-                        break
-                    continue
-                except OSError:
-                    break
-                if not chunk:
-                    try:
+                    if not chunk:
                         dst.shutdown(socket.SHUT_WR)
-                    except OSError:
-                        pass
-                    break
-                try:
+                        break
                     dst.sendall(chunk)
-                except OSError:
-                    break
-                counts[idx] += len(chunk)
-                with activity_lock:
-                    activity[0] = time.monotonic()
-        finally:
-            # One direction ending must not tear down the other (HTTP responses flow
-            # only after the request body has been sent in full).
+                    counts[idx] += len(chunk)
+                    with activity_lock:
+                        activity[0] = time.monotonic()
+        except (OSError, ValueError):  # ValueError: a socket closed before it was registered
             pass
 
     threads = [threading.Thread(target=_copy, args=(a, b, 0), daemon=True),
@@ -916,6 +910,8 @@ class ProxyHandler(BaseHTTPRequestHandler):
         if policy == 'direct':
             start = _time.monotonic()
             sock = connect_public(host, port, timeout=CONNECT_TIMEOUT)
+            if host in self.server.pool.round2:  # a block met here is no pool exit's fault
+                self.server.remember_tunnel(host, 'direct')
             return sock, 'direct', int((_time.monotonic() - start) * 1000)
         try:
             if hasattr(self.server.pool, 'pick_many'):
@@ -995,7 +991,8 @@ class ProxyHandler(BaseHTTPRequestHandler):
             else:
                 self.server.fallbacks[host] = self.server.fallbacks.get(host, 0) + 1
             start = time.monotonic()
-            sock = socket.create_connection((host, port), timeout=CONNECT_TIMEOUT)
+            sock = connect_public(host, port, timeout=CONNECT_TIMEOUT)
+            self.server.remember_tunnel(host, 'direct-fallback')  # a block met here is no pool exit's fault
             return sock, 'direct-fallback', int((time.monotonic() - start) * 1000)
         raise OSError('proxy_empty')
 
@@ -1038,7 +1035,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
             secs = 0.0
             try:
                 up, down, secs = relay(self.connection, upstream)
-                self._record_use(host, via, ms, up + down > 0)
+                self._record_use(host, via, ms, down > 0)  # what the client sent proves nothing
             except Exception as err:
                 print(f'relay {host}:{port} failed: {err}', flush=True)
                 self._record_use(host, via, ms, False)
@@ -2081,6 +2078,10 @@ class GuiHandler(BaseHTTPRequestHandler):
         if self.path not in ('/api/run', '/api/progress', '/api/block', '/api/refresh', '/api/hunt', '/api/exits'):
             self.close_connection = True  # a body may be waiting unread
             return self._send('{"error":"not found"}', code=404)
+        # A volunteer's status page has no token: no other site open in their browser may post to it.
+        if self.headers.get('Sec-Fetch-Site', 'none') not in ('none', 'same-origin'):
+            self.close_connection = True
+            return self._send('{"error":"cross-site"}', code=403)
         # Authenticate before reading a single body byte: an unauthenticated client
         # must not be able to make the GUI allocate or wait on its payload.
         if not self._check_token(admin=self.path == '/api/refresh'):  # the crawler never needs a pool refresh
@@ -2277,8 +2278,11 @@ def scout(pool, config, pause=SCOUT_PAUSE_S):
         except Exception as err:
             print(f'scout failed: {err}', flush=True)
         try:
-            pool.heal_event.wait(timeout=pool.scout_wait(pause))
-            pool.heal_event.clear()
+            # every verdict on a thinly covered host sets the event too: only a manual refresh ends the pause
+            until = time.monotonic() + pool.scout_wait(pause)
+            while not pool.force_refresh and (left := until - time.monotonic()) > 0:
+                pool.heal_event.wait(timeout=left)
+                pool.heal_event.clear()
             pool.force_refresh = False
         except Exception:
             time.sleep(pause)
