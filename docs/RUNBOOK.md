@@ -108,8 +108,10 @@ Następne wydanie musi najpierw cofnąć ten revert, inaczej wycofane zmiany nie
 4. Wyrównaj `dev`: `git fetch origin && git merge --ff-only origin/master`.
 5. Sprawdź `data/build.json` na stronie.
 
-Gdy zmienił się kod egressu, wydanie go nie wdraża: na każdym Oracle przebuduj go między przebiegami
-(`git pull && docker compose up -d --build egress`). Northflank bierze świeży kod przy następnym crawlu.
+Gdy zmienił się kod egressu, wydanie go nie wdraża. `/opt/planwat` na każdym Oracle to kopia plików, nie klon repozytorium:
+między przebiegami skopiuj tam zmienione pliki z `tools/egress/` (poprzednie zostaw jako `.bak-<data>`), a potem w
+`deploy/runner` uruchom `docker compose up -d --build --no-deps egress`. Po jednym serwerze; następny dopiero, gdy egress jest
+`healthy`. Northflank bierze świeży kod przy następnym crawlu.
 
 ## Sekrety
 
