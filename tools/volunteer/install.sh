@@ -62,7 +62,7 @@ env_get() {  # the value of KEY in .env ('' when absent)
   sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
 }
 
-env_set() {  # set KEY=VALUE in .env, keeping every other line; mode 0600
+env_set() (  # set KEY=VALUE in .env, keeping every other line; mode 0600 (a subshell: the umask stays here)
   mkdir -p "$APP"
   umask 077
   touch "$ENV_FILE"
@@ -70,9 +70,11 @@ env_set() {  # set KEY=VALUE in .env, keeping every other line; mode 0600
     $0 ~ "^#? *" k "=" { if (!done) { print k "=" v; done = 1 } ; next }
     { print }
     END { if (!done) print k "=" v }' "$ENV_FILE" > "$ENV_FILE.tmp"
+  # The daily update may run as root: the file stays its owner's, or the crawler and setup could not read it.
+  [ "$(id -u)" != 0 ] || chown "$(stat -c %u:%g "$APP" 2>/dev/null || stat -f %u:%g "$APP")" "$ENV_FILE.tmp"
   mv "$ENV_FILE.tmp" "$ENV_FILE"
   chmod 600 "$ENV_FILE"
-}
+)
 
 fetch() {  # fetch URL FILE
   curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --max-time 120 -o "$2" "$1"
@@ -156,6 +158,8 @@ pick_docker() {  # DOCKER: how to call docker here (never by joining the docker 
 }
 
 compose() {
+  # `stop` leaves this mark so the daily update does not start the crawler again; starting it takes the mark away.
+  case "$1" in up|restart) rm -f "$APP/stopped" ;; esac
   # The pins in .env are what was verified: image variables in the caller's environment must not override them.
   # shellcheck disable=SC2086  # DOCKER is "docker" or "sudo docker"
   env -u PLANWAT_CRAWLER_IMAGE -u PLANWAT_EGRESS_IMAGE \
@@ -204,15 +208,15 @@ install_docker() {
 }
 
 start_docker() {
+  pick_docker
   if [ "$FAMILY" = macos ]; then
-    brew services start colima >/dev/null 2>&1 || colima start
+    [ -n "$DOCKER" ] || brew services start colima >/dev/null 2>&1 || colima start
   elif have systemctl && [ -d /run/systemd/system ]; then
     $SUDO systemctl enable --now docker >/dev/null 2>&1 || $SUDO systemctl start docker || true
-  elif [ "$WSL" = 1 ]; then
+  elif [ "$WSL" = 1 ] && [ -z "$DOCKER" ]; then
     die "WSL bez systemd: dopisz do /etc/wsl.conf sekcję [boot] z systemd=true, wykonaj w Windows 'wsl --shutdown' i uruchom ponownie"
   fi
   tries=0
-  pick_docker
   while [ -z "$DOCKER" ] && [ $tries -lt 30 ]; do sleep 2; tries=$((tries + 1)); pick_docker; done
   [ -n "$DOCKER" ] || die "Docker nie odpowiada (docker info); sprawdź: sudo systemctl status docker"
 }
@@ -482,6 +486,8 @@ cmd_install() {
   if [ "$START" = 1 ]; then
     step 'Start'
     compose up -d
+  else
+    : > "$APP/stopped"
   fi
   say ''
   if [ "$diag_ok" = 0 ]; then
@@ -511,6 +517,7 @@ cmd_update() {
     shift
   done
   [ "$auto" = 1 ] && [ "$(env_get PLANWAT_AUTO_UPDATE)" = 0 ] && return 0
+  [ "$auto" = 1 ] && [ -f "$APP/stopped" ] && return 0
   [ "$auto" = 1 ] && say "== $(date -u '+%Y-%m-%d %H:%M:%S') UTC: automatyczna aktualizacja"
   installed=$(env_get PLANWAT_VERSION)
   was=$(env_get PLANWAT_CHANNEL)
@@ -631,7 +638,7 @@ main() {
         *) say "automatyczne aktualizacje: $([ "$(env_get PLANWAT_AUTO_UPDATE)" = 0 ] && echo wyłączone || echo włączone)" ;;
       esac ;;
     start) compose up -d ;;
-    stop) compose stop ;;
+    stop) compose stop; : > "$APP/stopped" ;;
     restart) compose restart ;;
     uninstall) cmd_uninstall "$@" ;;
     version) say "planwat-crawler $(env_get PLANWAT_VERSION) (kanał ${CHANNEL:-$(env_get PLANWAT_CHANNEL)})" ;;

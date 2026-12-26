@@ -109,6 +109,12 @@ jobs:
           $dev = powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/volunteer/install.ps1 -Check -Channel dev | Out-String
           # ASCII only: 5.1 reads this step as ANSI, so match the channel label without its diacritic.
           if ($dev -notmatch 'kana[^:]*: dev') { Write-Output $dev; exit 1 }
+          # 5.1 must survive a program that writes to stderr (docker info does, while Docker is not up yet).
+          New-Item -ItemType Directory C:\stub | Out-Null
+          Set-Content C:\stub\docker.cmd "@echo a warning 1>&2", "@exit /b 0"
+          $env:Path = "C:\stub;$env:Path"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/volunteer/install.ps1 -Check
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
   install:
     name: full install, update and rollback (Ubuntu, images from this commit)
@@ -143,6 +149,11 @@ jobs:
           grep -qx 'PLANWAT_CRAWLER_IMAGE=planwat-crawler:ci' "$env_file"
           test -x "$PLANWAT_BIN/planwat-crawler"
           "$PLANWAT_BIN/planwat-crawler" version
+          # The nightly update runs as root: .env stays the volunteer's, and a stopped crawler stays stopped.
+          sudo env PLANWAT_HOME="$PLANWAT_HOME" PLANWAT_BIN="$PLANWAT_BIN" sh "$PLANWAT_BIN/planwat-crawler" autoupdate off
+          test "$(stat -c %u "$env_file")" = "$(id -u)"
+          "$PLANWAT_BIN/planwat-crawler" update --auto
+          test -z "$(docker compose --project-name planwat-crawler ps --status running --services)"
           "$PLANWAT_BIN/planwat-crawler" doctor --offline || true
       - name: Start, report, schedule, stop
         run: |

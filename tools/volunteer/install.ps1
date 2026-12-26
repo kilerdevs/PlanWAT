@@ -89,11 +89,15 @@ function Set-EnvValue([string] $Key, [string] $Value) {
 
 # --- software -------------------------------------------------------------------------------------------------
 
-function Test-Docker {
-    if (-not (Test-Command docker)) { return $false }
-    & docker compose version *> $null
+function Test-Native([scriptblock] $Block) {
+    # Run a program quietly: did it succeed? Its output is left in $NativeOutput. In Windows PowerShell 5.1 a line on a
+    # redirected stderr stops the whole script while the preference is Stop.
+    $ErrorActionPreference = 'Continue'
+    $script:NativeOutput = @(& $Block *>&1 | ForEach-Object { "$_" })
     return $LASTEXITCODE -eq 0
 }
+
+function Test-Docker { (Test-Command docker) -and (Test-Native { docker compose version }) }
 
 function Test-Gh {
     if (-not (Test-Command gh)) { return $false }
@@ -114,15 +118,13 @@ function Install-WithWinget([string] $Id) {
 }
 
 function Start-Docker {
-    & docker info *> $null
-    if ($LASTEXITCODE -eq 0) { return }
+    if (Test-Native { docker info }) { return }
     $desktop = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
     if (Test-Path $desktop) { Start-Process $desktop }
     Say '  czekam na Docker Desktop (pierwsze uruchomienie trwa kilka minut)…'
     for ($i = 0; $i -lt 90; $i++) {
         Start-Sleep -Seconds 4
-        & docker info *> $null
-        if ($LASTEXITCODE -eq 0) { return }
+        if (Test-Native { docker info }) { return }
     }
     Fail 'Docker Desktop nie odpowiada. Jeśli instalował WSL2, uruchom ponownie komputer i ten skrypt jeszcze raz.'
 }
@@ -190,11 +192,13 @@ function Complete-ReleaseFiles {
     if (Test-Path "$CommandFile.new") { Move-Item "$CommandFile.new" $CommandFile -Force }
     $shimDir = Split-Path $Shim
     if (Test-Path $shimDir) {
-        Set-Content -Path $Shim -Encoding Ascii -Value "@powershell -NoProfile -ExecutionPolicy Bypass -File `"$CommandFile`" %*"
+        Set-Content -Path $Shim -Encoding Ascii -Value "@powershell -NoProfile -ExecutionPolicy Bypass -File `"%LOCALAPPDATA%\PlanWAT\planwat-crawler.ps1`" %*"  # no name in it: this file is ASCII
     }
 }
 
 function Invoke-Compose {
+    # `stop` leaves this mark so the daily update does not start the crawler again; starting it takes the mark away.
+    if ($args[0] -in @('up', 'restart')) { Remove-Item "$App\stopped" -ErrorAction SilentlyContinue }
     # Never captured: the wizard, logs and status talk to the terminal. Callers read $LASTEXITCODE.
     & docker compose --project-name planwat-crawler --project-directory $App -f "$App\compose.yml" @args
 }
@@ -235,11 +239,10 @@ function Get-VerifiedImages([string] $Ver) {
         if (-not $pinned) { Fail "nie znam skrótu (digest) obrazu $ref" }
         $env:GH_TOKEN = $token
         $env:GH_PROMPT_DISABLED = '1'
-        & gh attestation verify "oci://$pinned" --repo $Repo --signer-workflow $Signer *> "$App\verify.log"
-        $ok = $LASTEXITCODE -eq 0
+        $ok = Test-Native { gh attestation verify "oci://$pinned" --repo $Repo --signer-workflow $Signer }
         Remove-Item Env:GH_TOKEN
         if (-not $ok) {
-            Get-Content "$App\verify.log" -TotalCount 5 | ForEach-Object { Say $_ }
+            $NativeOutput | Select-Object -First 5 | ForEach-Object { Say $_ }
             Fail "obraz $pinned NIE przeszedł weryfikacji pochodzenia; nic nie zostało zmienione"
         }
         Say "  ✓ ${name}: zbudowany przez crawler-image.yml w $Repo ($pinned)"
@@ -340,7 +343,7 @@ function Install-Crawler {
     if (-not $NoStart) {
         Step 'Start'
         Invoke-Compose up -d
-    }
+    } else { New-Item -ItemType File -Force "$App\stopped" | Out-Null }
     Say ''
     if (-not $diagnosed) {
         Say 'Uwaga: diagnostyka zgłosiła problemy (✗ wyżej): crawler nie pomoże, dopóki ich nie poprawisz; potem: planwat-crawler doctor'
@@ -357,6 +360,7 @@ function Install-Crawler {
 
 function Update-Crawler {
     if ($Auto -and (Get-EnvValue 'PLANWAT_AUTO_UPDATE') -eq '0') { return }
+    if ($Auto -and (Test-Path "$App\stopped")) { return }
     $log = Join-Path $App 'update.log'
     if ($Auto) { Start-Transcript -Path $log -Append | Out-Null }
     try {
@@ -449,7 +453,7 @@ switch ($Command) {
                 else { Say ("automatyczne aktualizacje: " + $(if ((Get-EnvValue 'PLANWAT_AUTO_UPDATE') -eq '0') { 'wyłączone' } else { 'włączone' })) }
             }
             'start' { Start-Docker; Invoke-Compose up -d }
-            'stop' { Invoke-Compose stop }
+            'stop' { Invoke-Compose stop; New-Item -ItemType File -Force "$App\stopped" | Out-Null }
             'restart' { Invoke-Compose restart }
             'version' { Say "planwat-crawler $(Get-EnvValue 'PLANWAT_VERSION') (kanał $(Get-Channel))" }
             default { Fail "nieznane polecenie: $Command (status, logs, doctor, setup, update, autoupdate on|off, start, stop, restart, uninstall)" }
